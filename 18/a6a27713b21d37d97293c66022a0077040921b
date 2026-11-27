@@ -1,0 +1,63 @@
+src-tauri/src/services/database_access.rs
+  s_2b67871b998595::t_1a8ffd034df6d5 49,53,56,134,145,151,164-241,249-262,280,486-526
+docs/roadmap.md
+  s_f823aea5f80980::t_687b527601851b 3-6
+scripts/check-index-navigation.cjs
+  s_6751a9df5ed21a::t_815c20f0821cad 20-46,53,73-89
+scripts/fixtures/index-navigation.tsx
+  s_6751a9df5ed21a::t_9d034c46cd2d4b 24-26,28,38
+src-tauri/Cargo.toml
+  s_109f5739e791f5::t_c79b17035f8a1a 3
+src-tauri/src/mysql_tools_acceptance.rs
+  s_f823aea5f80980::t_01f56a037b1745 58-102
+src-tauri/src/services/query_script.rs
+  s_f823aea5f80980::t_4ac8c2f2ef19a3 291,545-546
+src-tauri/src/services/readonly.rs
+  s_f823aea5f80980::t_482d7b294e8c57 4
+src-tauri/src/services/sql_risk.rs
+  s_f823aea5f80980::t_6e000ef6e02015 21
+src/features/table/resizable-schema-table.css
+  s_6751a9df5ed21a::t_180c6acc23696f 11-28
+src/stores/useExplorerVisibility.ts
+  s_6751a9df5ed21a::t_c8473c3451f543 5-12,14-19,22-23,54-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "18a6a27713b21d37d97293c66022a0077040921b",
+  "prompts": {},
+  "sessions": {
+    "s_109f5739e791f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a15c5a-f69e-7d72-8f75-20e0ea982620",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_2b67871b998595": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20bfa-2a61-79c2-969a-111201ab4933",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_6751a9df5ed21a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18009-90c3-7a60-9532-66ed6b9e9306",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

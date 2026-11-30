@@ -1,0 +1,117 @@
+docs/design.md
+  s_f823aea5f80980::t_9d1897dd4aa1ac 937-944,2361,3261-3265
+docs/roadmap.md
+  s_f823aea5f80980::t_94713f2418809f 3-8
+package-lock.json
+  s_f823aea5f80980::t_09a6771dd6200e 3,9
+package.json
+  s_f823aea5f80980::t_f3a625aec5cfb6 4
+scripts/check-grid-row-sql.cjs
+  s_f823aea5f80980::t_b42de19802ca2e 98-106
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_f6c30910f8775c 1326
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_9247d601cc5f3e 3
+src-tauri/src/adapters/mod.rs
+  s_f823aea5f80980::t_0f3f9ec99a69f1 122-124,337-342,400-419,496,510,539,587,591
+src-tauri/src/adapters/postgres.rs
+  s_f823aea5f80980::t_d6be9c424416f4 2-4,188-213,221-223,365,380,423-425,948-954,994-995,1009-1010,1023-1024
+src-tauri/src/adapters/postgres_export.rs
+  s_f823aea5f80980::t_6e5a28c8d6e7f8 1-74
+src-tauri/src/adapters/postgres_vector.rs
+  s_f823aea5f80980::t_c6f3a694a9141f 1-41,43-48,50-104,106-124,126-133,135-163,165-174,176-181,183-191,193-197,199-211,213-230,235-236,238,240-268,270,272-278,280-281,283-284
+src-tauri/src/commands/ddl.rs
+  s_f823aea5f80980::t_d69353dfce7473 7-16
+src-tauri/src/commands/pg_extensions.rs
+  s_f823aea5f80980::t_9fe16d47fff090 1-371
+src-tauri/src/lib.rs
+  s_f823aea5f80980::t_ebae0b55495171 134,168-170,179
+src-tauri/src/services/ddl.rs
+  s_f823aea5f80980::t_822a7e94f0a8d8 69-75,1271-1276
+src-tauri/src/services/mod.rs
+  s_f823aea5f80980::t_2b8878db9b6085 2
+src-tauri/src/services/pg_vector_index.rs
+  s_f823aea5f80980::t_58a44b3dababf4 1-3,5-12,14-47,49-60,62-115,117-179
+src-tauri/src/services/postgres_compat_tests.rs
+  s_f823aea5f80980::t_1c422a86bb124e 29-53,219-250,252,257-315
+src-tauri/src/services/transfer.rs
+  s_f823aea5f80980::t_b7a49eb8a06807 141-150,278-293
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_7a013cb60ddba9 4
+src/App.tsx
+  s_f823aea5f80980::t_ed0eb0995f90ba 3,341,631
+src/features/explorer/DatabaseOverview.tsx
+  s_f823aea5f80980::t_260dcf9ff016f0 5,10,17
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_79bb7e0efeda3d 601
+src/features/grid/EditableDataGrid.tsx
+  s_f823aea5f80980::t_fa0b0cc4e956ed 89,114,256,261,279,377,397,443
+src/features/grid/clipboardValue.ts
+  s_f823aea5f80980::t_e032fb906a3c45 3,17,32-35,48
+src/features/grid/rowSql.ts
+  s_f823aea5f80980::t_10fa2dafd56220 3,62,88-92,228-234
+src/features/grid/value.ts
+  s_f823aea5f80980::t_700654bbc6fe6a 27-33
+src/features/postgres/PgExtensionsWorkspace.tsx
+  s_f823aea5f80980::t_403b5b14cb610b 1-117
+src/features/postgres/pg-extensions.css
+  s_f823aea5f80980::t_347a66610d0ac2 1-10
+src/features/table/ConfirmSqlDialog.tsx
+  s_f823aea5f80980::t_3634ea9f8aed1c 17,66
+src/features/table/IndexDialog.tsx
+  s_f823aea5f80980::t_5fff0ce985ecac 15,24-35,100-125,138-153,176,225-254,272
+src/features/table/StructurePanel.tsx
+  s_f823aea5f80980::t_8e933c7fa2a217 482,517-520,570-572,595-597
+src/features/table/TableDataPanel.tsx
+  s_f823aea5f80980::t_251a85c4ebbaa9 508
+src/features/table/useColumnTypeCatalog.ts
+  s_f823aea5f80980::t_363a1270825fb2 11-19
+src/ipc/index.ts
+  s_f823aea5f80980::t_afe23dff4ffe74 77-78,221-222
+src/ipc/types.ts
+  s_f823aea5f80980::t_5921133ffb8642 570-579,581-588
+src/stores/useTabStore.ts
+  s_f823aea5f80980::t_a99c9e9d9ae18e 19,63,91,131-139,167
+src/stores/useWorkspace.ts
+  s_f823aea5f80980::t_2bf1fa462367dc 32
+README.en.md
+  s_f823aea5f80980::t_f42f0331f5128d 242,244,246-253
+docs/releases/1.0.0-alpha.74.md
+  s_f823aea5f80980::t_1235d175e82b0f 1-17
+scripts/package-macos.mjs
+  s_f823aea5f80980::t_6c5f9085cad548 7,32,59,94,98,101
+scripts/publish-prepared-release.ps1
+  s_f823aea5f80980::t_11b3e05bb37959 128
+src-tauri/src/commands/mod.rs
+  s_f823aea5f80980::t_9c730e781d2aa3 28
+src-tauri/src/commands/session.rs
+  s_f823aea5f80980::t_feb714c0baa781 73-81
+src-tauri/src/store/local.rs
+  s_f823aea5f80980::t_defc516042047e 370-417,574-680
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_99f5c6a03f4198 19,40,53,57-104,165-184,202,308,320-325,405-428,430-431,434-435,439,444-445,447-449,452-453,457-470,473,481,535-615,628,635,707-717,742,749-750,753,756,765,767,772,774-778,780,782-789,794,799,808-848
+src/features/sessions/sessionFolders.ts
+  s_f823aea5f80980::t_19210101f850fe 1-61
+src/features/settings/ConfigTransferSettings.tsx
+  s_f823aea5f80980::t_5a788ae93952db 16,36-39,42,71-80,83-87,89-93,95-123,145-152,157
+src/stores/useSessionStore.ts
+  s_f823aea5f80980::t_478ac1d6e30d59 2,30,45-65,76,86,97,99-102,104,106-136,138-140,143-150,152,154,156-157,159,167-179
+updates/README.md
+  s_f823aea5f80980::t_0d2e55ec0fef15 13-21,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c3c99ee1a3810cea8ff28cf6d3f78d69c505a40b",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

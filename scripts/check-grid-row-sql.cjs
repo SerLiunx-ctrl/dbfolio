@@ -95,4 +95,13 @@ assert.throws(()=>serializeRowSql(options({...generatedOptions,engine:'dameng',t
 assert.throws(()=>serializeRowSql(options({...generatedOptions,engine:'dameng',table:{...dmTable,rawDdl:'ALTER TABLE "items" GENERATED ALWAYS AS (1);'}})),/定位/);
 const legacy=serializeRowSql(options({table:meta([col('id','int',{generated:undefined,autoIncrement:true}),col('note','string',{generated:undefined})])}));assert(legacy.warnings.length);
 assert.throws(()=>serializeRowSql(options({engine:'redis'})),/暂不支持/);
+const {clipboardValue}=load('src/features/grid/clipboardValue.ts');
+for (const [rawType,value] of [['vector(3)','[1,-2.5,3]'],['"vec.qa".halfvec(3)','[1,2,3]'],
+  ['"vec""qa"."sparsevec"(3)','{1:2}/3'],['"vec.qa".halfvec(3)[]','[0:1]={"[1,2,3]",NULL}']]) {
+  const vector=col('embedding','unknown',{rawType});
+  assert.deepEqual(clipboardValue(vector,['text',value],'postgres'),['text',value]);
+  assert.throws(()=>clipboardValue(vector,['bytes','0x01'],'postgres'),/向量文本/);
+  assert.equal(rowSqlLiteral('postgres',['text',value],vector),"E'"+value+"'::"+rawType);
+}
+assert.throws(()=>rowSqlLiteral('postgres',['text','[1]'],col('embedding','unknown',{rawType:'vector(3); SELECT 1'})),/暂不支持/);
 console.log('PASS 四引擎行 SQL：精确整数/Decimal、NULL、BIT/字节、引号/反斜线/换行/Unicode、JSON/日期时间；真实目标与列匹配、完整复合PK、重复/NULL PK阻断、自增/生成列略过及DM原生定义审查、截断/只读/未知值拒绝');

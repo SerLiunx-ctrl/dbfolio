@@ -1,5 +1,6 @@
 import {isMessageQueue,ENGINE_LABELS} from './features/sessions/engine';
 import {MqWorkspace} from './features/message-queue/MqWorkspace';
+import {PgExtensionsWorkspace} from './features/postgres/PgExtensionsWorkspace';
 import {DictionaryWorkspace} from './features/dictionary/DictionaryWorkspace';
 import {useShortcut,useShortcutLabel} from './app/shortcuts';
 import {useShortcutStore} from './stores/useShortcutStore';
@@ -337,6 +338,7 @@ const WorkspaceContent = memo(function WorkspaceContent({tab,active}:{tab:Worksp
   if(tab.kind==="mysqlTool")return <MysqlToolsWorkspace tab={tab}/>;
   if(tab.kind==="sync")return <SyncWorkspace tab={tab} active={active}/>;
   if(tab.kind==='messageQueue')return <MqWorkspace tab={tab} active={active&&!uiInactive}/>;
+  if(tab.kind==='pgExtensions')return <PgExtensionsWorkspace tab={tab} active={active&&!uiInactive}/>;
   if(tab.kind==='dictionary')return <DictionaryWorkspace tab={tab} active={active&&!uiInactive}/>;
   if(tab.kind==='er')return <ErWorkspace tab={tab} active={active&&!uiInactive}/>;
   if(tab.kind==='triggers')return <TriggersWorkspace tab={tab} active={active&&!uiInactive}/>;
@@ -626,7 +628,7 @@ function AppShell() {
                     setTabMenu({ x: event.clientX, y: event.clientY, tabId: tab.id });
                   }}
                 >
-                {tab.kind === "triggers" ? (<FlashRegular aria-label="触发器" fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
+                {tab.kind === "pgExtensions" ? (<DatabaseRegular aria-label="数据库扩展" fontSize={14}/>) : tab.kind === "triggers" ? (<FlashRegular aria-label="触发器" fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
                     <CodeRegular fontSize={14} />
                   ) : tab.kind === "redis" ? (
                     <DatabaseRegular fontSize={14} />

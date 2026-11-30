@@ -29,6 +29,7 @@ import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
 import type { Engine, SessionInput, SessionRecord, NetworkConfig, DiagnosticStep } from "../../ipc/types";
 import { useSessionStore } from "../../stores/useSessionStore";
+import { folderKey, folderLabel } from "./sessionFolders";
 import { isMessageQueue, DEFAULT_PORTS, DEFAULT_USERNAMES, CONNECTION_ENGINE_LABELS, ENGINE_OPTIONS } from "./engine";
 
 const useStyles = makeStyles({
@@ -157,7 +158,7 @@ export function SessionDialog({
   const [loadingChoices,setLoadingChoices]=useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [confirmWritable,setConfirmWritable]=useState(false);
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState<{ key: string | null; text: string }>({ key: null, text: "" });
   const [clearPassword, setClearPassword] = useState(false);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -175,6 +176,8 @@ export function SessionDialog({
     setTestMessage(null);
     setClearPassword(false);
     setEnvironment(session ? useObjectPreferences.getState().environments[session.id] ?? "none" : "none");
+    const groupKey = (session ? session.groupName : defaultGroup) ?? null;
+    setGroup({ key: groupKey, text: groupKey ? folderLabel(groupKey) : "" });
     if (session) {
       setName(session.name + (copy ? "-副本" : ""));
       setEngine(session.engine);
@@ -187,7 +190,6 @@ export function SessionDialog({
       setRedisDb(session.redisDb !== null && session.redisDb !== undefined ? String(session.redisDb) : "0");
       setTls(Boolean(session.tls));
       setReadOnly(session.readOnly);
-      setGroup(session.groupName ?? "");
     } else {
       setName("");
       setEngine("mysql");
@@ -200,7 +202,6 @@ export function SessionDialog({
       setRedisDb("0");
       setTls(false);
       setReadOnly(false);
-      setGroup(defaultGroup ?? "");
     }
     setAuthSource(session?.authSource ?? "admin");
     setPassword("");
@@ -236,6 +237,7 @@ export function SessionDialog({
   const buildInput = (): SessionInput => {
     const isSqlite = engine === "sqlite";
     const isRedis = engine === "redis";
+    const typedGroupName = group.text.trim();
     let passwordValue: string | null = null;
     if (password.length > 0) {
       passwordValue = password;
@@ -258,7 +260,7 @@ export function SessionDialog({
       authSource: engine === "mongodb" ? authSource.trim() || null : null,
       readOnly,
       allowedDatabases: engine === "mysql" && restrictDatabases ? [...new Set(allowedDatabases.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))] : null,
-      groupName: group.trim() || null,
+      groupName: group.key ?? (typedGroupName ? folderKey([typedGroupName]) : null),
       color: session?.color ?? null,
     };
   };
@@ -476,19 +478,22 @@ export function SessionDialog({
               <Field label="分组" className="dw-span-full">
                 <Combobox
                   freeform
-                  value={group}
-                  selectedOptions={group ? [group] : []}
-                  placeholder="选择或输入文件夹名称"
-                  onOptionSelect={(_, data) => setGroup(data.optionValue ?? "")}
+                  value={group.text}
+                  selectedOptions={group.key ? [group.key] : []}
+                  placeholder="选择文件夹，或输入新建顶级文件夹"
+                  onOptionSelect={(_, { optionValue }) => {
+                    if (optionValue === undefined) return;
+                    setGroup({ key: optionValue || null, text: optionValue ? folderLabel(optionValue) : "" });
+                  }}
                   onInput={(event) =>
-                    setGroup((event.target as HTMLInputElement).value)
+                    setGroup({ key: null, text: event.currentTarget.value })
                   }
                 >
-                  {folders.map((folder) => (
-                    <Option key={folder} value={folder}>
-                      {folder}
-                    </Option>
-                  ))}
+                  <Option value="">未分组</Option>
+                  {folders.map((folder) => {
+                    const label = folderLabel(folder);
+                    return <Option key={folder} value={folder} text={label} title={label}>{label}</Option>;
+                  })}
                 </Combobox>
               </Field>
 

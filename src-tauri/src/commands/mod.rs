@@ -25,5 +25,6 @@ pub mod manual_transaction;
 pub mod config_transfer;
 
 pub mod dictionary;
+pub mod pg_extensions;
 
 pub mod message_queue;

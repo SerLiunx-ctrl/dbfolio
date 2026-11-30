@@ -5,6 +5,16 @@ use crate::services::ddl::{self, DdlSpec};
 use crate::state::AppState;
 
 #[tauri::command]
+pub async fn pg_vector_index_choices(
+    state: State<'_, AppState>, session_id: String, database: String,
+    schema: Option<String>, table: String,
+) -> AppResult<Vec<crate::services::pg_vector_index::IndexChoice>> {
+    let connected = state.connected(&session_id).await?;
+    let pool = connected.adapter.postgres_pool(&database).await?;
+    crate::services::pg_vector_index::choices(&pool, schema.as_deref().unwrap_or("public"), &table).await
+}
+
+#[tauri::command]
 pub async fn ddl_preview(
     state: State<'_, AppState>,
     session_id: String,

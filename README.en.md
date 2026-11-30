@@ -239,11 +239,18 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 Tests requiring an external database need their own test environment. Skipped integration tests do not prove a service has passed validation.
 
-### GitHub Actions builds
+### Build on a Mac
 
-Open **Actions → Desktop build** to build Windows, macOS, or all platforms. Relevant pushes and pull requests also trigger builds. Windows produces an installer and a complete portable ZIP; macOS produces separate Apple Silicon and Intel DMGs and complete .app ZIPs.
+Install the Xcode Command Line Tools, Node.js, and Rust on a Mac with the target architecture. From the project root, run
 
-Download results from the run's **Artifacts** section within 14 days. macOS packages currently use ad-hoc test signatures and still require interactive Mac acceptance testing. See the [cloud build guide (Chinese)](docs/github-actions.md) for checks and signing scope.
+```sh
+npm ci
+npm run app:build:macos
+```
+
+An Apple Silicon Mac produces an arm64 build, and an Intel Mac produces an x64 build. The DMG, complete `.app` ZIP, and SHA-256 manifest are written to `release/<version>/`. Local test builds use an ad-hoc signature by default.
+
+For distribution, import the Developer ID Application certificate and its private key into the local Keychain. Set `APPLE_SIGNING_IDENTITY` to the full certificate name. For notarization, supply either `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`, or `APPLE_API_KEY`, `APPLE_API_ISSUER`, and `APPLE_API_KEY_PATH`. Run the same build command with those variables set. The script validates the notarization tickets on both the app and the DMG. Installation, first launch, and desktop interaction still need testing on a Mac with the target architecture.
 
 ### Build the Windows installer and portable edition
 

@@ -26,6 +26,31 @@ struct Fixture {
     adapter: Arc<dyn DbAdapter>,
     schema: String,
 }
+
+#[tokio::test]
+#[ignore = "需要 DBFOLIO_TEST_PG_PORT 指向隔离 PostgreSQL"]
+async fn pg_export_uses_complete_server_values_for_extension_and_builtin_fields() {
+    use super::transfer::{export, ExportRequest};
+    let f = Fixture::new().await;
+    let path = f._dir.path().join("extension-values.csv");
+    let sql = "SELECT int4range(2,7) AS span, repeat('向', 4096) AS body, NULL::int4range AS empty,
+                      1.000000000000000000001::numeric AS precise, decode('00ff','hex') AS bytes, true AS enabled";
+    let req = ExportRequest {
+        session_id: f.session.clone(), database: "postgres".into(), sort: vec![], sql: sql.into(),
+        offset: None, limit: None, format: "csv".into(), file_path: path.to_string_lossy().into_owned(),
+        include_header: Some(true),
+    };
+    assert_eq!(export(&f.state, &req).await.unwrap().rows, 1);
+    let mut csv = csv::Reader::from_path(path).unwrap();
+    let row = csv.records().next().unwrap().unwrap();
+    assert_eq!(&row[0], "[2,7)");
+    assert_eq!(&row[1], "向".repeat(4096));
+    assert_eq!(&row[2], "");
+    assert_eq!(&row[3], "1.000000000000000000001");
+    assert_eq!(&row[4], "0x00ff");
+    assert_eq!(&row[5], "true");
+    f.cleanup().await;
+}
 impl Fixture {
     async fn new() -> Self {
         let port: u16 = std::env::var("DBFOLIO_TEST_PG_PORT").expect("须显式设置隔离 PG 端口").parse().unwrap();
@@ -191,8 +216,100 @@ async fn pg_types_discovery_is_database_scoped_and_vector_roundtrips(){
         let spec: DdlSpec=serde_json::from_value(serde_json::json!({"type":"createTableDraft","draft":{"schema":"public","table":name,"columns":[{"name":"id","dataType":"bigint","nullable":false,"primaryKey":true,"autoIncrement":true},{"name":"embedding","dataType":format!("{}(3)",ty.name),"nullable":true,"primaryKey":false}],"indexes":[],"foreignKeys":[],"options":{}}})).unwrap();
         ddl::apply(&f.state,&f.session,&with_ext,&spec,true).await.unwrap();let meta=f.adapter.introspect_table(&with_ext,Some("public"),name).await.unwrap();assert!(meta.columns[1].raw_type.contains("(3)"));
     }
+    check_vector_values(&f, &with_ext, &qschema).await;
+    // Catalog choices and preview must agree even when the extension is outside search_path.
+    let pool = f.adapter.postgres_pool(&with_ext).await.unwrap();
+    let vector_choices = super::pg_vector_index::choices(&pool, "public", "vector").await.unwrap();
+    assert!(vector_choices.iter().all(|c| c.column == "embedding" && c.opclass_schema == ext_schema));
+    for (method, params) in [
+        ("hnsw", serde_json::json!({"method":"hnsw","m":8,"efConstruction":40})),
+        ("ivfflat", serde_json::json!({"method":"ivfflat","lists":2})),
+    ] {
+        let choice = vector_choices.iter().find(|c| c.method == method && c.opclass == "vector_cosine_ops").unwrap();
+        let idx = format!("i.{method}");
+        let spec: DdlSpec = serde_json::from_value(serde_json::json!({
+            "type":"createVectorIndex","schema":"public","table":"vector","name":idx,
+            "choice":choice,"parameters":params,
+        })).unwrap();
+        let preview = ddl::preview(&f.state,&f.session,&with_ext,&spec).await.unwrap();
+        assert!(preview[0].contains(&format!(r#"USING {method} ("embedding" "vectors.qa"."vector_cosine_ops")"#)));
+        assert_eq!(preview, ddl::apply(&f.state,&f.session,&with_ext,&spec,false).await.unwrap());
+        let meta = f.adapter.introspect_table(&with_ext, Some("public"), "vector").await.unwrap();
+        let index = meta.indexes.iter().find(|i| i.name == idx).unwrap();
+        assert_eq!(index.method.as_deref(),Some(method));
+        assert!(index.definition.as_deref().unwrap().contains("vector_cosine_ops"));
+        assert!(index.edit_unsupported_reason.is_some());
+        let replace: DdlSpec = serde_json::from_value(serde_json::json!({
+            "type":"replaceIndex","schema":"public","table":"vector","oldName":idx,"name":"replacement",
+            "columns":[{"name":"id"}],"unique":false
+        })).unwrap();
+        assert!(ddl::preview(&f.state,&f.session,&with_ext,&replace).await.is_err());
+    }
+    let sparse_choices = super::pg_vector_index::choices(&pool, "public", "sparsevec").await.unwrap();
+    assert!(sparse_choices.iter().any(|c| c.method == "hnsw"));
+    assert!(!sparse_choices.iter().any(|c| c.method == "ivfflat"));
     f.adapter.execute_affected(&with_ext,"DROP EXTENSION vector CASCADE").await.unwrap();
+    assert!(super::pg_vector_index::choices(&pool, "public", "vector").await.unwrap().is_empty());
     assert!(!f.adapter.column_types(&with_ext).await.unwrap().types.iter().any(|t|t.category=="向量"));
     for db in [with_ext,without_ext]{f.sql(&format!("DROP DATABASE {} WITH (FORCE)",f.adapter.quote_ident(&db))).await;}
     f.cleanup().await;
+}
+
+async fn check_vector_values(f: &Fixture, db: &str, ext: &str) {
+    use crate::adapters::{CellChange, CellValue, QueryContext, RowChange};
+    use crate::meta::value::DbValue;
+    use super::{grid, transfer};
+
+    let adapter = &f.adapter;
+    let run = |sql: String| async move { adapter.execute_affected(db, &sql).await.unwrap(); };
+    run(format!("CREATE TABLE public.vec_values (
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        v {ext}.vector(3), h {ext}.halfvec(3), s {ext}.sparsevec(3), a {ext}.halfvec(3)[])")).await;
+    run(r#"INSERT INTO public.vec_values (v,h,s,a) VALUES (
+        '[1,-2.5,3]','[-1,0.125,65504]','{1:1,3:-2}/3','[0:1]={"[1,0,3]",NULL}'), (NULL,NULL,NULL,'{}')"#.into()).await;
+    let select = "SELECT v,h,s,a FROM public.vec_values ORDER BY id";
+    let read = || async {
+        adapter.query_page(db, select, 0, 10, &QueryContext::new()).await.unwrap().rows
+    };
+    let initial = read().await;
+    let text = |s: &str| DbValue::Text(s.to_owned());
+    assert_eq!(initial[0], vec![text("[1,-2.5,3]"), text("[-1,0.125,65504]"),
+        text("{1:1,3:-2}/3"),text(r#"[0:1]={"[1,0,3]",NULL}"#)]);
+    assert_eq!(initial[1], vec![DbValue::Null, DbValue::Null, DbValue::Null, text("{}")]);
+    assert_eq!(adapter.fetch_full_value(db, "SELECT h FROM public.vec_values WHERE id=1").await.unwrap(), Some(initial[0][1].clone()));
+
+    let update = |new_value: DbValue| grid::GridRequest {
+        session_id:f.session.clone(), database:db.into(), schema:Some("public".into()), table:"vec_values".into(),
+        changes:vec![RowChange::Update {
+            keys:vec![CellValue { column:"id".into(), value:DbValue::Int(1) }],
+            changes:vec![CellChange { column:"h".into(), old_value:initial[0][1].clone(), new_value }],
+        }],
+    };
+    assert!(grid::commit(&f.state,&update(text("[1,2]"))).await.is_err());
+    assert!(grid::commit(&f.state,&update(text("[NaN,2,3]"))).await.is_err());
+    assert_eq!(read().await, initial);
+    assert_eq!(grid::commit(&f.state,&update(text("[0.5,-2,4]"))).await.unwrap(), 1);
+    assert!(grid::commit(&f.state,&update(text("[1,2,3]"))).await.is_err(), "stale update");
+
+    let path = f._dir.path().join("vectors.csv");
+    let export = serde_json::from_value(serde_json::json!({
+        "sessionId":f.session,"database":db,"sql":select,"sort":[],"format":"csv","filePath":path
+    })).unwrap();
+    let values_before = read().await;
+    assert_eq!(transfer::export(&f.state,&export).await.unwrap().rows, 2);
+    let import = serde_json::from_value(serde_json::json!({
+        "sessionId":f.session,"database":db,"schema":"public","table":"vec_values","filePath":path,
+        "mapping":["v","h","s","a"],"options":{"hasHeader":true}
+    })).unwrap();
+    let imported = transfer::import_csv(&f.state,&import).await.unwrap();
+    assert_eq!(imported.inserted, 2, "{:?}", imported.error);
+    assert_eq!(read().await[2..], values_before);
+    let equal = adapter.fetch_full_value(db, "
+        SELECT count(*) = 2 AND bool_and(
+            ROW(original.v::text, original.h::text, original.s::text, original.a::text)
+            IS NOT DISTINCT FROM
+            ROW(restored.v::text, restored.h::text, restored.s::text, restored.a::text))
+        FROM public.vec_values original JOIN public.vec_values restored ON restored.id = original.id + 2
+        WHERE original.id <= 2").await.unwrap();
+    assert_eq!(equal, Some(DbValue::Bool(true)));
 }

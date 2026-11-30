@@ -125,7 +125,7 @@ foreach ($name in $assets) {
     $url = "https://github.com/$repo/releases/download/$tag/$name"
     curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors --max-time 180 --output $publicFile $url
     if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $publicFile -Algorithm SHA256).Hash -ne $sha256[$name]) {
-        throw "公开下载或校验失败：$name。可以重跑发布工作流。"
+        throw "公开下载或校验失败：$name。可重新运行本地发布脚本。"
     }
 }
 

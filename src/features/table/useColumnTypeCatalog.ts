@@ -8,6 +8,15 @@ export function useColumnTypeCatalog(sessionId:string,database:string,engine:Eng
  const status=useSessionStore(s=>s.statuses[sessionId]);
  const [request,setRequest]=useState(0),[result,setResult]=useState<{scope:string;catalog?:DataTypeCatalog;error?:string}>();
  const scope=JSON.stringify([sessionId,database,engine,request,status?.connected,status?.serverVersion]);
+ useEffect(()=>{
+  if(engine!=='postgres'||!sessionId)return;
+  const changed=(event:Event)=>{
+   const scope=(event as CustomEvent<{sessionId:string;database:string}>).detail;
+   if(scope?.sessionId===sessionId&&scope.database===database)setRequest(v=>v+1);
+  };
+  window.addEventListener('dw:pg-extensions-changed',changed);
+  return()=>window.removeEventListener('dw:pg-extensions-changed',changed);
+ },[engine,sessionId,database]);
  useEffect(()=>{let alive=true;setResult(undefined);
   if(!sessionId||status?.connected===false)return;
   void api.columnTypes(sessionId,database).then(catalog=>{if(alive)setResult({scope,catalog});}).catch(error=>{if(alive)setResult({scope,error:normalizeError(error).message});});

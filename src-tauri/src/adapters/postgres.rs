@@ -1,5 +1,7 @@
 #[path = "postgres_vector.rs"]
-mod vector;
+pub(super) mod vector;
+#[path = "postgres_export.rs"]
+mod export;
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgRow, PgSslMode, PgValueFormat};
@@ -183,7 +185,32 @@ fn fk_action(code: i8) -> String {
     .to_string()
 }
 
-fn decode_cell(row: &PgRow, idx: usize) -> DbValue {
+type VectorTypes = HashMap<u32, (vector::VectorKind, Option<u32>)>;
+
+// Identically named types can belong to other schemas. Check extension membership
+// on the database and connection that produced these rows, including inside a transaction.
+async fn vector_types(conn: &mut sqlx::PgConnection, row: Option<&PgRow>) -> AppResult<VectorTypes> {
+    let mut types = VectorTypes::new();
+    if !row.is_some_and(|r| r.columns().iter().any(|c| {
+        vector::declaration(sqlx::TypeInfo::name(c.type_info())).is_some()
+    })) { return Ok(types); }
+    let rows = sqlx::query_as::<_, (String, i64, i64)>(
+        "SELECT t.typname::text, t.oid::bigint, t.typarray::bigint
+         FROM pg_catalog.pg_extension e
+         JOIN pg_catalog.pg_depend d ON d.refclassid='pg_catalog.pg_extension'::regclass AND d.refobjid=e.oid AND d.deptype='e'
+         JOIN pg_catalog.pg_type t ON d.classid='pg_catalog.pg_type'::regclass AND d.objid=t.oid
+         WHERE e.extname='vector' AND t.typname IN ('vector','halfvec','sparsevec')"
+    ).fetch_all(conn).await?;
+    for (name, oid, array_oid) in rows {
+        if let Some(kind) = vector::VectorKind::from_name(&name) {
+            types.insert(oid as u32, (kind, None));
+            types.insert(array_oid as u32, (kind, Some(oid as u32)));
+        }
+    }
+    Ok(types)
+}
+
+fn decode_cell(row: &PgRow, idx: usize, vector_types: &VectorTypes) -> DbValue {
     let type_name = sqlx::TypeInfo::name(row.column(idx).type_info()).to_ascii_uppercase();
 
     let raw = match row.try_get_raw(idx) {
@@ -191,9 +218,9 @@ fn decode_cell(row: &PgRow, idx: usize) -> DbValue {
         Ok(raw) => raw,
         Err(_) => return DbValue::ReadOnly(format!("[读取失败：{}]", type_name)),
     };
-    if type_name == "VECTOR" {
-        return match raw.as_bytes().map_err(|_| "无法读取向量字节").and_then(|bytes| vector::decode_vector(bytes, raw.format() == PgValueFormat::Binary)) {
-            Ok(value) => DbValue::ReadOnly(value),
+    if let Some(&(kind, array_oid)) = row.column(idx).type_info().oid().and_then(|oid| vector_types.get(&oid.0)) {
+        return match raw.as_bytes().map_err(|_| "无法读取向量字节").and_then(|bytes| vector::decode(kind, bytes, raw.format() == PgValueFormat::Binary, array_oid)) {
+            Ok(value) => DbValue::Text(value),
             Err(error) => DbValue::ReadOnly(format!("[向量解析失败：{}]", error)),
         };
     }
@@ -335,7 +362,7 @@ fn decode_cell(row: &PgRow, idx: usize) -> DbValue {
     DbValue::ReadOnly(format!("[未支持或解析失败的类型：{}；可通过 SQL 转为 text 查看]", type_name))
 }
 
-fn rows_to_outcome(rows: Vec<PgRow>, fallback: Vec<ColumnInfo>) -> QueryOutcome {
+fn rows_to_outcome(rows: Vec<PgRow>, fallback: Vec<ColumnInfo>, vector_types: &VectorTypes) -> QueryOutcome {
     let columns = rows
         .first()
         .map(|row| {
@@ -350,7 +377,7 @@ fn rows_to_outcome(rows: Vec<PgRow>, fallback: Vec<ColumnInfo>) -> QueryOutcome 
         .unwrap_or(fallback);
     let data = rows
         .iter()
-        .map(|row| (0..row.len()).map(|idx| decode_cell(row, idx)).collect())
+        .map(|row| (0..row.len()).map(|idx| decode_cell(row, idx, vector_types)).collect())
         .collect();
     QueryOutcome {
         columns,
@@ -393,6 +420,9 @@ fn bind_value<'q>(
 
 #[async_trait]
 impl DbAdapter for PostgresAdapter {
+    async fn postgres_pool(&self, database: &str) -> AppResult<PgPool> {
+        self.pool_for(database).await
+    }
     fn query_timeout_secs(&self)->u64 {self.params.network.query_timeout()}
     fn engine(&self) -> Engine {
         Engine::Postgres
@@ -915,7 +945,13 @@ impl DbAdapter for PostgresAdapter {
         let result = sqlx::query(sql).fetch_all(&mut *conn).await;
         *ctx.conn_id.lock().await = None;
         let rows = result?;
-        Ok(rows_to_outcome(rows, described))
+        let types = vector_types(&mut conn, rows.first()).await?;
+        Ok(rows_to_outcome(rows, described, &types))
+    }
+
+    async fn query_export_page(&self, database: &str, sql: &str, _offset: u64, _limit: u32, ctx: &QueryContext) -> AppResult<QueryOutcome> {
+        let pool = self.pool_for(database).await?;
+        export::page(&pool, sql, ctx).await
     }
 
     async fn execute_affected(&self, database: &str, sql: &str) -> AppResult<QueryOutcome> {
@@ -955,7 +991,8 @@ impl DbAdapter for PostgresAdapter {
 
     async fn fetch_full_value(&self, database: &str, sql: &str) -> AppResult<Option<DbValue>> {
         let pool = self.pool_for(database).await?;
-        let row = sqlx::query(sql).fetch_optional(&pool).await?;
+        let mut conn = pool.acquire().await?;
+        let row = sqlx::query(sql).fetch_optional(&mut *conn).await?;
         let Some(row) = row else { return Ok(None) };
         if row.is_empty() {
             return Ok(None);
@@ -969,7 +1006,8 @@ impl DbAdapter for PostgresAdapter {
         if let Ok(value) = row.try_get::<Option<serde_json::Value>, _>(0) {
             return Ok(value.map(|value| DbValue::Json(value.to_string())));
         }
-        Ok(Some(decode_cell(&row, 0)))
+        let types = vector_types(&mut conn, Some(&row)).await?;
+        Ok(Some(decode_cell(&row, 0, &types)))
     }
 }
 
@@ -982,7 +1020,8 @@ impl crate::services::manual_transaction::ManualTransaction for ManualTx {
         if rows {
             let described=(&mut *self.tx).describe(sql).await.map(|d|d.columns.iter().map(|c|ColumnInfo{name:c.name().into(),raw_type:sqlx::TypeInfo::name(c.type_info()).into()}).collect()).unwrap_or_default();
             let values=sqlx::query(sql).fetch_all(&mut *self.tx).await?;
-            Ok(rows_to_outcome(values,described))
+            let types = vector_types(&mut self.tx, values.first()).await?;
+            Ok(rows_to_outcome(values,described,&types))
         } else {
             let result=sqlx::query(sql).execute(&mut *self.tx).await?;
             Ok(QueryOutcome{affected:Some(result.rows_affected()),..Default::default()})

@@ -1,6 +1,6 @@
 import type { ColumnMeta, DbValue } from "../../ipc/types";
 import { isReadOnlyValue } from "../../ipc/types";
-import { binaryValue, parseColumnValue } from "./value";
+import { binaryValue, parseColumnValue, pgVectorType } from "./value";
 
 function byteText(value: unknown): string {
   if (Array.isArray(value) || value instanceof Uint8Array) {
@@ -14,7 +14,7 @@ function byteText(value: unknown): string {
 }
 
 /** Convert against the destination type without rounding or erasing empty text. */
-export function clipboardValue(column: ColumnMeta, value: DbValue): DbValue {
+export function clipboardValue(column: ColumnMeta, value: DbValue, engine?: string): DbValue {
   if (isReadOnlyValue(value)) throw Error(`${column.name} 的剪贴板内容不完整`);
   if (value[0] === "null") return ["null", null];
   // MySQL BIT 的新元数据是无符号整数；PG bit/varbit 和 SQLite 的同名声明不能按名称推测成整数。
@@ -29,6 +29,10 @@ export function clipboardValue(column: ColumnMeta, value: DbValue): DbValue {
       return parseColumnValue(column, BigInt(hex).toString());
     }
   }
+  if (pgVectorType(engine, column)) {
+    if (value[0] !== "text" || typeof value[1] !== "string") throw Error(`${column.name} 需要 PostgreSQL 向量文本`);
+    return ["text", value[1]];
+  }
   const text = String(value[1] ?? "");
   if (["bool", "int", "float", "decimal"].includes(column.canonical.kind)) return parseColumnValue(column, text);
   if (column.canonical.kind === "binary") {
@@ -41,6 +45,6 @@ export function clipboardValue(column: ColumnMeta, value: DbValue): DbValue {
     return ["json", text];
   }
   if (["date", "time", "dateTime", "uuid"].includes(column.canonical.kind)) return parseColumnValue(column, text);
-  if (/^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType)) throw Error(`${column.name} 暂不支持行粘贴`);
+  if (engine !== 'postgres' && /^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType)) throw Error(`${column.name} 暂不支持行粘贴`);
   return ["text", text];
 }

@@ -74,6 +74,8 @@ export const api = {
   disconnectSession: (id: string) => invoke<void>("session_disconnect", { id }),
   sessionSetGroup: (id: string, group: string | null) =>
     invoke<void>("session_set_group", { id, group }),
+  sessionDeleteFolders: (keys: string[], destination: string | null) =>
+    invoke<string[]>("session_delete_folders", { keys, destination }),
   sessionHealth: (id: string) => invoke<void>("session_health", { id }),
   sessionStatuses: () => invoke<ConnectionStatus[]>("session_statuses"),
 
@@ -216,6 +218,8 @@ export const api = {
       changes,
     }),
 
+  pgVectorIndexChoices: (sessionId: string, database: string, schema: string | null, table: string) =>
+    invoke<import("./types").PgVectorIndexChoice[]>("pg_vector_index_choices", {sessionId, database, schema, table}),
   ddlPreview: (sessionId: string, database: string, spec: DdlSpec) =>
     invoke<string[]>("ddl_preview", { sessionId, database, spec }),
   ddlApply: (sessionId: string, database: string, spec: DdlSpec, force?: boolean) =>

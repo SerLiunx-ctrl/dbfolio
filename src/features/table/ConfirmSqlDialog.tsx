@@ -14,7 +14,7 @@ import {
   makeStyles,
   tokens,
 } from "@fluentui/react-components";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNotify } from "../../app/toast";
 import { EnvironmentBadge } from "../sessions/EnvironmentBadge";
 import { useSessionStore } from "../../stores/useSessionStore";
@@ -63,7 +63,7 @@ interface Props {
   open: boolean;
   title: string;
   sessionId?: string;
-  description?: string;
+  description?: ReactNode;
   warning?: string;
   loadPreview: () => Promise<string[]>;
   onApply: () => Promise<void>;

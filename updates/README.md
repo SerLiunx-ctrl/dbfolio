@@ -10,9 +10,18 @@
 4. 从实际下载地址核对文件和签名后，将生成的 `preview.json`（预发布）或 `stable.json`（正式版）复制到本目录并提交推送。**最后发布索引，禁止先放索引后传包。**
 5. 用已安装的前一版完成真实检查、下载、签名、退出保护、升级与就绪验证。没有完成这一步，R06 保持待验收。
 
+第 4 步也可在 Windows 上使用本地发布脚本。先推送源码提交，准备好 GitHub Release 草稿，填写最终正文，并附齐第 3 步的 8 项资产。草稿的目标需指定完整提交 SHA，标签及预发布状态需与版本匹配。本地检出该版本并完成第 1 步，用有仓库发布及更新索引权限的账号登录 GitHub CLI 后，即可在仓库根目录运行以下命令。
+
+```powershell
+$version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+pwsh -File ./scripts/publish-prepared-release.ps1 -Version $version
+```
+
+此脚本使用 PowerShell 7.5 或更高版本，先下载资产并验签，再公开草稿、验证公开下载并更新对应通道的索引。已经公开的 Release 也可用同一命令继续校验或补发索引。
+
 客户端地址在 `src-tauri/update-config.json`。索引是 Tauri 静态 JSON，额外包含签名元数据，绑定版本、地址、包签名及更新说明。私钥不得进入仓库，索引生成脚本不会自动上传或推送。
 
-本机加密私钥保存于 `%USERPROFILE%/.dbfolio-signing/updater.key`，随机密码由同目录 `password.dpapi` 使用 Windows 当前账户保护。Windows DPAPI 文件不能作为跨电脑备份；发布者需要另行离线备份私钥与解密密码。其他机器/CI 显式提供 `TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。私钥丢失可能导致现有客户端无法接收后续签名更新。
+本机加密私钥保存于 `%USERPROFILE%/.dbfolio-signing/updater.key`，随机密码由同目录 `password.dpapi` 使用 Windows 当前账户保护。Windows DPAPI 文件不能作为跨电脑备份；发布者需要另行离线备份私钥与解密密码。其他打包机器可显式提供 `TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。私钥丢失可能导致现有客户端无法接收后续签名更新。
 
 普通本地构建无私钥时仍可生成手动分发包，但不会生成在线更新索引。更新签名不是 Windows Authenticode 代码签名，不能替代后者改善系统安装信任提示。
 

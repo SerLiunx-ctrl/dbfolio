@@ -86,6 +86,7 @@ export interface EditableDataGridHandle {
 }
 
 interface Props {
+  engine?: string;
   toolbarHost?:HTMLElement|null;
   onRelated?: (column: string, row: DbValue[]) => void;
   onFilterValue?: (column:string,value:DbValue)=>void;
@@ -110,6 +111,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
   function EditableDataGrid(
     {
       toolbarHost,
+      engine,
       columns,
       rows,
       pkColumns,
@@ -251,12 +253,12 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
         if (readOnly || invalidRef.current || row.state === "deleted" || row.state === "saved") return false;
         if(row.originalIndex!==null&&(pkColumns.length===0||pkColumns.some(name=>{const value=row.cells[columns.findIndex(c=>c.name===name)]?.value;return !value||value[0]==='null'||isReadOnlyValue(value);})))return false;
         const column = columns[index];
-        if (!column || /^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType)) return false;
+        if (!column || (engine !== 'postgres' && /^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType))) return false;
         if (pkColumns.includes(column.name) && row.originalIndex !== null) return false;
         if (column.autoIncrement || column.generated) return false;
         return !isReadOnlyValue(row.cells[index]?.value);
       },
-      [columns, pkColumns, readOnly],
+      [columns, pkColumns, readOnly, engine],
     );
 
     const inspect = (rowIndex:number,colIndex:number,force=false) => {
@@ -274,7 +276,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
       const target:InspectorTarget={
         id:row.id+':'+colIndex,name:column.name,rawType:column.rawType,value,column,
         baseline:original??undefined,pending:row.state==='new'||Boolean(original&&!sameValue(original,value)),
-        editable:!readOnly&&Boolean(row.originalIndex===null||keys)&&!(pkColumns.includes(column.name)&&row.originalIndex!==null)&&!column.autoIncrement&&!column.generated&&row.state!=='deleted'&&row.state!=='saved'&&value[0]!=='readonly'&&!/^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType),
+        editable:!readOnly&&Boolean(row.originalIndex===null||keys)&&!(pkColumns.includes(column.name)&&row.originalIndex!==null)&&!column.autoIncrement&&!column.generated&&row.state!=='deleted'&&row.state!=='saved'&&value[0]!=='readonly'&&(engine==='postgres'||!/^(vector|halfvec|sparsevec)(\(|$)/i.test(column.rawType)),
         load:canLoad?async()=>{const result=await api.cellFullValue(sessionId,database,schema??null,table,column.name,keys);if(result===null)throw Error('目标行不存在，请刷新表格');return result;}:undefined,
         hydrate:full=>{
           const latest=grid?.getRowNode(row.id)?.data;
@@ -372,7 +374,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
               if(index===undefined)return;
               if (!editableAt(row, index)) return;
               const column = columns[index];
-              pending.push({ row, index, cell: { value: typed ? clipboardValue(column,typed.rows[rowOffset][colOffset]) : parseCell(column, raw), text: raw, provided: true } });
+              pending.push({ row, index, cell: { value: typed ? clipboardValue(column,typed.rows[rowOffset][colOffset],engine) : parseCell(column, raw), text: raw, provided: true } });
             });
           });
         } catch (error) {
@@ -392,7 +394,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
         }
         return pasted;
       },
-      [columns, editableAt, readOnly, notify],
+      [columns, editableAt, readOnly, notify, engine],
     );
 
     const setNullAt = useCallback(
@@ -438,7 +440,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
       if(typed){
         const indexes=typed.columns.map(c=>columns.findIndex(target=>target.name===c.name));
         if(indexes.some(i=>i<0)||new Set(indexes).size!==indexes.length)throw Error("剪贴板字段与当前表不匹配，请使用粘贴到当前单元格或选择匹配的表");
-        const values=typed.rows.map(row=>row.map((value,i)=>{const target=columns[indexes[i]];return target.autoIncrement||target.generated?["null",null] as DbValue:clipboardValue(target,value);}));
+        const values=typed.rows.map(row=>row.map((value,i)=>{const target=columns[indexes[i]];return target.autoIncrement||target.generated?["null",null] as DbValue:clipboardValue(target,value,engine);}));
         return appendValues(values,indexes);
       }
       const text=await api.clipboardReadText();if(!text)return 0;

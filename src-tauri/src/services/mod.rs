@@ -1,4 +1,5 @@
 pub mod ddl;
+pub mod pg_vector_index;
 pub mod create_table;
 pub mod add_column;
 pub mod column_edit;

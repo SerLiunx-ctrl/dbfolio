@@ -13,6 +13,7 @@ import {useEditGuard} from '../../stores/useEditGuard';
 import {useTaskStore,isTaskActive,errorText} from '../../stores/useTaskStore';
 import {flushWorkspace} from '../../stores/useWorkspace';
 import {api} from '../../ipc';
+import {expandFolderKeys,folderIncludes,folderLabel} from '../sessions/sessionFolders';
 import './config-transfer.css';
 
 interface Bundle {
@@ -32,9 +33,13 @@ const initialChoices:Choices={preferences:true,favorites:true,filters:true,analy
 type Mode='copy'|'merge'|'skip';
 const fileFilters=[{name:'DBFolio 配置',extensions:['json']}];
 
+function includedFolderKeys(sessions:readonly SessionRecord[],folders:readonly string[]):string[] {
+  return expandFolderKeys([...folders,...sessions.flatMap(session=>session.groupName?[session.groupName]:[])]);
+}
+
 function selectBundle(bundle:Bundle,ids:string[],folders:string[],choices:Choices):Bundle {
   const selected=new Set(ids),sessions=bundle.sessions.filter(s=>selected.has(s.id));
-  return {...bundle,sessions,folders:[...new Set([...folders,...sessions.flatMap(s=>s.groupName?[s.groupName]:[])])],
+  return {...bundle,sessions,folders:includedFolderKeys(sessions,folders),
     preferences:choices.preferences?bundle.preferences:{},
     favorites:choices.favorites?bundle.favorites.filter(v=>selected.has(v.sessionId)):[],
     filters:choices.filters?bundle.filters.filter(v=>selected.has(JSON.parse(v.scope)[0])):[],
@@ -63,19 +68,60 @@ export function ConfigTransferSettings(){
   const tasks=useTaskStore(s=>s.tasks),edits=useEditGuard(s=>s.entries);
   const blocked=tabs.length>0||Object.keys(edits).length>0||tasks.some(isTaskActive)||Object.values(statuses).some(s=>s.connected)||Object.values(phases).some(s=>s.state==='connecting');
   const run=async(action:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setMessage('');try{await action();}catch(e){setError(errorText(e));}finally{lock.current=false;setBusy(false);}};
-  const refresh=async()=>{const [items,raw]=await Promise.all([api.listSessions(),api.settingsGet('session_folders')]);const groups=[...new Set<string>([...(raw?JSON.parse(raw):[]),...items.flatMap(s=>s.groupName?[s.groupName]:[])])];setSessions(items);setFolders(groups);setIds(items.map(s=>s.id));setSelectedFolders(groups);setPreview(null);};
+  const refresh=async()=>{
+    const [items,raw]=await Promise.all([api.listSessions(),api.settingsGet('session_folders')]);
+    const stored:unknown=raw?JSON.parse(raw):[];
+    const groups=includedFolderKeys(items,Array.isArray(stored)?stored.filter((key):key is string=>typeof key==='string'):[]);
+    setSessions(items);
+    setFolders(groups);
+    setIds(items.map(session=>session.id));
+    setSelectedFolders(groups);
+    setPreview(null);
+  };
   useEffect(()=>{void run(refresh);},[]);
   const sourceSessions=tab==='export'?sessions:bundle?.sessions??[];
-  const sourceFolders=tab==='export'?folders:bundle?.folders??[];
-  const groupNames=[...new Set([...sourceFolders,...sourceSessions.map(s=>s.groupName??'')])];
+  const importFolders=bundle?includedFolderKeys(bundle.sessions,bundle.folders):[];
+  const sourceFolders=tab==='export'?folders:importFolders;
+  const groupNames=sourceSessions.some(session=>!session.groupName)?[...sourceFolders,'']:sourceFolders;
+  const selectedIds=new Set(ids);
+  const selectedKeys=new Set(selectedFolders);
   const invalidate=()=>{setPreview(null);setError('');setMessage('');};
+  const groupScope=(name:string)=>({
+    keys:name?sourceFolders.filter(key=>folderIncludes(name,key)):[],
+    members:sourceSessions.filter(session=>
+      name?Boolean(session.groupName && folderIncludes(name,session.groupName)):!session.groupName),
+  });
   const selectGroup=(name:string,checked:boolean)=>{
-    invalidate();const members=sourceSessions.filter(s=>(s.groupName??'')===name).map(s=>s.id);
-    setIds(previous=>checked?[...new Set([...previous,...members])]:previous.filter(id=>!members.includes(id)));
-    if(name)setSelectedFolders(previous=>checked?[...new Set([...previous,name])]:previous.filter(s=>s!==name));
+    invalidate();
+    const {keys,members}=groupScope(name);
+    const memberIds=new Set(members.map(session=>session.id));
+    setIds(previous=>checked?[...new Set([...previous,...memberIds])]:previous.filter(id=>!memberIds.has(id)));
+    if (name) {
+      const subtree=new Set(keys);
+      setSelectedFolders(previous=>checked?[...new Set([...previous,...subtree])]:previous.filter(key=>!subtree.has(key)));
+    }
   };
-  const changeTab=(next:'export'|'import')=>{setTab(next);invalidate();setChoices(initialChoices);setIds(next==='export'?sessions.map(s=>s.id):bundle?.sessions.map(s=>s.id)??[]);setSelectedFolders(next==='export'?folders:bundle?.folders??[]);};
-  const read=async()=>{const path=await open({multiple:false,filters:fileFilters});if(typeof path!=='string')return;setBundle(null);setPreview(null);setIds([]);setFile('');const data=await invoke<Bundle>('config_read',{path});setBundle(data);setFile(path);setIds(data.sessions.map(s=>s.id));setSelectedFolders(data.folders);setChoices(initialChoices);};
+  const changeTab=(next:'export'|'import')=>{
+    setTab(next);
+    invalidate();
+    setChoices(initialChoices);
+    setIds(next==='export'?sessions.map(session=>session.id):bundle?.sessions.map(session=>session.id)??[]);
+    setSelectedFolders(next==='export'?folders:importFolders);
+  };
+  const read=async()=>{
+    const path=await open({multiple:false,filters:fileFilters});
+    if(typeof path!=='string')return;
+    setBundle(null);
+    setPreview(null);
+    setIds([]);
+    setFile('');
+    const data=await invoke<Bundle>('config_read',{path});
+    setBundle(data);
+    setFile(path);
+    setIds(data.sessions.map(session=>session.id));
+    setSelectedFolders(includedFolderKeys(data.sessions,data.folders));
+    setChoices(initialChoices);
+  };
   const chosen=()=>selectBundle(bundle!,ids,selectedFolders,choices);
   const options=()=>({mode,preferences:choices.preferences});
   const apply=async()=>{
@@ -96,14 +142,19 @@ export function ConfigTransferSettings(){
       <div className="config-transfer-toolbar"><strong>会话与分组 · 已选 {ids.length} / {sourceSessions.length}</strong><Button size="small" disabled={busy} onClick={()=>{invalidate();setIds(sourceSessions.map(s=>s.id));setSelectedFolders(sourceFolders);}}>全选</Button><Button size="small" disabled={busy} onClick={()=>{invalidate();setIds([]);setSelectedFolders([]);}}>全不选</Button>{tab==='export'&&<Button size="small" disabled={busy} onClick={()=>void run(refresh)}>刷新</Button>}</div>
       <div className="config-transfer-sessions">
         {!groupNames.length&&<div className="config-transfer-note">暂无会话，仍可迁移首选项。</div>}
-        {groupNames.map(group=>{const members=sourceSessions.filter(s=>(s.groupName??'')===group),count=members.filter(s=>ids.includes(s.id)).length;const checked=count===members.length&&(group?selectedFolders.includes(group):members.length>0);return <div key={group}>
-          <div className="config-transfer-group"><Checkbox size="medium" disabled={busy} label={`${group||'未分组'} · ${members.length}`} checked={checked?true:count>0?'mixed':false} onChange={(_,d)=>selectGroup(group,d.checked===true)}/></div>
-          {members.map(s=><div className="config-transfer-session" key={s.id}><Checkbox disabled={busy} label={s.name} checked={ids.includes(s.id)} onChange={(_,d)=>{invalidate();setIds(previous=>d.checked?[...previous,s.id]:previous.filter(id=>id!==s.id));}}/><span>{s.engine}</span><span className="config-transfer-path" title={s.filePath??s.host??''}>{s.filePath??s.host}</span><span>{s.readOnly?'只读':'读写'}{s.allowedDatabases?' · 限定数据库':''}</span></div>)}
+        {groupNames.map(group=>{
+          const {keys,members}=groupScope(group);
+          const selectedCount=keys.filter(key=>selectedKeys.has(key)).length+members.filter(session=>selectedIds.has(session.id)).length;
+          const checked=selectedCount===keys.length+members.length?true:selectedCount>0?'mixed':false;
+          const directMembers=members.filter(session=>(session.groupName??'')===group);
+          return <div key={group}>
+            <div className="config-transfer-group"><Checkbox size="medium" disabled={busy} label={`${group?folderLabel(group):'未分组'} · ${members.length}`} checked={checked} onChange={(_,d)=>selectGroup(group,d.checked===true)}/></div>
+          {directMembers.map(s=><div className="config-transfer-session" key={s.id}><Checkbox disabled={busy} label={s.name} checked={selectedIds.has(s.id)} onChange={(_,d)=>{invalidate();setIds(previous=>d.checked?[...previous,s.id]:previous.filter(id=>id!==s.id));}}/><span>{s.engine}</span><span className="config-transfer-path" title={s.filePath??s.host??''}>{s.filePath??s.host}</span><span>{s.readOnly?'只读':'读写'}{s.allowedDatabases?' · 限定数据库':''}</span></div>)}
         </div>;})}
       </div>
       <div className="config-transfer-toolbar">{categories.map(([key,label])=><Checkbox key={key} label={label} disabled={busy} checked={choices[key]} onChange={(_,d)=>{invalidate();setChoices(previous=>({...previous,[key]:d.checked===true}));}}/>)}</div>
       <p className="config-transfer-note">关联方案仅包含所选会话。SQL、筛选值和分析参数按原文保存，分享前请检查业务敏感内容。会话环境标记和对象收藏随会话迁移。</p>
-      {tab==='export'?<div><Button size="small" appearance="primary" disabled={busy} onClick={()=>void run(async()=>{const path=await save({defaultPath:`DBFolio-config-${new Date().toISOString().slice(0,10)}.json`,filters:fileFilters});if(!path)return;await invoke('config_export',{path,options:{sessionIds:ids,folders:selectedFolders,...choices}});setMessage(`配置已导出：${path}`);})}>导出所选配置…</Button></div>:<>
+      {tab==='export'?<div><Button size="small" appearance="primary" disabled={busy} onClick={()=>void run(async()=>{const path=await save({defaultPath:`DBFolio-config-${new Date().toISOString().slice(0,10)}.json`,filters:fileFilters});if(!path)return;await invoke('config_export',{path,options:{sessionIds:ids,folders:includedFolderKeys(sessions.filter(session=>selectedIds.has(session.id)),selectedFolders),...choices}});setMessage(`配置已导出：${path}`);})}>导出所选配置…</Button></div>:<>
         <div className="config-transfer-toolbar" style={{alignItems:'end'}}><Field label="重复处理"><Select size="small" disabled={busy} value={mode} onChange={e=>{invalidate();setMode(e.target.value as Mode);}}><option value="copy">新建副本（自动重命名）</option><option value="merge">合并（保留本机已有项）</option><option value="skip">跳过重复会话及其方案</option></Select></Field><Button size="small" disabled={busy} onClick={()=>void run(async()=>{setPreview(null);setPreview(await invoke<Preview>('config_preview',{bundle:chosen(),options:options()}));})}>预览导入</Button></div>
         <p className="config-transfer-note">重复会话按原 ID 或同分组、同引擎、同名判断。合并要求连接目标一致；不会覆盖本机密码、只读限制和数据库范围。勾选首选项会覆盖对应本机设置。</p>
         {preview&&<>

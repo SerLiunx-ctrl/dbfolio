@@ -4,7 +4,7 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-if (process.platform !== 'darwin') throw new Error('macOS 打包需要在 macOS 上运行，可使用 GitHub Actions。');
+if (process.platform !== 'darwin') throw new Error('请在目标架构的 Mac 上运行打包命令。');
 const root = path.resolve(import.meta.dirname, '..');
 process.chdir(root);
 const targets = { arm64: 'aarch64-apple-darwin', x64: 'x86_64-apple-darwin' };
@@ -29,7 +29,7 @@ if (developerId) {
     throw new Error('公开分发请使用完整的 Developer ID Application 证书名称作为 APPLE_SIGNING_IDENTITY。');
   }
   if (present('APPLE_CERTIFICATE') !== (process.env.APPLE_CERTIFICATE_PASSWORD !== undefined)) {
-    throw new Error('CI 证书需同时配置 APPLE_CERTIFICATE 和 APPLE_CERTIFICATE_PASSWORD；本机已导入证书时可同时省略。');
+    throw new Error('从环境变量导入证书需同时配置 APPLE_CERTIFICATE 和 APPLE_CERTIFICATE_PASSWORD。本机钥匙串中已有证书时可省略这两项。');
   }
   // 与锁定版本 Tauri 的优先顺序保持一致，避免两套凭据选择不同的团队。
   if (appleIdVariables.some(present)) {
@@ -56,6 +56,7 @@ if (architectures.length !== 1 || architectures[0] !== expectedArch) throw new E
 run(executable, ['--verify-resources']);
 run('codesign', ['--verify', '--deep', '--strict', app]);
 if (developerId) run('xcrun', ['stapler', 'validate', app]);
+run(process.execPath, ['scripts/check-app-startup-macos.mjs', app]);
 
 const output = path.join(root, 'release', version);
 await mkdir(output, { recursive: true });
@@ -90,14 +91,14 @@ DMG：打开后将完整 DBFolio.app 拖入 Applications。
 ZIP：完整解压得到 DBFolio.app，勿单独移动 Contents/MacOS 中的程序或前端资源。
 ${developerId ? '此包已使用 Developer ID 签名，应用与最终 DMG 均通过 Apple 公证并验证附带票据。' : '此包使用 ad-hoc 测试签名，未经过 Apple Developer ID 签名和公证。\n确认下载来源与 SHA256 后，首次尝试打开如被拦截，可进入系统设置 → 隐私与安全性 → 仍要打开。'}
 Apple Silicon（M 系列）使用 arm64 包；Intel Mac 使用 x64 包。
-云端会检查编译、CPU 架构、签名结构、前端资源和启动 IPC；桌面交互仍需实机验收。
+构建时已验证 CPU 架构、签名、前端资源及应用启动。
 当前 macOS 在线更新尚未接入，升级请下载新包并替换整个 .app。
 密码使用 macOS Keychain；Windows 配置和密码不会自动迁入此包。
 `, 'utf8');
+const revision = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8' });
 await writeFile(path.join(output, `${prefix}_build-info.json`), JSON.stringify({
   version, target, profile: 'release',
-  commit: process.env.GITHUB_SHA ?? null,
-  run: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,
+  commit: revision.status === 0 ? revision.stdout.trim() : null,
   signing: developerId ? 'developer-id' : 'ad-hoc', notarized: developerId,
   appNotarizationTicketValidated: developerId, dmgNotarizationTicketValidated: developerId,
 }, null, 2) + '\n');

@@ -71,6 +71,15 @@ pub async fn session_set_group(
 }
 
 #[tauri::command]
+pub async fn session_delete_folders(
+    state: State<'_, AppState>,
+    keys: Vec<String>,
+    destination: Option<String>,
+) -> AppResult<Vec<String>> {
+    state.local.delete_session_folders(&keys, destination.as_deref()).await
+}
+
+#[tauri::command]
 pub async fn session_statuses(state: State<'_, AppState>) -> AppResult<Vec<ConnectionStatus>> {
     Ok(session::statuses(&state).await)
 }

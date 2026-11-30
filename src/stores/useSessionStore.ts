@@ -1,4 +1,5 @@
 import {useExplorerStore} from "./useExplorerStore";
+import { childFolderKey, expandFolderKeys, folderIncludes, folderParent } from "../features/sessions/sessionFolders";
 import { connectionBridge } from "../ipc/connectionBridge";
 import { rememberUndo } from "./useLocalUndo";
 import { activeSessionTasks, errorText } from "./useTaskStore";
@@ -26,7 +27,7 @@ interface SessionState {
   setActiveSession: (id: string | null) => void;
   load: () => Promise<void>;
   loadFolders: () => Promise<void>;
-  createFolder: (name: string) => Promise<void>;
+  createFolder: (name: string, parent?: string | null) => Promise<string>;
   deleteFolder: (name: string) => Promise<void>;
   moveToGroup: (id: string, group: string | null) => Promise<void>;
   duplicateSession: (sourceId:string,input:SessionInput)=>Promise<SessionRecord>;
@@ -41,6 +42,27 @@ function sortSessions(sessions: SessionRecord[]): SessionRecord[] {
   return [...sessions].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
 }
 
+let folderOperations = Promise.resolve();
+
+function runFolderOperation<T>(action: () => Promise<T>): Promise<T> {
+  const operation = folderOperations.then(action);
+  folderOperations = operation.then(() => {}, () => {});
+  return operation;
+}
+
+async function readFolderKeys(): Promise<string[]> {
+  const raw = await api.settingsGet(FOLDERS_KEY);
+  const value: unknown = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(value) || value.some(key => typeof key !== "string")) {
+    throw Error("会话文件夹设置格式无效");
+  }
+  return value;
+}
+
+function knownFolders(folders: readonly string[], sessions: readonly SessionRecord[]): string[] {
+  return expandFolderKeys([...folders, ...sessions.flatMap(session => session.groupName ? [session.groupName] : [])]);
+}
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   sessions: [],
   statuses: {},
@@ -51,7 +73,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   setActiveSession: (id) => set({ activeSessionId: id }),
 
-  load: async () => {
+  load: () => runFolderOperation(async () => {
     const initialStatuses = get().statuses;
     set({ loading: true });
     try {
@@ -61,6 +83,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       ]);
       set({
         sessions,
+        folders: knownFolders(get().folders, sessions),
         loading: false,
         statuses: get().statuses === initialStatuses && connecting.size === 0 && mutating.size === 0 ? Object.fromEntries(statuses.map((s) => {
           const previous = initialStatuses[s.sessionId];
@@ -71,70 +94,69 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set({ loading: false });
       throw error;
     }
-  },
+  }),
 
-  loadFolders: async () => {
-    try {
-      const raw = await api.settingsGet(FOLDERS_KEY);
-      const folders = raw ? (JSON.parse(raw) as string[]) : [];
-      set({ folders: Array.isArray(folders) ? folders : [] });
-    } catch {
-      set({ folders: [] });
-    }
-  },
+  loadFolders: () => runFolderOperation(async () => {
+    const stored = await readFolderKeys();
+    set({ folders: knownFolders(stored, get().sessions) });
+  }),
 
-  createFolder: async (name) => {
+  createFolder: (name, parent = null) => runFolderOperation(async () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    const folders = get().folders.includes(trimmed)
-      ? get().folders
-      : [...get().folders, trimmed];
-    await api.settingsSet(FOLDERS_KEY, JSON.stringify(folders));
-    set({ folders });
-  },
+    if (!trimmed) throw Error("请输入文件夹名称");
+    const stored = await readFolderKeys();
+    const folders = knownFolders([...stored, ...get().folders], get().sessions);
+    if (parent !== null && !folders.includes(parent)) throw Error("上级文件夹已被删除");
+    const key = childFolderKey(parent, trimmed);
+    const next = expandFolderKeys([...folders, key]);
+    if (!stored.includes(key)) await api.settingsSet(FOLDERS_KEY, JSON.stringify(next));
+    set({ folders: next });
+    return key;
+  }),
 
-  deleteFolder: async (name) => {
-    const folders = get().folders.filter((folder) => folder !== name);
-    await api.settingsSet(FOLDERS_KEY, JSON.stringify(folders));
-    const moved = get().sessions.filter((session) => session.groupName === name);
-    for (const session of moved) {
-      await api.sessionSetGroup(session.id, null);
-    }
-    set({
-      folders,
-      sessions: get().sessions.map((session) =>
-        session.groupName === name ? { ...session, groupName: null } : session,
-      ),
-    });
-  },
+  deleteFolder: (key) => runFolderOperation(async () => {
+    const folders = knownFolders(get().folders, get().sessions);
+    if (!folders.includes(key)) return;
+    const removed = new Set(folders.filter(folder => folderIncludes(key, folder)));
+    const destination = folderParent(key);
+    const remaining = await api.sessionDeleteFolders([...removed], destination);
+    const sessions = get().sessions.map(session => (
+      session.groupName && removed.has(session.groupName)
+        ? { ...session, groupName: destination }
+        : session
+    ));
+    set({ sessions, folders: knownFolders(remaining, sessions) });
+  }),
 
-  moveToGroup: async (id, group) => {
-    const previous = get().sessions.find(s => s.id === id)?.groupName ?? null;
+  moveToGroup: (id, group) => runFolderOperation(async () => {
+    const session = get().sessions.find(candidate => candidate.id === id);
+    if (!session) throw Error("该会话已被删除");
+    const previous = session.groupName ?? null;
+    if (previous === group) return;
+    if (group && !get().folders.includes(group)) throw Error("目标文件夹已被删除");
     await api.sessionSetGroup(id, group);
-    set({
-      sessions: get().sessions.map((session) =>
-        session.id === id ? { ...session, groupName: group } : session,
-      ),
-    });
-    if (previous !== group) rememberUndo("移动会话分组", async () => {
-      if (!get().sessions.some(s => s.id === id)) throw Error("该会话已被删除，无法恢复分组");
+    set({ sessions: get().sessions.map(item => item.id === id ? { ...item, groupName: group } : item) });
+    rememberUndo("移动会话分组", () => runFolderOperation(async () => {
+      if (!get().sessions.some(item => item.id === id)) throw Error("该会话已被删除，无法恢复分组");
       if (previous && !get().folders.includes(previous)) throw Error("原分组已被删除，请先恢复分组后重试");
       await api.sessionSetGroup(id, previous);
-      set({ sessions: get().sessions.map(s => s.id === id ? { ...s, groupName: previous } : s) });
-    });
-  },
+      set({ sessions: get().sessions.map(item => item.id === id ? { ...item, groupName: previous } : item) });
+    }));
+  }),
 
-  duplicateSession: async (sourceId,input) => {
-    const record=await api.duplicateSession(sourceId,input);
-    set({sessions:sortSessions([...get().sessions,record])});
+  duplicateSession: (sourceId, input) => runFolderOperation(async () => {
+    const record = await api.duplicateSession(sourceId, input);
+    const sessions = sortSessions([...get().sessions, record]);
+    set({ sessions, folders: knownFolders(get().folders, sessions) });
     return record;
-  },
+  }),
 
-  createSession: async (input) => {
+  createSession: (input) => runFolderOperation(async () => {
     const record = await api.createSession(input);
-    set({ sessions: sortSessions([...get().sessions, record]) });
+    const sessions = sortSessions([...get().sessions, record]);
+    set({ sessions, folders: knownFolders(get().folders, sessions) });
     return record;
-  },
+  }),
 
   updateSession: async (id, input) => {
     if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的任务结束后修改连接");
@@ -142,16 +164,20 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的操作结束");
     mutating.add(id);
     try {
-      const record = await api.updateSession(id, input);
-      useExplorerStore.getState().clearSession(id);
-      const statuses = { ...get().statuses };
-      delete statuses[id];
-      set({
-        sessions: get().sessions.map((s) => (s.id === id ? record : s)),
-        statuses,
-        phases: { ...get().phases, [id]: { state: "disconnected" } },
+      return await runFolderOperation(async () => {
+        const record = await api.updateSession(id, input);
+        useExplorerStore.getState().clearSession(id);
+        const statuses = { ...get().statuses };
+        delete statuses[id];
+        const sessions = get().sessions.map(session => session.id === id ? record : session);
+        set({
+          sessions,
+          folders: knownFolders(get().folders, sessions),
+          statuses,
+          phases: { ...get().phases, [id]: { state: "disconnected" } },
+        });
+        return record;
       });
-      return record;
     } finally { mutating.delete(id); }
   },
 

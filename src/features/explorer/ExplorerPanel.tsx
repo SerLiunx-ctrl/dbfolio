@@ -598,6 +598,7 @@ function SqlExplorerPanel() {
                   </MenuItem>
                   <MenuItem icon={<EyeRegular/>} onClick={()=>{toggleViews(contextMenu.database);setContextMenu(null);}}>{session&&hiddenViews[visibilityKey(session.id,contextMenu.database)]?'显示视图':'隐藏视图'}</MenuItem>
                   <MenuItem icon={<TableRegular/>} onClick={()=>{if(session)useTabStore.getState().openEr(session.id,contextMenu.database);setContextMenu(null);}}>ER 关系图</MenuItem>
+                  {session?.engine==="postgres" && <MenuItem icon={<DatabaseRegular/>} onClick={()=>{useTabStore.getState().openPgExtensions(session.id,contextMenu.database);setContextMenu(null);}}>数据库扩展</MenuItem>}
                   <MenuItem icon={<TableRegular/>} onClick={()=>{if(session)useTabStore.getState().openDictionary(session.id,contextMenu.database);setContextMenu(null);}}>数据字典</MenuItem>
                   {session&&['mysql','postgres','sqlite'].includes(session.engine)&&<MenuItem icon={<FlashRegular/>} onClick={()=>{useTabStore.getState().openTriggers(session.id,contextMenu.database);setContextMenu(null);}}>触发器</MenuItem>}
                   {!readOnly && (<MenuItem

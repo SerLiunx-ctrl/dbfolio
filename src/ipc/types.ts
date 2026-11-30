@@ -567,7 +567,25 @@ export interface DraftColumn {id:string;name:string;dataType:string;nullable:boo
 export interface DraftIndex {name:string;columns:IndexColumnSpec[];unique:boolean}
 export interface DraftForeignKey {selfReference?:boolean;name:string;columns:string[];refTable:string;refSchema?:string|null;refColumns:string[];onDelete:string;onUpdate:string}
 export interface TableDraft {schema?:string|null;table:string;columns:DraftColumn[];indexes:DraftIndex[];foreignKeys:DraftForeignKey[];options:{comment?:string;engine?:string;charset?:string;collation?:string;autoIncrement?:string;rowFormat?:string}}
+export interface PgVectorIndexChoice {
+  column: string;
+  method: "hnsw" | "ivfflat";
+  opclassSchema: string;
+  opclass: string;
+}
+export type PgVectorIndexParameters =
+  | { method: "hnsw"; m: number; efConstruction: number }
+  | { method: "ivfflat"; lists: number };
+
 export type DdlSpec =
+  | {
+      type: "createVectorIndex";
+      schema?: string | null;
+      table: string;
+      name: string;
+      choice: PgVectorIndexChoice;
+      parameters: PgVectorIndexParameters;
+    }
   | {type:'createTableDraft';draft:TableDraft}
   | {type:"columnFlags";schema?:string|null;table:string;changes:{name:string;nullable:boolean;unsigned?:boolean;newName?:string;dataType?:string;comment?:string;defaultMode?:string;defaultValue?:string;autoIncrement?:boolean;onUpdate?:string}[]}
   | {type:"tableOptions";schema?:string|null;table:string;options:{name?:string;comment?:string;engine?:string;charset?:string;collation?:string;autoIncrement?:string;rowFormat?:string}}

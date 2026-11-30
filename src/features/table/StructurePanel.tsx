@@ -479,6 +479,7 @@ export function IndexesPanel({
   const notify = useNotify();
   const [indexDialog, setIndexDialog] = useState<{ initial?: IndexMeta } | null>(null);
   const [dropIndex, setDropIndex] = useState<IndexMeta | null>(null);
+  const [indexDefinition, setIndexDefinition] = useState<IndexMeta | null>(null);
   const [indexMenu, setIndexMenu] = useState<{index: IndexMeta; x: number; y: number} | null>(null);
   const canEdit = !readOnly && detail.kind === "table";
 
@@ -513,7 +514,10 @@ export function IndexesPanel({
             {detail.indexes.map((index: IndexMeta) => (
               <TableRow key={index.name} onContextMenu={event => { event.preventDefault(); setIndexMenu({index, x: event.clientX, y: event.clientY}); }}>
                 <TableCell>
-                  <span className={styles.mono}>{index.name}</span>
+                  {index.definition
+                    ? <button type="button" className="dw-metadata-column-link" title="查看索引定义"
+                        onClick={() => setIndexDefinition(index)}>{index.name}</button>
+                    : <span className={styles.mono}>{index.name}</span>}
                 </TableCell>
                 <TableCell>
                   <MetadataTag category="index" value={index.primary ? "主键" : index.unique ? "唯一" : "普通"} />
@@ -563,6 +567,9 @@ export function IndexesPanel({
         <div className={styles.menuOverlay} onClick={() => setIndexMenu(null)} onContextMenu={event => { event.preventDefault(); setIndexMenu(null); }} />
         <ContextMenuSurface className={`${styles.menu} dw-context-menu`} x={indexMenu.x} y={indexMenu.y}>
           <MenuList>
+            {indexMenu.index.definition && <MenuItem icon={<CodeRegular />} onClick={() => {
+              setIndexDefinition(indexMenu.index); setIndexMenu(null);
+            }}>查看索引定义</MenuItem>}
             <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.name).catch(error => notify.error(error, "复制失败")); setIndexMenu(null); }}>复制索引名称</MenuItem>
             <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.columns.map(c => c.name).join(", ")).catch(error => notify.error(error, "复制失败")); setIndexMenu(null); }}>复制列名</MenuItem>
             <MenuDivider />
@@ -585,6 +592,9 @@ export function IndexesPanel({
         />
       )}
 
+      {indexDefinition?.definition && <ConfirmSqlDialog open informativeOnly title={`索引定义 · ${indexDefinition.name}`}
+        loadPreview={async () => [indexDefinition.definition!]} onApply={async () => {}} onDone={() => {}}
+        onClose={() => setIndexDefinition(null)} />}
       {dropIndex && (
         <ConfirmSqlDialog
           open

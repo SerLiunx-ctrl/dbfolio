@@ -119,6 +119,9 @@ impl RowChange {
 
 #[async_trait]
 pub trait DbAdapter: Send + Sync {
+    async fn postgres_pool(&self, _database: &str) -> AppResult<sqlx::PgPool> {
+        Err(AppError::InvalidInput("扩展管理仅支持 PostgreSQL".into()))
+    }
     fn message_queue(&self)->Option<&message_queue::MessageQueueAdapter>{None}
     fn query_timeout_secs(&self)->u64 {60}
     /// Dedicated connection: session state from scripts must never return to a query pool.
@@ -331,6 +334,12 @@ fn null_or_placeholder(
     } else {
         params.push(value.clone());
         let placeholder = adapter.placeholder(params.len());
+        if let Some(cast) = pg_vector_type(adapter, column, column_types) {
+            if !matches!(value, DbValue::Text(_)) {
+                return Err(AppError::InvalidInput(format!("字段 {column} 需要 PostgreSQL 向量文本")));
+            }
+            return Ok(format!("{placeholder}::pg_catalog.text::{cast}"));
+        }
         // MySQL 的 JSON 比较不会把字符串参数自动当作 JSON 值；MariaDB 的别名实际为 LONGTEXT。
         if adapter.engine() == Engine::Mysql && column_types.get(column).is_some_and(|raw| raw.trim().eq_ignore_ascii_case("json")) {
             return Ok(format!("CAST({placeholder} AS JSON)"));
@@ -388,6 +397,26 @@ fn reject_truncated(value: &DbValue) -> AppResult<()> {
     Ok(())
 }
 
+fn pg_vector_type<'a>(
+    adapter: &dyn DbAdapter, column: &str, types: &'a std::collections::HashMap<String, String>,
+) -> Option<&'a str> {
+    if adapter.engine() != Engine::Postgres { return None; }
+    postgres::vector::declaration(types.get(column)?)
+}
+
+fn column_comparison(
+    adapter: &dyn DbAdapter, column: &str, parameter: &str,
+    types: &std::collections::HashMap<String, String>, null_safe: bool,
+) -> String {
+    let name = adapter.quote_ident(column);
+    if pg_vector_type(adapter, column, types).is_some() {
+        // The extension's equality operator may live outside search_path. Use
+        // PostgreSQL's own canonical output on both sides, including array bounds.
+        return format!("{name}::pg_catalog.text IS NOT DISTINCT FROM ({parameter})::pg_catalog.text");
+    }
+    if null_safe { adapter.null_safe_eq(&name, parameter) } else { format!("{name} = {parameter}") }
+}
+
 /// 根据编辑变更集生成参数化 SQL（供预览与提交共用）。
 pub fn build_change_statements(
     adapter: &dyn DbAdapter,
@@ -411,21 +440,11 @@ pub fn build_change_statements(
     };
 
     let mut out = Vec::new();
-    // 向量以只读文本展示；通用网格不承担向量类型写入转换。
-    let reject_vector_write = |column: &str, value: &DbValue| -> AppResult<()> {
-        let raw = column_types.get(column).map(|t| t.to_ascii_lowercase()).unwrap_or_default();
-        let base = raw.split('(').next().unwrap_or("");
-        if engine == Engine::Postgres && matches!(base, "vector" | "halfvec" | "sparsevec") && !matches!(value, DbValue::Null) {
-            return Err(AppError::ReadOnly("向量列当前仅支持查看，请使用 SQL 更新".into()));
-        }
-        Ok(())
-    };
     for change in changes.iter().filter(|change| !change.is_empty_edit()) {
         match change {
             RowChange::Insert { values } => {
                 for cell in values {
                     reject_truncated(&cell.value)?;
-                    reject_vector_write(&cell.column, &cell.value)?;
                 }
                 let columns: Vec<String> = values.iter().map(|c| quote(&c.column)).collect();
                 let mut params: Vec<DbValue> = Vec::new();
@@ -454,7 +473,6 @@ pub fn build_change_statements(
                 let mut set_parts = Vec::new();
                 for change in changes {
                     reject_truncated(&change.new_value)?;
-                    reject_vector_write(&change.column, &change.new_value)?;
                     reject_truncated(&change.old_value)?;
                     let placeholder = null_or_placeholder(
                         adapter,
@@ -475,7 +493,7 @@ pub fn build_change_statements(
                         column_types,
                         &key.value,
                     )?;
-                    where_parts.push(format!("{} = {}", quote(&key.column), placeholder));
+                    where_parts.push(column_comparison(adapter, &key.column, &placeholder, column_types, false));
                 }
                 for change in changes {
                     if keys.iter().any(|k| k.column == change.column) {
@@ -489,7 +507,7 @@ pub fn build_change_statements(
                         &change.old_value,
                     )?;
                     where_parts.push(
-                        adapter.null_safe_eq(&quote(&change.column), &placeholder),
+                        column_comparison(adapter, &change.column, &placeholder, column_types, true),
                     );
                 }
                 out.push(SqlParams {
@@ -518,7 +536,7 @@ pub fn build_change_statements(
                             column_types,
                             &key.value,
                         )?;
-                        Ok(adapter.null_safe_eq(&quote(&key.column), &placeholder))
+                        Ok(column_comparison(adapter, &key.column, &placeholder, column_types, true))
                     })
                     .collect::<AppResult<Vec<String>>>()?;
                 out.push(SqlParams {
@@ -566,11 +584,11 @@ pub fn build_cell_update(
     let mut where_parts: Vec<String> = Vec::new();
     for key in keys {
         let placeholder = null_or_placeholder(adapter, &mut params, &key.column, column_types, &key.value)?;
-        where_parts.push(format!("{} = {}", quote(&key.column), placeholder));
+        where_parts.push(column_comparison(adapter, &key.column, &placeholder, column_types, false));
     }
     let old_placeholder =
         null_or_placeholder(adapter, &mut params, column, column_types, old_value)?;
-    where_parts.push(adapter.null_safe_eq(&quote(column), &old_placeholder));
+    where_parts.push(column_comparison(adapter, column, &old_placeholder, column_types, true));
 
     Ok(SqlParams {
         sql: format!(

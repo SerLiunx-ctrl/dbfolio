@@ -367,6 +367,54 @@ impl LocalStore {
         Ok(())
     }
 
+    pub async fn delete_session_folders(
+        &self,
+        keys: &[String],
+        destination: Option<&str>,
+    ) -> AppResult<Vec<String>> {
+        const FOLDERS_KEY: &str = "session_folders";
+        let keys: std::collections::HashSet<_> = keys.iter().map(String::as_str).collect();
+        if keys.is_empty() || keys.iter().any(|key| key.trim().is_empty()) {
+            return Err(AppError::InvalidInput("请选择要删除的文件夹".into()));
+        }
+        if destination.is_some_and(|group| group.trim().is_empty() || keys.contains(group)) {
+            return Err(AppError::InvalidInput("移入位置必须在删除范围之外".into()));
+        }
+
+        let mut tx = self.pool.begin().await?;
+        let raw = sqlx::query_scalar::<_, String>("SELECT value FROM settings WHERE key = ?")
+            .bind(FOLDERS_KEY)
+            .fetch_optional(&mut *tx)
+            .await?;
+        let mut folders: Vec<String> = serde_json::from_str(raw.as_deref().unwrap_or("[]"))?;
+        folders.retain(|key| !keys.contains(key.as_str()));
+        if let Some(group) = destination {
+            if !folders.iter().any(|folder| folder == group) {
+                folders.push(group.to_string());
+            }
+        }
+
+        let now = Utc::now().to_rfc3339();
+        for key in keys {
+            sqlx::query("UPDATE sessions SET group_name = ?, updated_at = ? WHERE group_name = ?")
+                .bind(destination)
+                .bind(&now)
+                .bind(key)
+                .execute(&mut *tx)
+                .await?;
+        }
+        sqlx::query(
+            "INSERT INTO settings (key, value) VALUES (?, ?) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        )
+        .bind(FOLDERS_KEY)
+        .bind(serde_json::to_string(&folders)?)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(folders)
+    }
+
     pub async fn get_setting(&self, key: &str) -> AppResult<Option<String>> {
         let row = sqlx::query("SELECT value FROM settings WHERE key = ?")
             .bind(key)
@@ -521,6 +569,113 @@ fn clean(value: &Option<String>) -> Option<String> {
         .map(str::trim)
         .filter(|v| !v.is_empty())
         .map(str::to_string)
+}
+
+#[cfg(test)]
+mod session_folder_tests {
+    use super::*;
+
+    async fn folder_store() -> LocalStore {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "CREATE TABLE sessions(id TEXT PRIMARY KEY, group_name TEXT, updated_at TEXT NOT NULL)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        LocalStore { pool }
+    }
+
+    #[tokio::test]
+    async fn deletion_moves_sessions_by_exact_folder_key_and_allows_retry() {
+        let store = folder_store().await;
+        let parent = "现有/项目";
+        let child = "\u{001f}dbfolio-folder:[\"现有/项目\",\"子目录\"]";
+        let grandchild = "\u{001f}dbfolio-folder:[\"现有/项目\",\"子目录\",\"第三级\"]";
+        let other = "独立/项目";
+        let folders = serde_json::to_string(&[child, other, grandchild]).unwrap();
+        store.set_setting("session_folders", &folders).await.unwrap();
+
+        for (id, group) in [("child", child), ("grandchild", grandchild), ("other", other)] {
+            sqlx::query("INSERT INTO sessions VALUES (?, ?, 'old')")
+                .bind(id)
+                .bind(group)
+                .execute(&store.pool)
+                .await
+                .unwrap();
+        }
+
+        let keys = [child.to_string(), grandchild.to_string()];
+        assert!(store.delete_session_folders(&keys, Some(child)).await.is_err());
+        for _ in 0..2 {
+            assert_eq!(
+                store.delete_session_folders(&keys, Some(parent)).await.unwrap(),
+                vec![other.to_string(), parent.to_string()],
+            );
+        }
+        let saved = store.get_setting("session_folders").await.unwrap().unwrap();
+        assert_eq!(serde_json::from_str::<Vec<String>>(&saved).unwrap(), vec![other, parent]);
+
+        let groups: Vec<(String, Option<String>)> =
+            sqlx::query_as("SELECT id, group_name FROM sessions ORDER BY id")
+                .fetch_all(&store.pool)
+                .await
+                .unwrap();
+        assert_eq!(
+            groups,
+            vec![
+                ("child".into(), Some(parent.into())),
+                ("grandchild".into(), Some(parent.into())),
+                ("other".into(), Some(other.into())),
+            ],
+        );
+    }
+
+    #[tokio::test]
+    async fn deletion_rolls_back_session_assignments_when_settings_write_fails() {
+        let store = folder_store().await;
+        store.set_setting("session_folders", r#"["根目录"]"#).await.unwrap();
+        sqlx::query("INSERT INTO sessions VALUES ('s', '根目录', 'old')")
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "CREATE TRIGGER refuse_empty_settings BEFORE UPDATE ON settings \
+             WHEN NEW.value = '[]' BEGIN SELECT RAISE(ABORT, '测试写入失败'); END",
+        )
+        .execute(&store.pool)
+        .await
+        .unwrap();
+
+        let keys = ["根目录".to_string()];
+        assert!(store.delete_session_folders(&keys, None).await.is_err());
+        let original: (Option<String>, String) =
+            sqlx::query_as("SELECT group_name, updated_at FROM sessions WHERE id = 's'")
+                .fetch_one(&store.pool)
+                .await
+                .unwrap();
+        assert_eq!(original, (Some("根目录".into()), "old".into()));
+        assert_eq!(
+            store.get_setting("session_folders").await.unwrap().as_deref(),
+            Some(r#"["根目录"]"#),
+        );
+
+        sqlx::query("DROP TRIGGER refuse_empty_settings").execute(&store.pool).await.unwrap();
+        assert!(store.delete_session_folders(&keys, None).await.unwrap().is_empty());
+        let group: Option<String> = sqlx::query_scalar("SELECT group_name FROM sessions WHERE id = 's'")
+            .fetch_one(&store.pool)
+            .await
+            .unwrap();
+        assert_eq!(group, None);
+    }
 }
 
 #[cfg(test)]

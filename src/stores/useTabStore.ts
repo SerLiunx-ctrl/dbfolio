@@ -16,6 +16,7 @@ export interface QueryTab {
   database: string;
   title: string;
 }
+export interface PgExtensionsTab { id:string; kind:"pgExtensions"; sessionId:string; database:string; title:string }
 export interface DictionaryTab {id:string;kind:"dictionary";sessionId:string;database:string;title:string;focus?:{table:string;schema?:string|null;token:string}}
 export interface ErTab {id:string;kind:'er';sessionId:string;database:string;title:string;focus?:{table:string;schema?:string|null;token:string}}
 export interface TriggerTab {id:string;kind:'triggers';sessionId:string;database:string;title:string;table?:string;schema?:string|null}
@@ -59,7 +60,7 @@ export interface SyncTab {id:string;kind:"sync";sessionId:"";database:"";title:s
 export interface SqlExportTab {id:string;kind:"sqlExport";sessionId:"";database:"";title:string;draft?:Partial<SqlExportDraft>}
 export interface MysqlToolTab {id:string;kind:'mysqlTool';sessionId:string;database:string;title:string;mode:'import'|'objects';table?:string}
 export interface CreateTableTab {id:string;kind:"createTable";sessionId:string;database:string;title:string;draft:CreateTableState}
-export type WorkspaceTab = TriggerTab | MessageQueueTab | DictionaryTab | ErTab | CreateTableTab | MysqlToolTab | SqlExportTab | SyncTab | AnalysisTab | QueryTab | TableTab | RedisTab | MongoTab | GenerationTab;
+export type WorkspaceTab = PgExtensionsTab | TriggerTab | MessageQueueTab | DictionaryTab | ErTab | CreateTableTab | MysqlToolTab | SqlExportTab | SyncTab | AnalysisTab | QueryTab | TableTab | RedisTab | MongoTab | GenerationTab;
 
 /** 置顶的表页签（按会话持久化，下次连接自动恢复） */
 export interface PinnedTab {
@@ -87,6 +88,7 @@ function nextId(prefix: string) {
 interface TabState {
   setTableKind: (id: string, kind: TableKind) => void;
   openMessageQueue:(sessionId:string,scope:string,name?:string,objectKind?:string)=>void;
+  openPgExtensions: (sessionId:string, database:string) => void;
   openDictionary:(sessionId:string,database:string,focus?:{table:string;schema?:string|null})=>void;
   openEr:(sessionId:string,database:string,focus?:{table:string;schema?:string|null})=>void;
   openTriggers:(sessionId:string,database:string,table?:string,schema?:string|null)=>void;
@@ -126,6 +128,15 @@ interface TabState {
 export const useTabStore = create<TabState>((set, get) => ({
   setTableKind:(id,objectKind)=>{if(get().tabs.some(t=>t.id===id&&t.kind==="table"&&t.objectKind!==objectKind))set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="table"?{...t,objectKind}:t)});},
   openMessageQueue:(sessionId,scope,name='',objectKind='topic')=>{const old=get().tabs.find(t=>t.kind==='messageQueue'&&t.sessionId===sessionId&&t.database===scope&&t.name===name&&t.objectKind===objectKind);if(old){set({activeId:old.id});}else{const tab:MessageQueueTab={id:nextId('mq'),kind:'messageQueue',sessionId,database:scope,name,objectKind,title:name||'消息系统'};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
+  openPgExtensions: (sessionId, database) => {
+    const existing = get().tabs.find(t => t.kind === "pgExtensions" && t.sessionId === sessionId && t.database === database);
+    if (existing) set({activeId: existing.id});
+    else {
+      const tab: PgExtensionsTab = {id: nextId("pg-extensions"), kind:"pgExtensions", sessionId, database, title:"扩展 · "+database};
+      set({tabs:[...get().tabs, tab], activeId:tab.id});
+    }
+    window.dispatchEvent(new Event("dw:show-workspace"));
+  },
   openDictionary:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='dictionary'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('dictionary-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});}else{const tab:DictionaryTab={id:nextId('dictionary'),kind:'dictionary',sessionId,database,title:'数据字典 · '+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
   openEr:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='er'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('er-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});return;}const tab:ErTab={id:nextId('er'),kind:'er',sessionId,database,title:'关系图 · '+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});},
   openTriggers:(sessionId,database,table,schema)=>{
@@ -153,7 +164,7 @@ export const useTabStore = create<TabState>((set, get) => ({
     const tab = id ? history.find(t => t.id === id) : history.slice(-1)[0];
     if (!tab) { set({ recentlyClosed: history }); return null; }
     const existing = get().tabs.find(t => t.id === tab.id || (t.kind === tab.kind && t.sessionId === tab.sessionId && t.database === tab.database &&
-      ((t.kind === "table" && tab.kind === "table" && tabKey(t) === tabKey(tab)) || (t.kind === "triggers" && tab.kind === "triggers" && t.table === tab.table && (t.schema??null) === (tab.schema??null)) || (t.kind === "mongo" && tab.kind === "mongo" && t.collection === tab.collection) || t.kind === "redis")));
+      ((t.kind === "table" && tab.kind === "table" && tabKey(t) === tabKey(tab)) || (t.kind === "triggers" && tab.kind === "triggers" && t.table === tab.table && (t.schema??null) === (tab.schema??null)) || (t.kind === "mongo" && tab.kind === "mongo" && t.collection === tab.collection) || t.kind === "redis" || t.kind === "pgExtensions")));
     const restored = existing ?? (tab.kind === "table" ? { ...tab, pinned: (get().pinned[tab.sessionId] ?? []).some(p => tabKey(p) === tabKey(tab)) } : tab);
     set({ tabs: existing ? get().tabs : [...get().tabs, restored], activeId: restored.id, recentlyClosed: history.filter(t=>t.id!==tab.id) });
     return restored;

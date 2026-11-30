@@ -505,7 +505,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             <Spinner label="加载数据…" />
           </div>
         ) : (active || changes.length > 0 || Boolean(detailError) || !gridSuspended) ? (
-          <EditableDataGrid toolbarHost={toolbarHost}
+          <EditableDataGrid engine={engine} toolbarHost={toolbarHost}
             tabId={tab.id}
             ref={gridRef}
             columns={detail.columns}

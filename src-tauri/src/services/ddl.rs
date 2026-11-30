@@ -66,6 +66,13 @@ fn table_options(adapter:&dyn DbAdapter,database:&str,schema:Option<&str>,table:
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DdlSpec {
+    CreateVectorIndex {
+        schema: Option<String>,
+        table: String,
+        name: String,
+        choice: super::pg_vector_index::IndexChoice,
+        parameters: super::pg_vector_index::IndexParameters,
+    },
     CreateTableDraft { draft:super::create_table::TableDraft },
     AddColumnDraft {schema:Option<String>,table:String,column:super::create_table::DraftColumn,key:super::add_column::ColumnKey,position:Option<ColumnPosition>},
     ColumnFlags {schema:Option<String>,table:String,changes:Vec<ColumnFlags>},
@@ -1260,6 +1267,12 @@ pub async fn preview(
                 column,
                 position,
             )
+        }
+        DdlSpec::CreateVectorIndex { schema, table, name, choice, parameters } => {
+            let pool = adapter.postgres_pool(database).await?;
+            let schema = schema.as_deref().unwrap_or("public");
+            let available = super::pg_vector_index::choices(&pool, schema, table).await?;
+            Ok(vec![super::pg_vector_index::render(schema, table, name, choice, parameters, &available)?])
         }
         DdlSpec::CreateIndex {
             schema,

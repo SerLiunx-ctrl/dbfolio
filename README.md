@@ -71,7 +71,7 @@ MySQL、PostgreSQL、SQLite、达梦 DM8 可从数据库概览或右键菜单打
 
 ### 会话管理
 
-- 管理多个数据库连接，支持分组、环境标记、会话复制和收藏。
+- 管理多个数据库连接，支持文件夹多级分类、环境标记、会话复制和收藏。点击文件夹旁的菜单可新建子文件夹，在会话右键菜单可移动到任意层级。删除文件夹时，该目录及子目录中的会话会移到上一级。
 - SQLite 文件可直接拖入窗口或新建会话表单，自动填写数据库类型、文件路径和会话名，点击保存即可添加；名称重复自动追加编号，手动名称保留。一次一个文件，按文件头识别，也支持无扩展名的 SQLite 文件；不复制或修改原文件。
 - 连接安全支持单跳 SSH、主机指纹确认、TLS 证书与服务器名校验、独立连接和查询超时；测试连接显示分阶段诊断。
 - 多标签页可拖动排序、换行展示或恢复最近关闭的页签；支持工作区布局、快速打开和专注模式。
@@ -255,11 +255,18 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 涉及真实外部数据库的测试需按测试要求准备环境；跳过的集成测试不表示对应服务已经通过验证。
 
-### GitHub Actions 云构建
+### 在 Mac 上打包
 
-仓库的 **Actions → Desktop build** 支持手动选择 Windows、macOS 或全部平台构建，相关推送和 PR 也会自动运行。Windows 生成安装包和完整便携版；macOS 分别生成 Apple Silicon、Intel 的 DMG 与完整 .app ZIP。
+在目标架构的 Mac 上安装 Xcode 命令行工具、Node.js 和 Rust，在项目根目录运行以下命令。
 
-产物在运行页面的 **Artifacts** 下载，保留 14 天。macOS 当前为 ad-hoc 签名的构建测试包，仍需实机验收。操作方式、检查范围和签名边界见[云构建说明](docs/github-actions.md)。
+```sh
+npm ci
+npm run app:build:macos
+```
+
+Apple Silicon 原生构建生成 arm64 包，Intel Mac 生成 x64 包。DMG、完整的 `.app` ZIP 和 SHA-256 清单位于 `release/<版本>/`。默认使用 ad-hoc 测试签名。
+
+正式分发时，将 Developer ID Application 证书和私钥导入本机钥匙串，并将 `APPLE_SIGNING_IDENTITY` 设为完整证书名称。公证可配置 `APPLE_ID`、`APPLE_PASSWORD`（应用专用密码）、`APPLE_TEAM_ID`，或使用 `APPLE_API_KEY`、`APPLE_API_ISSUER`、`APPLE_API_KEY_PATH`。使用这些环境变量运行同一条打包命令，脚本会验证应用与 DMG 的公证票据。首次安装、启动和桌面交互仍需在目标架构的 Mac 上验收。
 
 ### 生成 Windows 安装包与便携版
 

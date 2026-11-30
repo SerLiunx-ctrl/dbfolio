@@ -16,6 +16,7 @@ import {
   MenuList,
   MenuPopover,
   MenuTrigger,
+  Select,
   Spinner,
   Tooltip,
   makeStyles,
@@ -36,7 +37,7 @@ import {
   PlugConnectedRegular,
   PlugDisconnectedRegular,
 } from "@fluentui/react-icons";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ContextMenuPortal, ContextMenuSurface } from "../../app/ContextMenuPortal";
 import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
@@ -49,8 +50,57 @@ import { sectionLabel } from "../redis/info-labels";
 import { InfoDialog } from "../info/InfoDialog";
 import { ENGINE_COLORS, serverEngineLabel } from "./engine";
 import { EngineIcon } from "./EngineIcon";
+import { folderLabel, folderName, folderParent } from "./sessionFolders";
 
 const UNGROUPED = "__ungrouped__";
+
+interface SessionGroup {
+  key: string | null;
+  children: SessionGroup[];
+  sessions: SessionRecord[];
+  count: number;
+}
+
+function createGroup(key: string | null): SessionGroup {
+  return { key, children: [], sessions: [], count: 0 };
+}
+
+function buildSessionGroups(folders: string[], sessions: SessionRecord[]) {
+  const root = createGroup(null);
+  const nodes = new Map(folders.map((key) => [key, createGroup(key)]));
+  for (const [key, node] of nodes) {
+    const parent = nodes.get(folderParent(key) ?? "") ?? root;
+    parent.children.push(node);
+  }
+  for (const session of sessions) {
+    const node = nodes.get(session.groupName ?? "") ?? root;
+    node.sessions.push(session);
+  }
+  function countSessions(node: SessionGroup): number {
+    node.count = node.children.reduce(
+      (total, child) => total + countSessions(child),
+      node.sessions.length,
+    );
+    return node.count;
+  }
+  root.children.forEach(countSessions);
+  if (root.sessions.length || !root.children.length) {
+    const ungrouped = { ...root, children: [], count: root.sessions.length };
+    return [...root.children, ungrouped];
+  }
+  return root.children;
+}
+
+function ungroupedCollapseKey(folders: string[]) {
+  const folderKeys = new Set(folders);
+  let key = UNGROUPED;
+  while (folderKeys.has(key)) key = "_" + key;
+  return key;
+}
+
+function groupIndent(depth: number) {
+  return Math.min(depth, 8) * 12;
+}
 
 const useStyles = makeStyles({
   root: {
@@ -112,6 +162,26 @@ const useStyles = makeStyles({
     transition: "background-color 140ms cubic-bezier(0.33, 0, 0.67, 1)",
     ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
   },
+  folderToggle: {
+    display: "flex",
+    flex: 1,
+    alignItems: "center",
+    gap: "5px",
+    minWidth: 0,
+    minHeight: "22px",
+    border: 0,
+    padding: 0,
+    borderRadius: "3px",
+    backgroundColor: "transparent",
+    color: "inherit",
+    font: "inherit",
+    textAlign: "start",
+    cursor: "pointer",
+    ":focus-visible": {
+      outline: "2px solid " + tokens.colorStrokeFocus2,
+      outlineOffset: "1px",
+    },
+  },
   folderName: {
     flex: 1,
     minWidth: 0,
@@ -129,6 +199,7 @@ const useStyles = makeStyles({
     opacity: 0,
     pointerEvents: "none",
     transition: "opacity 120ms cubic-bezier(0.33, 0, 0.67, 1)",
+    ":focus-within": { opacity: 1, pointerEvents: "auto" },
   },
   row: {
     display: "flex",
@@ -234,6 +305,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   const deleteSession = useSessionStore((s) => s.deleteSession);
   const createFolder = useSessionStore((s) => s.createFolder);
   const deleteFolder = useSessionStore((s) => s.deleteFolder);
+  const moveToGroup = useSessionStore((s) => s.moveToGroup);
   const loadSessions = useSessionStore((s) => s.load);
   const clearSession = useExplorerStore((s) => s.clearSession);
   const closeSessionTabs = useTabStore((s) => s.closeSession);
@@ -245,8 +317,12 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SessionRecord | null>(null);
   const [pendingFolderDelete, setPendingFolderDelete] = useState<string | null>(null);
-  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
-  const [folderName, setFolderName] = useState("");
+  const [folderDialog, setFolderDialog] = useState<{ parent: string | null } | null>(null);
+  const [folderDraft, setFolderDraft] = useState("");
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [moveDialog, setMoveDialog] = useState<{ session: SessionRecord; target: string } | null>(
+    null,
+  );
   const [menu, setMenu] = useState<{ x: number; y: number; session: SessionRecord } | null>(
     null,
   );
@@ -326,44 +402,75 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     }
   };
 
+  const groups = useMemo(() => buildSessionGroups(folders, sessions), [folders, sessions]);
+  const ungroupedKey = useMemo(() => ungroupedCollapseKey(folders), [folders]);
+  const deleteFolderParent = pendingFolderDelete === null ? null : folderParent(pendingFolderDelete);
+  const deleteDestination = deleteFolderParent === null ? "未分组" : folderLabel(deleteFolderParent);
+
+  const expandFolderPath = async (key: string | null) => {
+    for (let folder = key; folder !== null; folder = folderParent(folder)) {
+      if (useSettingsStore.getState().collapsedFolders.includes(folder)) {
+        await setFolderCollapsed(folder, false);
+      }
+    }
+  };
+
+  const revealFolder = (key: string | null) => {
+    void expandFolderPath(key ?? ungroupedKey).catch((error) =>
+      notify.error(error, "展开文件夹失败"),
+    );
+  };
+
+  const startFolder = (parent: string | null) => {
+    setFolderDraft("");
+    setFolderDialog({ parent });
+  };
+
   const confirmFolderDelete = async () => {
-    if (!pendingFolderDelete) return;
+    if (pendingFolderDelete === null || folderBusy) return;
+    setFolderBusy(true);
     try {
       await deleteFolder(pendingFolderDelete);
-      notify.success("文件夹已删除", `「${pendingFolderDelete}」中的会话已移至未分组`);
+      notify.success("文件夹已删除", "分支内会话已移至「" + deleteDestination + "」");
+      setPendingFolderDelete(null);
     } catch (error) {
       notify.error(error, "删除文件夹失败");
     } finally {
-      setPendingFolderDelete(null);
+      setFolderBusy(false);
     }
   };
 
   const handleCreateFolder = async () => {
+    if (!folderDialog || !folderDraft.trim() || folderBusy) return;
+    setFolderBusy(true);
     try {
-      await createFolder(folderName);
-      setFolderDialogOpen(false);
-      setFolderName("");
+      const key = await createFolder(folderDraft, folderDialog.parent);
+      setFolderDialog(null);
+      revealFolder(key);
     } catch (error) {
       notify.error(error, "创建文件夹失败");
+    } finally {
+      setFolderBusy(false);
     }
   };
 
-  const groups: Array<{ key: string; label: string; sessions: SessionRecord[] }> = folders.map(
-    (folder) => ({
-      key: folder,
-      label: folder,
-      sessions: sessions.filter((session) => session.groupName === folder),
-    }),
-  );
-  const ungrouped = sessions.filter(
-    (session) => !session.groupName || !folders.includes(session.groupName),
-  );
-  if (ungrouped.length > 0 || folders.length === 0) {
-    groups.push({ key: UNGROUPED, label: "未分组", sessions: ungrouped });
-  }
+  const handleMove = async () => {
+    if (!moveDialog || folderBusy) return;
+    const { session, target } = moveDialog;
+    setFolderBusy(true);
+    try {
+      await moveToGroup(session.id, target || null);
+      setMoveDialog(null);
+      revealFolder(target || null);
+    } catch (error) {
+      notify.error(error, "移动会话失败");
+    } finally {
+      setFolderBusy(false);
+    }
+  };
 
   const phases = useSessionStore(s => s.phases);
-  const renderSession = (session: SessionRecord, grouped: boolean) => {
+  const renderSession = (session: SessionRecord, depth: number) => {
     const connected = Boolean(statuses[session.id]);
     const active = activeSessionId === session.id;
     const busy = busyId === session.id || phases[session.id]?.state === "connecting";
@@ -371,7 +478,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       <div
         key={session.id}
         className={mergeClasses(styles.row, active && styles.rowActive, "session-row")}
-        style={grouped ? { marginLeft: "12px" } : undefined}
+        style={{ marginInlineStart: groupIndent(depth) }}
         onClick={() => setActiveSession(session.id)}
         onDoubleClick={() => void toggleConnect(session)}
         onContextMenu={(event) => {
@@ -425,6 +532,87 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     );
   };
 
+  const renderGroup = (group: SessionGroup, depth: number) => {
+    const { key } = group;
+    const label = key === null ? "未分组" : folderName(key);
+    const fullLabel = key === null ? label : folderLabel(key);
+    const collapseKey = key ?? ungroupedKey;
+    const isCollapsed = collapsedFolders.includes(collapseKey);
+    return (
+      <div key={JSON.stringify(key)} style={{ flexShrink: 0 }}>
+        <div
+          className={mergeClasses(styles.folderHeader, "session-folder")}
+          style={{ marginInlineStart: groupIndent(depth) }}
+        >
+          <button
+            className={styles.folderToggle}
+            type="button"
+            title={fullLabel}
+            aria-expanded={!isCollapsed}
+            onClick={() => void setFolderCollapsed(collapseKey, !isCollapsed).catch((error) =>
+              notify.error(error, "保存文件夹展开状态失败"),
+            )}
+          >
+            <FolderRegular fontSize={16} style={{ flexShrink: 0 }} />
+            <span className={styles.folderName}>{label}</span>
+            <span className={styles.folderCount}>{group.count}</span>
+            <ChevronRightRegular
+              fontSize={14}
+              style={{
+                flexShrink: 0,
+                transform: isCollapsed ? "none" : "rotate(90deg)",
+                transition: "transform 320ms cubic-bezier(.22,.7,.25,1)",
+              }}
+            />
+          </button>
+          {key !== null && (
+            <div className={mergeClasses(styles.folderActions, "session-folder-actions")}>
+              <Menu>
+                <MenuTrigger disableButtonEnhancement>
+                  <Button
+                    appearance="subtle"
+                    size="small"
+                    icon={<MoreHorizontalRegular />}
+                    aria-label="文件夹操作"
+                    title={fullLabel}
+                    style={{ minWidth: 22, width: 22, height: 22, padding: 0 }}
+                  />
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    <MenuItem icon={<AddRegular />} onClick={() => {
+                      revealFolder(key);
+                      onNew(key);
+                    }}>
+                      新建会话到此分组
+                    </MenuItem>
+                    <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(key)}>
+                      新建子文件夹
+                    </MenuItem>
+                    <MenuItem icon={<DeleteRegular />} onClick={() => setPendingFolderDelete(key)}>
+                      删除文件夹
+                    </MenuItem>
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
+            </div>
+          )}
+        </div>
+        <div
+          className="dw-session-group-body"
+          data-expanded={!isCollapsed}
+          aria-hidden={isCollapsed}
+          inert={isCollapsed}
+        >
+          <div className="dw-session-group-clip">
+            {group.children.map((child) => renderGroup(child, depth + 1))}
+            {group.sessions.map((session) => renderSession(session, depth + 1))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className={styles.root}>
       <div className={styles.list}>
@@ -437,72 +625,14 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
             或拖入 SQLite 数据库文件
           </div>
         )}
-        {groups.map((group) => {
-          const isCollapsed = collapsedFolders.includes(group.key);
-          return (
-            <div key={group.key} style={{flexShrink:0}}>
-              <div
-                className={mergeClasses(styles.folderHeader, "session-folder")}
-                onClick={() => void setFolderCollapsed(group.key, !isCollapsed)}
-              >
-                <FolderRegular fontSize={16} />
-                <span className={styles.folderName}>{group.label}</span>
-                <div
-                  className={mergeClasses(styles.folderActions, "session-folder-actions")}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  {group.key !== UNGROUPED && (
-                    <Menu>
-                      <MenuTrigger disableButtonEnhancement>
-                        <Button
-                          appearance="subtle"
-                          size="small"
-                          icon={<MoreHorizontalRegular />}
-                          aria-label="文件夹操作"
-                          style={{ minWidth: 22, width: 22, height: 22, padding: 0 }}
-                        />
-                      </MenuTrigger>
-                      <MenuPopover>
-                        <MenuList>
-                          <MenuItem icon={<AddRegular />} onClick={() => onNew(group.key)}>
-                            新建会话到此分组
-                          </MenuItem>
-                          <MenuItem
-                            icon={<DeleteRegular />}
-                            onClick={() => setPendingFolderDelete(group.key)}
-                          >
-                            删除文件夹
-                          </MenuItem>
-                        </MenuList>
-                      </MenuPopover>
-                    </Menu>
-                  )}
-                </div>
-                <span className={styles.folderCount}>{group.sessions.length}</span>
-                <ChevronRightRegular
-                  fontSize={14}
-                  style={{
-                    transform: isCollapsed ? "none" : "rotate(90deg)",
-                    transition: "transform 320ms cubic-bezier(.22,.7,.25,1)",
-                    color: tokens.colorNeutralForeground3,
-                  }}
-                />
-              </div>
-              <div className="dw-session-group-body" data-expanded={!isCollapsed} aria-hidden={isCollapsed} inert={isCollapsed}>
-                <div className="dw-session-group-clip">
-                  {group.sessions.map((session) => renderSession(session, true))}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {groups.map((group) => renderGroup(group, 0))}
       </div>
 
       {toolbarTarget && createPortal(<>
         <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" size="small" icon={<AddRegular />} title="新建会话或分组" aria-label="新建会话或分组" /></MenuTrigger>
           <MenuPopover><MenuList>
             <MenuItem icon={<AddRegular />} onClick={() => onNew(null)}>新建会话</MenuItem>
-            <MenuItem icon={<FolderAddRegular />} onClick={() => { setFolderName(""); setFolderDialogOpen(true); }}>新建分组</MenuItem>
+            <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(null)}>新建分组</MenuItem>
           </MenuList></MenuPopover>
         </Menu>
         <Button appearance="subtle" size="small" icon={<ArrowClockwiseRegular />} title="刷新会话" aria-label="刷新会话" onClick={() => void loadSessions().catch(error => notify.error(error, "刷新会话失败"))} />
@@ -575,6 +705,17 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               </MenuItem>
               {onCopy && <MenuItem icon={<CopyRegular />} onClick={()=>{const source=menu.session;setMenu(null);onCopy(source);}}>复制会话</MenuItem>}
               <MenuItem
+                icon={<FolderRegular />}
+                onClick={() => {
+                  const session = menu.session;
+                  const current = session.groupName ?? "";
+                  setMoveDialog({ session, target: folders.includes(current) ? current : "" });
+                  setMenu(null);
+                }}
+              >
+                移动到文件夹…
+              </MenuItem>
+              <MenuItem
                 icon={<InfoRegular />}
                 onClick={() => void openServerInfo(menu.session)}
               >
@@ -598,21 +739,21 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       <Dialog
         open={pendingFolderDelete !== null}
         onOpenChange={(_, data) => {
-          if (!data.open) setPendingFolderDelete(null);
+          if (!data.open && !folderBusy) setPendingFolderDelete(null);
         }}
       >
         <DialogSurface>
           <DialogBody>
             <DialogTitle>删除文件夹</DialogTitle>
             <DialogContent>
-              确定要删除文件夹「{pendingFolderDelete}」吗？其中的会话将移动到「未分组」，
-              不会删除会话本身。
+              确定删除文件夹「{pendingFolderDelete === null ? "" : folderLabel(pendingFolderDelete)}」及其子文件夹吗？
+              分支内的会话将移至「{deleteDestination}」，保留会话配置。
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={() => setPendingFolderDelete(null)}>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setPendingFolderDelete(null)}>
                 取消
               </Button>
-              <Button appearance="primary" onClick={() => void confirmFolderDelete()}>
+              <Button appearance="primary" disabled={folderBusy} onClick={() => void confirmFolderDelete()}>
                 删除
               </Button>
             </DialogActions>
@@ -621,33 +762,85 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       </Dialog>
 
       <Dialog
-        open={folderDialogOpen}
+        open={folderDialog !== null}
         onOpenChange={(_, data) => {
-          if (!data.open) setFolderDialogOpen(false);
+          if (!data.open && !folderBusy) setFolderDialog(null);
         }}
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>新建文件夹</DialogTitle>
+            <DialogTitle>{folderDialog?.parent ? "新建子文件夹" : "新建文件夹"}</DialogTitle>
             <DialogContent>
-              <Field label="文件夹名称" required>
+              <Field
+                label="文件夹名称"
+                hint={folderDialog?.parent ? "父文件夹 " + folderLabel(folderDialog.parent) : undefined}
+                required
+              >
                 <Input
-                  value={folderName}
+                  value={folderDraft}
                   placeholder="例如：生产环境"
-                  onChange={(_, data) => setFolderName(data.value)}
+                  disabled={folderBusy}
+                  onChange={(_, data) => setFolderDraft(data.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void handleCreateFolder();
+                    }
+                  }}
                 />
               </Field>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={() => setFolderDialogOpen(false)}>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setFolderDialog(null)}>
                 取消
               </Button>
               <Button
                 appearance="primary"
-                disabled={!folderName.trim()}
+                disabled={!folderDraft.trim() || folderBusy}
                 onClick={() => void handleCreateFolder()}
               >
                 创建
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog
+        open={moveDialog !== null}
+        onOpenChange={(_, data) => {
+          if (!data.open && !folderBusy) setMoveDialog(null);
+        }}
+      >
+        <DialogSurface>
+          <DialogBody>
+            <DialogTitle>移动会话「{moveDialog?.session.name}」</DialogTitle>
+            <DialogContent>
+              <Field label="目标文件夹">
+                <Select
+                  value={moveDialog?.target ?? ""}
+                  disabled={folderBusy}
+                  onChange={(_, data) => setMoveDialog((previous) =>
+                    previous && { ...previous, target: data.value },
+                  )}
+                >
+                  <option value="">未分组</option>
+                  {folders.map((key) => (
+                    <option key={key} value={key}>{folderLabel(key)}</option>
+                  ))}
+                </Select>
+              </Field>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setMoveDialog(null)}>
+                取消
+              </Button>
+              <Button
+                appearance="primary"
+                disabled={folderBusy || moveDialog?.target === (moveDialog?.session.groupName ?? "")}
+                onClick={() => void handleMove()}
+              >
+                移动
               </Button>
             </DialogActions>
           </DialogBody>

@@ -12,6 +12,7 @@ import {
   Field,
   Input,
   Option,
+  Select,
   Spinner,
   Switch,
   makeStyles,
@@ -20,7 +21,18 @@ import {
 import { useEffect, useState } from "react";
 import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
-import type { ColumnMeta, DdlSpec, IndexMeta } from "../../ipc/types";
+import type { ColumnMeta, DdlSpec, IndexMeta, PgVectorIndexChoice } from "../../ipc/types";
+
+const metricNames: Record<string, string> = {
+  l2: "欧氏距离", l1: "曼哈顿距离", ip: "内积", cosine: "余弦距离",
+  hamming: "汉明距离", jaccard: "Jaccard 距离",
+};
+
+function metricLabel(choice: PgVectorIndexChoice) {
+  const parts = choice.opclass.split("_");
+  const metric = parts[parts.length - 2];
+  return metricNames[metric] ? `${metricNames[metric]} · ${choice.opclass}` : choice.opclass;
+}
 
 const useStyles = makeStyles({
   form: {
@@ -85,6 +97,32 @@ export function IndexDialog({
   const [step, setStep] = useState<"form" | "preview">("form");
   const [statements, setStatements] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [choices, setChoices] = useState<PgVectorIndexChoice[]>([]);
+  const [choiceError, setChoiceError] = useState("");
+  const [method, setMethod] = useState<"btree" | PgVectorIndexChoice["method"]>("btree");
+  const [vectorColumn, setVectorColumn] = useState("");
+  const [operator, setOperator] = useState("");
+  const [m, setM] = useState("16");
+  const [ef, setEf] = useState("64");
+  const [lists, setLists] = useState("100");
+
+  useEffect(() => {
+    let current = true;
+    setChoices([]);
+    setChoiceError("");
+    setMethod("btree");
+    setVectorColumn("");
+    setOperator("");
+    setM("16");
+    setEf("64");
+    setLists("100");
+    if (open && !initial && engine === "postgres") {
+      api.pgVectorIndexChoices(sessionId, database, schema ?? null, table)
+        .then(items => { if (current) setChoices(items); })
+        .catch(error => { if (current) setChoiceError(String(error)); });
+    }
+    return () => { current = false; };
+  }, [open, engine, sessionId, database, schema, table, initial]);
 
   useEffect(() => {
     if (!open) return;
@@ -97,7 +135,22 @@ export function IndexDialog({
 
   const isEdit = Boolean(initial);
 
-  const spec: DdlSpec = isEdit
+  const methodChoices = choices.filter(choice => choice.method === method);
+  const vectorColumns = [...new Set(methodChoices.map(choice => choice.column))];
+  const currentColumn = [vectorColumn, selected[0]].find(column => vectorColumns.includes(column)) ?? vectorColumns[0];
+  const operators = methodChoices.filter(choice => choice.column === currentColumn);
+  const choice = operators.find(item => item.opclass === operator) ?? operators[0];
+  const validNumber = (value: string, min: number, max: number) =>
+    /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max;
+  const paramsValid = method === "hnsw"
+    ? validNumber(m, 2, 100) && validNumber(ef, 4, 1000) && Number(ef) >= 2 * Number(m)
+    : validNumber(lists, 1, 32768);
+  const spec: DdlSpec = method !== "btree" && choice
+    ? {
+        type: "createVectorIndex", schema: schema ?? null, table, name: name.trim(), choice,
+        parameters: method === "hnsw" ? {method, m: Number(m), efConstruction: Number(ef)} : {method, lists: Number(lists)},
+      }
+    : isEdit
     ? {
         type: "replaceIndex",
         schema: schema ?? null,
@@ -120,7 +173,7 @@ export function IndexDialog({
         unique,
       };
 
-  const canNext = name.trim().length > 0 && selected.length > 0;
+  const canNext = name.trim().length > 0 && (method === "btree" ? selected.length > 0 : Boolean(choice) && paramsValid);
 
   const goPreview = async () => {
     setBusy(true);
@@ -169,7 +222,36 @@ export function IndexDialog({
                     onChange={(_, data) => setName(data.value)}
                   />
                 </Field>
-                <Field label="列（可多选，按选择顺序）" required>
+                {choiceError && <div role="status">读取向量索引选项失败：{choiceError}</div>}
+                {choices.length > 0 && <Field label="索引方法">
+                  <Select value={method} onChange={(_, data) => setMethod(data.value as typeof method)}>
+                    <option value="btree">B-tree</option>
+                    {[...new Set(choices.map(item => item.method))].map(value =>
+                      <option key={value} value={value}>{value === "hnsw" ? "HNSW" : "IVFFlat"}</option>)}
+                  </Select>
+                </Field>}
+                {method !== "btree" ? <>
+                  <Field label="索引列" required>
+                    <Select value={currentColumn ?? ""} onChange={(_, data) => setVectorColumn(data.value)}>
+                      {vectorColumns.map(column => <option key={column} value={column}>{column}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="距离度量（操作符类）" required>
+                    <Select value={choice?.opclass ?? ""} onChange={(_, data) => setOperator(data.value)}>
+                      {operators.map(item => <option key={item.opclass} value={item.opclass}>{metricLabel(item)}</option>)}
+                    </Select>
+                  </Field>
+                  {method === "hnsw" ? <>
+                    <Field label="每层最大连接数 m（2–100）">
+                      <Input type="number" min={2} max={100} value={m} onChange={(_, data) => setM(data.value)} />
+                    </Field>
+                    <Field label="构建候选数 ef_construction（4–1000，至少为 m 的两倍）">
+                      <Input type="number" min={4} max={1000} value={ef} onChange={(_, data) => setEf(data.value)} />
+                    </Field>
+                  </> : <Field label="倒排列表数 lists（1–32768）">
+                    <Input type="number" min={1} max={32768} value={lists} onChange={(_, data) => setLists(data.value)} />
+                  </Field>}
+                </> : <><Field label="列（可多选，按选择顺序）" required>
                   <Dropdown
                     multiselect
                     selectedOptions={selected}
@@ -187,7 +269,7 @@ export function IndexDialog({
                   label="唯一索引"
                   checked={unique}
                   onChange={(_, data) => setUnique(data.checked)}
-                />
+                /></>}
               </div>
             ) : (
               <div className={styles.sqlList}>{engine==="dameng"&&<span>达梦 DDL 可能隐式提交；失败后请刷新核对已执行结果。</span>}

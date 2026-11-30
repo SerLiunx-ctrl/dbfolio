@@ -1,0 +1,10 @@
+.dw-pg-extensions { display:flex; flex-direction:column; gap:8px; height:100%; min-height:0; box-sizing:border-box; padding:12px; }
+.dw-pg-extensions > header,.dw-pg-ext-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.dw-pg-ext-scroll { overflow:auto; min-height:0; }
+.dw-pg-ext-scroll table { width:100%; border-collapse:separate; border-spacing:0; text-align:left; }
+.dw-pg-ext-scroll th,.dw-pg-ext-scroll td { padding:5px 9px; border-bottom:1px solid var(--colorNeutralStroke2); }
+.dw-pg-ext-scroll thead th { position:sticky; top:0; z-index:1; background:var(--colorNeutralBackground2); white-space:nowrap; }
+.dw-pg-ext-description { min-width:14em; overflow-wrap:anywhere; }
+.dw-pg-ext-actions { flex-wrap:nowrap; }
+.dw-pg-ext-dependents { margin-top:8px; max-height:22vh; overflow:auto; overflow-wrap:anywhere; }
+.dw-pg-ext-dependents ul { margin:4px 0; padding-left:20px; }

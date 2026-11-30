@@ -24,6 +24,13 @@ export function qualifiedTableSql(
   return quoteIdent(engine, table);
 }
 
+export function pgVectorType(engine: string | undefined, column: ColumnMeta) {
+  if (engine !== 'postgres') return null;
+  const raw = column.rawType.trim();
+  // format_type returns a quoted schema when it contains punctuation.
+  return /^(?:(?:"(?:[^"\0]|"")+"|[\p{L}_][\p{L}\p{N}_$]*)\.)?(?:vector|halfvec|sparsevec|"vector"|"halfvec"|"sparsevec")(?:\(\d+\))?(?:\[\])?$/u.test(raw) ? raw : null;
+}
+
 const PREVIEW_CHARS = 1024;
 const PREVIEW_BYTES = 256;
 /** 多取 1 个字符，确保后端能识别「确实被截断」并标记为只读 */

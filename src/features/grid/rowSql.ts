@@ -1,6 +1,6 @@
 import type {ColumnInfo, ColumnMeta, DbValue, TableMeta} from '../../ipc/types';
 import {sqlTokens, type SqlToken} from '../query/sqlText';
-import {qualifiedTableSql, quoteIdent} from './value';
+import {pgVectorType, qualifiedTableSql, quoteIdent} from './value';
 
 export type RowSqlKind = 'insert' | 'update';
 export interface RowSqlOptions {
@@ -59,6 +59,7 @@ function bytes(value: unknown) {
   return hex.toLowerCase();
 }
 function bitType(column: ColumnMeta) {return /^(?:bit(?:\s+varying)?|varbit)(?:\s*\(\d+\))?$/i.test(column.rawType.trim());}
+
 function bitLiteral(engine: string, value: DbValue, column: ColumnMeta) {
   const width=Number(column.rawType.match(/\((\d+)\)/)?.[1]??1);
   if (!Number.isSafeInteger(width) || width<1 || (engine==='mysql' && width>64)) fail('BIT 长度无法核实');
@@ -84,6 +85,11 @@ export function rowSqlLiteral(engine: string, value: DbValue, column: ColumnMeta
   if (tag==='trunc' || tag==='readonly') fail('包含截断预览或只读扩展值，不能生成完整 SQL；请读取完整值或调整列范围');
   if (tag==='null') {if (data!==null) fail('NULL 单元格值无效');return 'NULL';}
   if ((engine==='mysql' || engine==='postgres') && bitType(column)) return bitLiteral(engine,value,column);
+  const vectorType = pgVectorType(engine, column);
+  if (vectorType) {
+    if (tag !== 'text') fail('向量列需要完整的 PostgreSQL 向量或数组文本');
+    return stringLiteral(engine, textValue(data)) + '::' + vectorType;
+  }
   if (!column.canonical || column.canonical.kind==='unknown') fail(`暂不支持目标列类型 ${column.rawType}，请通过 SQL 手动处理`);
   switch (tag) {
     case 'bool':
@@ -219,7 +225,13 @@ export function serializeRowSql(options: RowSqlOptions): RowSqlResult {
       return literal(key.index,key.column!);
     });
     const signature=JSON.stringify(keyValues);if (keys.has(signature)) fail('选中结果包含重复主键，不能生成确定的 UPDATE');keys.add(signature);
-    return `UPDATE ${target} SET ${included.map(v=>`${quoteIdent(engine,v.column.name)} = ${literal(v.index,v.column)}`).join(', ')} WHERE ${keyColumns.map((v,i)=>`${quoteIdent(engine,v.column!.name)} = ${keyValues[i]}`).join(' AND ')};`;
+    const predicates=keyColumns.map((key,i)=>{
+      const column=key.column!, name=quoteIdent(engine,column.name);
+      return pgVectorType(engine,column)
+        ? `${name}::pg_catalog.text = (${keyValues[i]})::pg_catalog.text`
+        : `${name} = ${keyValues[i]}`;
+    });
+    return `UPDATE ${target} SET ${included.map(v=>`${quoteIdent(engine,v.column.name)} = ${literal(v.index,v.column)}`).join(', ')} WHERE ${predicates.join(' AND ')};`;
   });
   const warnings=table.columns.some(c=>(c as GeneratedColumn).generated===undefined)?['部分字段未提供生成列标记；仅略过已识别生成列，请核对目标表定义。']:[];
   return {sql:statements.join('\n'),statements,omittedColumns,warnings};

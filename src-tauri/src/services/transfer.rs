@@ -138,6 +138,16 @@ impl Sink {
         rows: &[Vec<DbValue>],
         path: &str,
     ) -> AppResult<()> {
+        // A readonly cell can carry a decode diagnostic. Only adapters that
+        // recovered the actual value may send it to a file as Text or Bytes.
+        for row in rows {
+            for (index, value) in row.iter().enumerate() {
+                if matches!(value, DbValue::Truncated(_) | DbValue::ReadOnly(_)) {
+                    let column = columns.get(index).map(String::as_str).unwrap_or("未知列");
+                    return Err(AppError::InvalidInput(format!("无法取得列 {column} 的完整值，已停止导出")));
+                }
+            }
+        }
         match self {
             Sink::Csv {
                 writer,
@@ -264,6 +274,22 @@ fn xlsx_err(error: rust_xlsxwriter::XlsxError) -> AppError {
 #[cfg(test)]
 mod export_file_tests {
     use super::*;
+
+    #[test]
+    fn diagnostics_cannot_be_written_as_field_values() {
+        let dir = tempfile::tempdir().unwrap();
+        for format in ["csv", "json", "xlsx"] {
+            let path = dir.path().join(format);
+            let path = path.to_str().unwrap();
+            let mut sink = Sink::new(format, path, true).unwrap();
+            let columns = ["embedding".to_owned()];
+            sink.write_batch(&columns, &[vec![DbValue::Text("[真实的字段值]".into())]], path).unwrap();
+            for value in [DbValue::ReadOnly("[解析失败]".into()), DbValue::Truncated("预览".into())] {
+                let error = sink.write_batch(&columns, &[vec![value]], path).unwrap_err();
+                assert!(error.to_string().contains("embedding"));
+            }
+        }
+    }
 
     #[test]
     fn xlsx_writes_long_integer_ids_as_exact_text_and_keeps_small_integers_numeric() {

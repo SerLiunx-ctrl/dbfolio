@@ -34,31 +34,31 @@
 
 双击单元格可就地修改字段；结构、索引、外键和 DDL 集中在表标签页内，修改先暂存再保存。
 
-![DBFolio 表结构与字段编辑](docs/screenshots/table-structure.png)
+![DBFolio 表结构与字段编辑](https://raw.githubusercontent.com/SerLiunx-ctrl/dbfolio/v1.0.0-alpha.74/docs/screenshots/table-structure.png)
 
 ### 表数据
 
 紧凑的数据网格显示字段类型，支持分页、筛选以及先预览再提交的行编辑。筛选条件可独立启用或停用，暂时不用的条件仍会保留，也可连同启用状态保存为方案。
 
-![DBFolio 表数据浏览](docs/screenshots/table-data.png)
+![DBFolio 表数据浏览](https://raw.githubusercontent.com/SerLiunx-ctrl/dbfolio/v1.0.0-alpha.74/docs/screenshots/table-data.png)
 
 ### SQL 编辑器
 
 编辑器提供语法高亮、选区执行、格式化和可选的 AI 辅助；图中展示了选中 SQL 的右键操作。
 
-![DBFolio SQL 编辑器](docs/screenshots/sql-editor.png)
+![DBFolio SQL 编辑器](https://raw.githubusercontent.com/SerLiunx-ctrl/dbfolio/v1.0.0-alpha.74/docs/screenshots/sql-editor.png)
 
 ### MongoDB 文档
 
 集合页可设置筛选、返回字段和排序，并在右侧查看文档详情。截图中的凭据内容已替换为示例数据。
 
-![DBFolio MongoDB 文档浏览](docs/screenshots/mongodb-documents.png)
+![DBFolio MongoDB 文档浏览](https://raw.githubusercontent.com/SerLiunx-ctrl/dbfolio/v1.0.0-alpha.74/docs/screenshots/mongodb-documents.png)
 
 ### Redis 概览
 
 按服务器、客户端、内存等分组查看 Redis 状态，并可从左侧切换逻辑库与键浏览。
 
-![DBFolio Redis 服务器概览](docs/screenshots/redis-overview.png)
+![DBFolio Redis 服务器概览](https://raw.githubusercontent.com/SerLiunx-ctrl/dbfolio/v1.0.0-alpha.74/docs/screenshots/redis-overview.png)
 
 <a id="features"></a>
 ## 主要功能
@@ -67,7 +67,7 @@
 
 支持 AI 辅助识别潜在业务关系，审阅字段配对、模型置信度与依据，采用前重新核对结构；只发送所选结构、不读取数据行，采用为可保存的本地标注。
 
-MySQL、PostgreSQL、SQLite、达梦 DM8 可从数据库概览或右键菜单打开关系图，从表页点击「查看关联」。支持拖动、缩放、搜索、结构字段跳转、本地业务标注与布局保存，导出 SVG、PNG、Mermaid。大库按所选范围加载元数据，局部图不保证发现全库入站关系；业务标注不创建数据库外键。详见[关系图说明](docs/er.md)。
+MySQL、PostgreSQL、SQLite、达梦 DM8 可从数据库概览或右键菜单打开关系图，从表页点击「查看关联」。支持拖动、缩放、搜索、结构字段跳转、本地业务标注与布局保存，导出 SVG、PNG、Mermaid。大库按所选范围加载元数据，局部图不保证发现全库入站关系；业务标注不创建数据库外键。详见[关系图说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/er.md)。
 
 ### 会话管理
 
@@ -89,7 +89,7 @@ MySQL、PostgreSQL、SQLite、达梦 DM8 可从数据库概览或右键菜单打
 4. 连接超时默认 15 秒（1～120），查询等待默认 60 秒（1～3600）。查询超时表示客户端停止等待，不代表服务器已回滚，也不会自动重放语句。连接超时覆盖本次连接及诊断全流程；批量导入、同步等任务仍使用各自的取消与超时策略。
 5. 测试完成后按阶段查看结果和耗时。默认库可访问不代表有全部对象的读写权限，后续操作仍由服务器校验。
 
-SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保留，清除需勾选对应选项；配置库仅保存路径和指纹。私钥及证书文件仍需在原路径可读。当前不支持多跳 SSH、代理链和 SSH agent。实际验收范围见 [R04 验收记录](docs/verification/r04.md)。
+SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保留，清除需勾选对应选项；配置库仅保存路径和指纹。私钥及证书文件仍需在原路径可读。当前不支持多跳 SSH、代理链和 SSH agent。实际验收范围见 [R04 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r04.md)。
 
 ### 新建关系型数据库表
 
@@ -104,10 +104,10 @@ SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保�
 - 多库会话可从对象浏览搜索栏旁打开「数据库显隐」，勾选后按 Enter、点击外部或点击「应用」。选择会按会话记住，仅影响对象浏览。Redis 的入口在收藏同行。
 - 视图使用独立页签图标，仅显示适用的信息、只读结果列和 DDL，普通视图隐藏索引/外键和写入操作。对象树中每个数据库右侧可显示/隐藏视图、刷新对象或新建查询，显隐按会话和库保存，不关闭已打开的页签。
 - 表格编辑支持新增、修改、删除，先暂存再预览逐行前后值与 SQL，可选择部分行提交；无主键表允许新增，无法可靠定位的已有行保持只读。
-- 数据页与查询结果支持复制 INSERT / UPDATE，按真实目标表和主键预览生成；统一行复制保留精确类型和单元格换行，支持空白处右键、复制为新行、追加粘贴和显式覆盖。新增先暂存，详见[复制与粘贴](docs/grid-clipboard.md)。
+- 数据页与查询结果支持复制 INSERT / UPDATE，按真实目标表和主键预览生成；统一行复制保留精确类型和单元格换行，支持空白处右键、复制为新行、追加粘贴和显式覆盖。新增先暂存，详见[复制与粘贴](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/grid-clipboard.md)。
 - 表数据与查询结果提供“单元格详情”停靠面板（底部/右侧）及“列管理”；可隐藏、冻结、调整顺序并记住布局。详情的有效修改与网格共用待提交流程，复制/粘贴跟随当前可见列顺序。
 - 查看表信息、列、索引、外键和 DDL，预览结构修改。MySQL、PostgreSQL、SQLite、达梦 DM8 共用双击行内编辑与保存/废弃：支持字段名、类型、长度/集合、可空和默认值；注释、自增、无符号、ON UPDATE 按引擎能力提供。SQLite 必要的列修改在事务内重建并保留依赖，失败回滚；MySQL 表属性提供服务器支持的引擎、字符集、排序规则等选择项。
-- 字符串中的 Base64 图片可尝试显示缩略图，点击查看完整图片或原始文本；支持常见位图与 Data URL，兼容 PNG 格式别名和带参数的头部；高分辨率图片按缩小位图预览，详情可切换原始尺寸并导出原图文件（保留原始字节）。截断值仅在有主键的表数据中限量补读，无法识别、读取或超限时保持文本，详见 [图片预览范围](docs/verification/base64-images-alpha5.md)。
+- 字符串中的 Base64 图片可尝试显示缩略图，点击查看完整图片或原始文本；支持常见位图与 Data URL，兼容 PNG 格式别名和带参数的头部；高分辨率图片按缩小位图预览，详情可切换原始尺寸并导出原图文件（保留原始字节）。截断值仅在有主键的表数据中限量补读，无法识别、读取或超限时保持文本，详见 [图片预览范围](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/base64-images-alpha5.md)。
 - 可保存当前结果快照并与后续结果比较，也可为字段配置业务关联并从记录跳转查看关联数据。
 
 - 添加列同样使用行内草稿和顶部保存/废弃，可设置长度/精度/集合、默认值、注释以及引擎支持的无符号、自增和 ON UPDATE，并选择创建普通/唯一索引。SQLite 追加列不支持主键、自增和动态时间默认值；界面按能力限制。
@@ -127,7 +127,7 @@ SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保�
 
 ### 数据字典
 
-数据字典可从数据库概览、数据库/表的右键菜单和表页工具栏打开。支持表/视图范围采集、字段搜索、业务分组和本地说明，并导出 Markdown、HTML、Excel；补充说明与数据库原注释分开保存，不修改数据库。详见 [数据字典说明](docs/dictionary.md)。
+数据字典可从数据库概览、数据库/表的右键菜单和表页工具栏打开。支持表/视图范围采集、字段搜索、业务分组和本地说明，并导出 Markdown、HTML、Excel；补充说明与数据库原注释分开保存，不修改数据库。详见 [数据字典说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/dictionary.md)。
 
 ### 智能生成与测试数据
 
@@ -143,10 +143,10 @@ SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保�
 - 关系型表支持 CSV/TSV 文本导入；表数据或查询结果可导出当前页或全部数据，格式为 CSV、JSON、Excel（.xlsx）。
 - MySQL SQL 文件导入提供独立页签、编码选择、流式预检、库切换/建删库提示、逐语句执行和本地报告，支持 `DELIMITER` 与存储程序。默认遇错停止，取消在语句边界生效，断线结果标为待核对。
 - MySQL SQL 导出支持普通表、视图、过程、函数、触发器和事件；可选仅结构、仅数据或全部，支持建库字符集/排序规则、目标库映射、DEFINER 处理、单文件/按对象拆分及 ZIP。导入与导出选项可保存为本地方案，不保存密码、文件内容和筛选值。
-- 达梦 SQL 文件导入复用预检与报告界面，支持 DIsql 客户端提示、模式切换和完整触发器程序块；查询脚本使用同连接执行，见[达梦说明](docs/dameng.md)。
-- SQL 文件的 BIT、浮点、日期、文本/二进制及空间类型表示与导入兼容规则，见[类型保真说明](docs/sql-export.md)。
+- 达梦 SQL 文件导入复用预检与报告界面，支持 DIsql 客户端提示、模式切换和完整触发器程序块；查询脚本使用同连接执行，见[达梦说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/dameng.md)。
+- SQL 文件的 BIT、浮点、日期、文本/二进制及空间类型表示与导入兼容规则，见[类型保真说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/sql-export.md)。
 - MySQL 数据库对象管理提供分类搜索、定义编辑、差异预览、创建/修改/删除、静态依赖提示、视图预览和过程参数/多结果展示；显示事件调度器状态。
-- 独立触发器页支持 MySQL/MariaDB、SQLite、PostgreSQL 的搜索、SQL 高亮定义、新增、受支持定义编辑与删除，保存前预览确认。PostgreSQL 选择已有触发器函数；复杂定义保留只读，实库验收状态见[触发器说明](docs/triggers.md)。
+- 独立触发器页支持 MySQL/MariaDB、SQLite、PostgreSQL 的搜索、SQL 高亮定义、新增、受支持定义编辑与删除，保存前预览确认。PostgreSQL 选择已有触发器函数；复杂定义保留只读，实库验收状态见[触发器说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/triggers.md)。
 - Redis 支持键扫描与搜索、常见类型的值和成员编辑、TTL、批量删除及命令控制台。
 - MongoDB 支持集合与文档浏览、筛选和编辑、集合统计、索引、字段抽样、只读聚合，以及 Extended JSON 数组/JSON Lines 导入导出（导入仅新增）。
 
@@ -157,7 +157,7 @@ SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保�
 |---|---|---|
 | MySQL | 查询、表格与结构编辑、分析、同引擎同步、SQL 导入导出、五类数据库对象管理 | 新增导入/对象/完整导出已在 MySQL 8.4.6 实测；存储程序编辑为 SQL 定义编辑，不是可视化流程编辑 |
 | MariaDB | 复用 MySQL 协议；查询、表格/结构编辑、SQL 导入导出、版本化类型与元数据 | 首批针对 11.8.9 实测；JSON 为 LONGTEXT 别名；特殊属性按能力提示，禁止与 MySQL 混合同步 |
-| 达梦 DM8 | 原生连接、模式/表/视图、查询和手动事务、网格与字段/索引/外键、ER 与字典 | 本机 8.1.4.80 实测；DDL 可能隐式提交；首版不支持同步、触发器管理、数据生成、执行计划和 SQL 转储生成；支持 SQL 脚本导入；[连接与边界](docs/dameng.md) |
+| 达梦 DM8 | 原生连接、模式/表/视图、查询和手动事务、网格与字段/索引/外键、ER 与字典 | 本机 8.1.4.80 实测；DDL 可能隐式提交；首版不支持同步、触发器管理、数据生成、执行计划和 SQL 转储生成；支持 SQL 脚本导入；[连接与边界](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/dameng.md) |
 | PostgreSQL | 查询、表格与结构编辑、分析、同引擎同步 | 部分主键、索引和外键重建需手工处理 |
 | SQLite | 本地文件库、查询、表格及行内结构编辑、分析、同引擎同步 | 结构页列修改支持事务重建；外键编辑、特殊列定义及结构同步重建仍需手工处理 |
 | Redis | 键管理、TTL、命令控制台、测试数据生成 | 不参与关系型结构/数据同步 |
@@ -167,9 +167,9 @@ SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保�
 | RabbitMQ | VHost/队列/交换机、绑定、取样、测试发送与导出 | Management API；取样重新入队可能影响顺序，只读禁止 |
 | RocketMQ | Topic、路由/统计/消费者、消息定位、文本发送与导出 | 需要 Dashboard 2.x；二进制受其返回形式限制，不支持 Studio 3.x |
 
-消息系统提供独立对象/消息工作区、范围读取、测试发送、诊断和 JSON/JSONL 导出；RabbitMQ 取样会重新入队，需要明确确认。接口、认证、支持边界及本机 Docker 地址见 [消息系统说明](docs/message-queues.md)。
+消息系统提供独立对象/消息工作区、范围读取、测试发送、诊断和 JSON/JSONL 导出；RabbitMQ 取样会重新入队，需要明确确认。接口、认证、支持边界及本机 Docker 地址见 [消息系统说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/message-queues.md)。
 
-MariaDB 首批支持与本机 Docker 测试环境见 [MariaDB 兼容说明](docs/mariadb.md)。
+MariaDB 首批支持与本机 Docker 测试环境见 [MariaDB 兼容说明](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/mariadb.md)。
 
 各引擎的操作能力并不完全相同，界面会根据数据库类型、对象类型和只读状态提供可用入口。尤其需要注意：
 
@@ -206,11 +206,11 @@ MariaDB 首批支持与本机 Docker 测试环境见 [MariaDB 兼容说明](docs
 3. 「导出 SQL 文件」勾选整库或所需表/对象类型。迁往其他库时填写恢复目标库；保留 DEFINER 需要目标服务器存在对应账号和权限。ZIP 先解压，拆分文件按编号逐个导入。
 4. 方案保存在本机配置中；使用旧方案时重新核对目标与对象。SQL 导入方案恢复编码和错误策略，目标不一致时提示手动重选；SQL 导出方案恢复目标映射及选项，已失效表/筛选字段会阻止导出。
 
-边界：单条 SQL 最大 64 MiB，预检快照有效期 30 分钟；不支持 `SOURCE`、shell、客户端连接切换或 `NO_BACKSLASH_ESCAPES / ANSI_QUOTES` 模式。DDL 和已提交数据不会因取消自动撤销，未提交事务在结束时回滚；断线或过程异常可能部分写入，不自动重试。受数据库白名单限制的会话会拒绝无法可靠检查范围的存储程序及脚本语句。对象替换采用 `DROP + CREATE`，部分 MySQL 存储程序不能预编译校验，失败时需使用保留的原定义恢复。目标库映射不修改字符串中的动态 SQL；静态依赖不等于完整依赖分析。更多验收信息见 [R01–R03 验证记录](docs/verification/r01-r03.md)。
+边界：单条 SQL 最大 64 MiB，预检快照有效期 30 分钟；不支持 `SOURCE`、shell、客户端连接切换或 `NO_BACKSLASH_ESCAPES / ANSI_QUOTES` 模式。DDL 和已提交数据不会因取消自动撤销，未提交事务在结束时回滚；断线或过程异常可能部分写入，不自动重试。受数据库白名单限制的会话会拒绝无法可靠检查范围的存储程序及脚本语句。对象替换采用 `DROP + CREATE`，部分 MySQL 存储程序不能预编译校验，失败时需使用保留的原定义恢复。目标库映射不修改字符串中的动态 SQL；静态依赖不等于完整依赖分析。更多验收信息见 [R01–R03 验证记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r01-r03.md)。
 
 **迁移到另一台电脑：** 打开「文件 → 首选项 → 配置迁移」，勾选会话/分组与需要携带的配置并导出 JSON；在新环境选择该文件、检查导入预览后确认。导入前需关闭工作标签页、结束任务并断开连接，成功后自动刷新界面。合并保留本机已有连接设置与权限限制，勾选首选项则覆盖对应设置。
 
-配置文件不包含密码、AI 密钥、证书内容、数据库文件或业务数据。SQLite、私钥和证书路径需要在新电脑检查；收藏 SQL、筛选值和分析参数以原文保存，分享前请自行检查业务敏感内容。文件最多 16 MiB，支持格式版本 1。详细范围见 [R05 验收记录](docs/verification/r05.md)。
+配置文件不包含密码、AI 密钥、证书内容、数据库文件或业务数据。SQLite、私钥和证书路径需要在新电脑检查；收藏 SQL、筛选值和分析参数以原文保存，分享前请自行检查业务敏感内容。文件最多 16 MiB，支持格式版本 1。详细范围见 [R05 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r05.md)。
 
 常用快捷键：`Ctrl+P` 快速打开和搜索命令，`Ctrl+Enter` 执行 SQL，`Ctrl+S` 保存当前编辑页（查询页保存 SQL 文件），`Ctrl+,` 打开首选项，`Ctrl+B` 切换会话栏。可在首选项的「快捷键」中录入、清空、恢复默认并保存；应用内生效，不注册系统全局热键。
 
@@ -335,7 +335,7 @@ src-tauri/            Rust 与 Tauri 桌面端
   src/                数据库适配、应用服务、本地存储及 IPC
 scripts/              构建与回归检查脚本
 public/               静态资源
-docs/                 设计文档、界面截图与功能验收记录
+docs/                 设计文档与功能路线图
 ```
 
 架构、设计决策和详细实现状态见 [设计文档](docs/design.md)。文档包含历史规划，判断当前能力时请结合「实现状态」和实际代码。

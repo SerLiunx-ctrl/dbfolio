@@ -23,3 +23,8 @@ release
 *.njsproj
 *.sln
 *.sw?
+
+# Local documentation archives
+/docs/*
+!/docs/design.md
+!/docs/roadmap.md

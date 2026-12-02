@@ -9,3 +9,104 @@
 .dw-database-actions .fui-Button{width:22px;min-width:22px;height:24px;padding:2px;border:0;flex-shrink:0}
 .dw-database-actions .fui-Button svg{width:14px;height:14px}
 .dw-database-actions .fui-Button[aria-pressed=false]{color:var(--colorBrandForeground1);background:var(--colorBrandBackground2)}
+
+.dw-explorer-tree :is(.fui-Tree, .fui-TreeItem, .fui-TreeItemLayout) {
+  min-width: 0;
+}
+.dw-explorer-tree :is(.dw-database-row, .dw-schema-row, .dw-object-table-row) .fui-TreeItemLayout__main {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.dw-object-ellipsis {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw-explorer-tree [aria-expanded] > .fui-TreeItemLayout {
+  padding-inline-start: calc((var(--fluent-TreeItem--level, 1) - 1) * 14px);
+}
+.dw-explorer-tree .dw-object-table-row {
+  padding-inline-start: calc(24px + (var(--fluent-TreeItem--level, 1) - 1) * 14px);
+}
+.dw-object-table-cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px clamp(34px, 24%, 52px);
+  align-items: center;
+  gap: 4px;
+}
+.dw-object-table-size {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--colorNeutralForeground4);
+}
+.dw-object-table-row:hover .dw-favorite-idle {
+  opacity: 1;
+}
+.dw-schema-row .fui-TreeItemLayout__iconBefore {
+  color: var(--colorBrandForeground1);
+}
+.dw-object-finder {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  display: grid;
+  gap: 4px;
+}
+.dw-object-finder-row,
+.dw-object-search-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.dw-object-finder > .dw-object-finder-row:first-child {
+  justify-content: space-between;
+}
+.dw-object-search-note {
+  color: var(--colorNeutralForeground3);
+  font-size: 11px;
+}
+.dw-object-finder .dw-object-search-input,
+.dw-object-finder .dw-object-search-scope,
+.dw-object-finder .dw-object-search-open {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.dw-object-finder .dw-object-search-open {
+  overflow: hidden;
+  text-align: left;
+  justify-content: flex-start;
+}
+.dw-object-finder .dw-object-search-scope > button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw-object-search-label {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.dw-object-favorites,
+.dw-object-search-results {
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.dw-object-favorites { max-height: min(180px, 16vh); }
+.dw-object-search-results { max-height: min(220px, 20vh); }
+.dw-object-finder :is(.dw-favorite-idle, .dw-favorite-saved, .dw-object-search-locate) {
+  flex: 0 0 22px;
+  width: 22px;
+  min-width: 22px;
+}

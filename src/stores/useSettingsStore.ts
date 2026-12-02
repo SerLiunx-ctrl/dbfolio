@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api } from "../ipc";
+import { runFolderOperation } from "./sessionFolderOperations";
 
 export type MotionMode = "system" | "full" | "reduced" | "off";
 export type ThemeMode = "system" | "light" | "dark" | "oled";
@@ -263,16 +264,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     await api.settingsSet(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
   },
 
-  setFolderCollapsed: async (name, collapsed) => {
+  setFolderCollapsed: (name, collapsed) => runFolderOperation(async () => {
     const current = get().collapsedFolders;
     const next = collapsed
       ? current.includes(name)
         ? current
         : [...current, name]
       : current.filter((item) => item !== name);
+    if (next.length === current.length) return;
     set({ collapsedFolders: next });
-    await api.settingsSet(COLLAPSED_FOLDERS_KEY, JSON.stringify(next));
-  },
+    try {
+      await api.settingsSet(COLLAPSED_FOLDERS_KEY, JSON.stringify(next));
+    } catch (error) {
+      set({ collapsedFolders: current });
+      throw error;
+    }
+  }),
 
   setMaxTabs: async (count) => {
     const clamped = Math.min(500, Math.max(0, Math.round(count)));

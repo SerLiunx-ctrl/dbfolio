@@ -28,16 +28,21 @@ import {
   ArrowClockwiseRegular,
   ChevronRightRegular,
   DeleteRegular,
+  DismissRegular,
   EditRegular,
+  ErrorCircleRegular,
   CopyRegular,
   FolderAddRegular,
   FolderRegular,
   InfoRegular,
   MoreHorizontalRegular,
+  PinRegular,
+  PinOffRegular,
+  SearchRegular,
   PlugConnectedRegular,
   PlugDisconnectedRegular,
 } from "@fluentui/react-icons";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ContextMenuPortal, ContextMenuSurface } from "../../app/ContextMenuPortal";
 import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
@@ -48,9 +53,10 @@ import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useTabStore } from "../../stores/useTabStore";
 import { sectionLabel } from "../redis/info-labels";
 import { InfoDialog } from "../info/InfoDialog";
-import { ENGINE_COLORS, serverEngineLabel } from "./engine";
+import { CONNECTION_ENGINE_LABELS, ENGINE_COLORS, serverEngineLabel } from "./engine";
 import { EngineIcon } from "./EngineIcon";
 import { folderLabel, folderName, folderParent } from "./sessionFolders";
+import { useSessionFolderDrop } from "./useSessionFolderDrop";
 
 const UNGROUPED = "__ungrouped__";
 
@@ -65,7 +71,7 @@ function createGroup(key: string | null): SessionGroup {
   return { key, children: [], sessions: [], count: 0 };
 }
 
-function buildSessionGroups(folders: string[], sessions: SessionRecord[]) {
+function buildSessionGroups(folders: string[], sessions: SessionRecord[], showUngrouped: boolean) {
   const root = createGroup(null);
   const nodes = new Map(folders.map((key) => [key, createGroup(key)]));
   for (const [key, node] of nodes) {
@@ -84,11 +90,24 @@ function buildSessionGroups(folders: string[], sessions: SessionRecord[]) {
     return node.count;
   }
   root.children.forEach(countSessions);
-  if (root.sessions.length || !root.children.length) {
+  if (showUngrouped || root.sessions.length || !root.children.length) {
     const ungrouped = { ...root, children: [], count: root.sessions.length };
     return [...root.children, ungrouped];
   }
   return root.children;
+}
+
+function matchesTerms(text: string, terms: readonly string[]) {
+  const comparable = text.toLowerCase();
+  return terms.every(term => comparable.includes(term));
+}
+
+function matchingBranches(groups: SessionGroup[], terms: readonly string[]): SessionGroup[] {
+  return groups.flatMap(group => {
+    const children = matchingBranches(group.children, terms);
+    const name = group.key === null ? "未分组" : folderLabel(group.key);
+    return group.count || children.length || matchesTerms(name, terms) ? [{ ...group, children }] : [];
+  });
 }
 
 function ungroupedCollapseKey(folders: string[]) {
@@ -129,6 +148,32 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
+  search: {
+    display: "flex",
+    gap: "4px",
+    padding: "2px 8px 5px",
+    flexShrink: 0,
+  },
+  pinnedHeading: {
+    display: "flex",
+    alignItems: "center",
+    gap: "5px",
+    padding: "4px 8px",
+    fontSize: "11px",
+    color: tokens.colorNeutralForeground3,
+  },
+  pinnedSection: {
+    flexShrink: 0,
+    paddingBottom: "3px",
+    marginBottom: "3px",
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+  },
+  folderDrop: {
+    boxShadow: `inset 0 0 0 1px ${tokens.colorBrandStroke1}`,
+    backgroundColor: tokens.colorBrandBackground2,
+    ":hover": { backgroundColor: tokens.colorBrandBackground2 },
+  },
+  rowDragging: { opacity: 0.55 },
   menuOverlay: {
     position: "fixed",
     inset: 0,
@@ -221,8 +266,33 @@ const useStyles = makeStyles({
     ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
   },
   rowActive: {
-    backgroundColor: tokens.colorBrandBackground2,
+    backgroundColor: `color-mix(in srgb, var(--dw-accent, ${tokens.colorBrandForeground1}) 15%, transparent)`,
+    boxShadow: `inset 0 0 0 1px ${tokens.colorBrandStroke2}`,
+    ":hover": { backgroundColor: `color-mix(in srgb, var(--dw-accent, ${tokens.colorBrandForeground1}) 20%, transparent)` },
   },
+  rowMain: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: "28px",
+    display: "flex",
+    alignItems: "center",
+    gap: "5px",
+    padding: 0,
+    border: 0,
+    borderRadius: "3px",
+    backgroundColor: "transparent",
+    color: "inherit",
+    textAlign: "start",
+    cursor: "grab",
+    ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
+    "& > svg": { flexShrink: 0 },
+  },
+  connectionMark: {
+    display: "grid",
+    placeItems: "center",
+    flex: "0 0 14px",
+  },
+  rowError: { color: tokens.colorStatusDangerForeground1 },
   info: {
     flex: 1,
     minWidth: 0,
@@ -257,7 +327,7 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralForeground4,
   },
   dotOn: {
-    backgroundColor: "#6ccb5f",
+    backgroundColor: tokens.colorStatusSuccessForeground1,
   },
   accent: {
     width: "3px",
@@ -267,13 +337,16 @@ const useStyles = makeStyles({
     transition: "opacity 140ms cubic-bezier(0.33, 0, 0.67, 1)",
   },
   actions: {
+    flex: "0 0 34px",
     display: "flex",
+    justifyContent: "flex-end",
     alignItems: "center",
-    gap: "2px",
     opacity: 0,
     pointerEvents: "none",
     transition: "opacity 120ms cubic-bezier(0.33, 0, 0.67, 1)",
+    ":focus-within": { opacity: 1, pointerEvents: "auto" },
   },
+  actionsRetry: { opacity: 1, pointerEvents: "auto" },
   bottomBar: {
     flexShrink: 0,
     display: "flex",
@@ -307,6 +380,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   const sessions = useSessionStore((s) => s.sessions);
   const statuses = useSessionStore((s) => s.statuses);
   const folders = useSessionStore((s) => s.folders);
+  const pinnedSessionIds = useSessionStore((s) => s.pinnedSessionIds);
+  const setSessionPinned = useSessionStore((s) => s.setSessionPinned);
+  const renameFolder = useSessionStore((s) => s.renameFolder);
   const activeSessionId = useSessionStore((s) => s.activeSessionId);
   const setActiveSession = useSessionStore((s) => s.setActiveSession);
   const connect = useSessionStore((s) => s.connect);
@@ -324,9 +400,19 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   const setFolderCollapsed = useSettingsStore((s) => s.setFolderCollapsed);
 
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const scrollList = useRef<HTMLDivElement>(null);
+
+  const closeSearch = () => {
+    setSearch("");
+    setSearchOpen(false);
+    searchButton.current?.focus();
+  };
   const [pendingDelete, setPendingDelete] = useState<SessionRecord | null>(null);
   const [pendingFolderDelete, setPendingFolderDelete] = useState<string | null>(null);
-  const [folderDialog, setFolderDialog] = useState<{ parent: string | null } | null>(null);
+  const [folderDialog, setFolderDialog] = useState<{ parent: string | null; renameKey?: string } | null>(null);
   const [folderDraft, setFolderDraft] = useState("");
   const [folderBusy, setFolderBusy] = useState(false);
   const [moveDialog, setMoveDialog] = useState<{ session: SessionRecord; target: string } | null>(
@@ -375,26 +461,40 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     }
   };
 
-  const toggleConnect = async (session: SessionRecord) => {
-    if (busyId) return;
+  const openSession = async (session: SessionRecord) => {
+    setActiveSession(session.id);
+    if (useSessionStore.getState().statuses[session.id] || busyId) return;
     setBusyId(session.id);
     try {
-      if (statuses[session.id]) {
-        if(!await confirmEdits(e=>e.sessionId===session.id))return;
-        await disconnect(session.id);
-        clearSession(session.id);
-        if (activeSessionId === session.id) setActiveSession(null);
-      } else {
-        await connect(session.id);
-        if (["mysql","postgres","sqlite","dameng"].includes(session.engine)) { await loadPinnedTabs(session.id); restorePinnedTabs(session.id); }
-        setActiveSession(session.id);
+      await connect(session.id);
+      if (["mysql", "postgres", "sqlite", "dameng"].includes(session.engine)) {
+        await loadPinnedTabs(session.id);
+        if (useSessionStore.getState().activeSessionId === session.id) restorePinnedTabs(session.id);
       }
     } catch (error) {
-      notify.error(error, statuses[session.id] ? "断开连接失败" : "连接失败");
+      notify.error(error, "连接失败");
     } finally {
       setBusyId(null);
     }
   };
+
+  const disconnectSession = async (session: SessionRecord) => {
+    if (busyId || !useSessionStore.getState().statuses[session.id]) return;
+    setBusyId(session.id);
+    try {
+      if (!await confirmEdits(e => e.sessionId === session.id)) return;
+      await disconnect(session.id);
+      clearSession(session.id);
+      if (useSessionStore.getState().activeSessionId === session.id) setActiveSession(null);
+    } catch (error) {
+      notify.error(error, "断开连接失败");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const runConnectionAction = (session: SessionRecord) =>
+    useSessionStore.getState().statuses[session.id] ? disconnectSession(session) : openSession(session);
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
@@ -411,7 +511,20 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     }
   };
 
-  const groups = useMemo(() => buildSessionGroups(folders, sessions), [folders, sessions]);
+  const terms = useMemo(() => search.trim().toLowerCase().split(/\s+/).filter(Boolean), [search]);
+  const visibleSessions = useMemo(() => terms.length ? sessions.filter(session => matchesTerms([
+    session.name, endpointLabel(session), session.filePath ?? "",
+    CONNECTION_ENGINE_LABELS[session.engine], serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
+    session.groupName ? folderLabel(session.groupName) : "未分组",
+  ].join(" "), terms)) : sessions, [sessions, statuses, terms]);
+  const visiblePinned = useMemo(() => {
+    const byId = new Map(visibleSessions.map(session => [session.id, session]));
+    return pinnedSessionIds.flatMap(id => {
+      const session = byId.get(id);
+      return session ? [session] : [];
+    });
+  }, [pinnedSessionIds, visibleSessions]);
+
   const ungroupedKey = useMemo(() => ungroupedCollapseKey(folders), [folders]);
   const deleteFolderParent = pendingFolderDelete === null ? null : folderParent(pendingFolderDelete);
   const deleteDestination = deleteFolderParent === null ? "未分组" : folderLabel(deleteFolderParent);
@@ -429,6 +542,20 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       notify.error(error, "展开文件夹失败"),
     );
   };
+
+  const folderDrop = useSessionFolderDrop(scrollList, (id, target) => {
+    const session = useSessionStore.getState().sessions.find(item => item.id === id);
+    if (!session || (session.groupName ?? null) === target) return;
+    void moveToGroup(id, target).then(() => {
+      revealFolder(target);
+      notify.success("会话已移动", target ? folderLabel(target) : "未分组");
+    }).catch(error => notify.error(error, "移动会话失败"));
+  });
+  const isDragging = folderDrop.draggedId !== null;
+  const groups = useMemo(() => {
+    const tree = buildSessionGroups(folders, visibleSessions, isDragging);
+    return terms.length && !isDragging ? matchingBranches(tree, terms) : tree;
+  }, [folders, visibleSessions, isDragging, terms]);
 
   const startFolder = (parent: string | null) => {
     setFolderDraft("");
@@ -449,15 +576,20 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     }
   };
 
-  const handleCreateFolder = async () => {
+  const saveFolder = async () => {
     if (!folderDialog || !folderDraft.trim() || folderBusy) return;
     setFolderBusy(true);
     try {
-      const key = await createFolder(folderDraft, folderDialog.parent);
+      const { renameKey, parent } = folderDialog;
+      if (renameKey) {
+        const key = await renameFolder(renameKey, folderDraft);
+        if (key !== renameKey) notify.success("文件夹已重命名", folderLabel(key));
+      } else {
+        revealFolder(await createFolder(folderDraft, parent));
+      }
       setFolderDialog(null);
-      revealFolder(key);
     } catch (error) {
-      notify.error(error, "创建文件夹失败");
+      notify.error(error, folderDialog.renameKey ? "重命名文件夹失败" : "创建文件夹失败");
     } finally {
       setFolderBusy(false);
     }
@@ -479,62 +611,86 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   };
 
   const phases = useSessionStore(s => s.phases);
-  const renderSession = (session: SessionRecord, depth: number) => {
+  const renderSession = (session: SessionRecord, depth: number, pinnedRow = false) => {
     const connected = Boolean(statuses[session.id]);
     const active = activeSessionId === session.id;
-    const busy = busyId === session.id || phases[session.id]?.state === "connecting";
+    const phase = phases[session.id];
+    const busy = busyId === session.id || phase?.state === "connecting";
+    const failed = !connected && !busy && Boolean(phase?.error);
+    const stateLabel = busy ? (connected ? "正在断开" : "连接中") :
+      failed ? (phase?.lost ? "连接已断开" : "连接失败") : connected ? "在线" : "未连接";
+    const actionLabel = connected ? "断开连接" : failed ? "重试连接" : "连接";
     return (
       <div
         key={session.id}
-        className={mergeClasses(styles.row, active && styles.rowActive, "session-row")}
+        className={mergeClasses(styles.row, active && styles.rowActive, folderDrop.draggedId === session.id && styles.rowDragging, "session-row")}
         style={{ marginInlineStart: groupIndent(depth) }}
+        data-session-id={session.id}
         onClick={() => setActiveSession(session.id)}
-        onDoubleClick={() => void toggleConnect(session)}
-        onContextMenu={(event) => {
+        onDoubleClick={() => void openSession(session)}
+        onContextMenu={event => {
           event.preventDefault();
           setMenu({ x: event.clientX, y: event.clientY, session });
         }}
       >
-        <span
-          className={styles.accent}
-          style={{
-            backgroundColor: ENGINE_COLORS[session.engine],
-            opacity: active ? 1 : 0.4,
+        <button
+          type="button"
+          className={styles.rowMain}
+          aria-label={session.name}
+          aria-pressed={active}
+          onPointerDown={event => folderDrop.start(event, session.id)}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void openSession(session);
+            } else if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+              event.preventDefault();
+              const box = event.currentTarget.getBoundingClientRect();
+              setMenu({ x: box.left + 10, y: box.bottom, session });
+            }
           }}
-        />
-        {busy ? (
-          <Spinner size="tiny" />
-        ) : (
-          <EngineIcon engine={session.engine} size={16} />
-        )}
-        <div className={styles.info}>
-          <span className={styles.nameRow}>
-            <span className={styles.name} title={session.name}>{session.name}</span>
-            <EnvironmentBadge sessionId={session.id} compact />
-            {session.readOnly && <span className={styles.readOnly}>（只读）</span>}
-          </span>
-          <span className={styles.meta} title={`${serverEngineLabel(session.engine, statuses[session.id]?.serverVersion)} · ${endpointLabel(session)} · ${busy ? "连接中" : connected ? "已连接" : "未连接"}`}>
-            {endpointLabel(session)}{busy ? " · 连接中…" : phases[session.id]?.error ? " · 连接失败" : ""}
-          </span>
-        </div>
-        <span
-          className={mergeClasses(styles.dot, connected && styles.dotOn)}
-          style={phases[session.id]?.error ? { backgroundColor: tokens.colorStatusDangerForeground1 } : undefined}
-          title={phases[session.id]?.error ?? (busy ? "连接中" : connected ? "已连接" : "已断开")}
-        />
-        <div
-          className={mergeClasses(styles.actions, "session-actions")}
-          onClick={(event) => event.stopPropagation()}
         >
-          <Tooltip content={connected ? "断开连接" : phases[session.id] ? "重新连接" : "连接"} relationship="label">
+          <span className={styles.accent} style={{ backgroundColor: ENGINE_COLORS[session.engine], opacity: active ? 1 : 0.4 }} />
+          <EngineIcon engine={session.engine} size={16} />
+          <span className={styles.info}>
+            <span className={styles.nameRow}>
+              <span className={styles.name} title={session.name}>{session.name}</span>
+              <EnvironmentBadge sessionId={session.id} compact />
+              {session.readOnly && <span className={styles.readOnly}>（只读）</span>}
+            </span>
+            <span className={styles.meta} title={[
+              serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
+              session.filePath ?? endpointLabel(session),
+              pinnedRow ? (session.groupName ? folderLabel(session.groupName) : "未分组") : "",
+            ].filter(Boolean).join(" · ")}>
+              {endpointLabel(session)}
+            </span>
+          </span>
+        </button>
+        <Tooltip content={failed ? `${stateLabel} · ${phase?.error}` : stateLabel} relationship="description">
+          <span className={styles.connectionMark} role="img" aria-label={stateLabel}>
+            {busy ? <Spinner size="tiny" /> : failed ?
+              <ErrorCircleRegular className={styles.rowError} fontSize={14} /> :
+              <span className={mergeClasses(styles.dot, connected && styles.dotOn)} />}
+          </span>
+        </Tooltip>
+        <div
+          className={mergeClasses(styles.actions, failed && styles.actionsRetry, "session-actions")}
+          onClick={event => event.stopPropagation()}
+          onDoubleClick={event => event.stopPropagation()}
+        >
+          <Tooltip content={failed ? (phase?.error ?? actionLabel) : actionLabel} relationship="description">
             <Button
               appearance="subtle"
               size="small"
-              icon={connected ? <PlugDisconnectedRegular /> : <PlugConnectedRegular />}
+              icon={!failed ? (connected ? <PlugDisconnectedRegular /> : <PlugConnectedRegular />) : undefined}
+              style={{ minWidth: 0, width: failed ? 34 : 24, padding: 0 }}
               disabled={busy}
-              aria-label={connected ? "断开连接" : "重新连接"}
-              onClick={() => void toggleConnect(session)}
-            />
+              aria-label={actionLabel}
+              onClick={() => void runConnectionAction(session)}
+            >
+              {failed ? "重试" : undefined}
+            </Button>
           </Tooltip>
         </div>
       </div>
@@ -546,21 +702,25 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     const label = key === null ? "未分组" : folderName(key);
     const fullLabel = key === null ? label : folderLabel(key);
     const collapseKey = key ?? ungroupedKey;
-    const isCollapsed = collapsedFolders.includes(collapseKey);
+    const dropKey = JSON.stringify(key);
+    const isCollapsed = !terms.length && !folderDrop.expanded.has(dropKey) && collapsedFolders.includes(collapseKey);
     return (
       <div key={JSON.stringify(key)} style={{ flexShrink: 0 }}>
         <div
-          className={mergeClasses(styles.folderHeader, "session-folder")}
+          className={mergeClasses(styles.folderHeader, folderDrop.target === dropKey && styles.folderDrop, "session-folder")}
           style={{ marginInlineStart: groupIndent(depth) }}
+          data-session-folder-drop={dropKey}
         >
           <button
             className={styles.folderToggle}
             type="button"
             title={fullLabel}
             aria-expanded={!isCollapsed}
-            onClick={() => void setFolderCollapsed(collapseKey, !isCollapsed).catch((error) =>
-              notify.error(error, "保存文件夹展开状态失败"),
-            )}
+            onClick={() => {
+              if (!terms.length) void setFolderCollapsed(collapseKey, !isCollapsed).catch(error =>
+                notify.error(error, "保存文件夹展开状态失败"),
+              );
+            }}
           >
             <FolderRegular className={styles.folderIcon} fontSize={16} />
             <span className={styles.folderName}>{label}</span>
@@ -598,6 +758,12 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                     <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(key)}>
                       新建子文件夹
                     </MenuItem>
+                    <MenuItem icon={<EditRegular />} onClick={() => {
+                      setFolderDraft(label);
+                      setFolderDialog({ parent: folderParent(key), renameKey: key });
+                    }}>
+                      重命名文件夹
+                    </MenuItem>
                     <MenuItem icon={<DeleteRegular />} onClick={() => setPendingFolderDelete(key)}>
                       删除文件夹
                     </MenuItem>
@@ -624,8 +790,46 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
 
   return (
     <div className={styles.root}>
-      <div className={styles.list}>
-        {sessions.length === 0 && (
+      {searchOpen && (
+        <div className={styles.search}>
+          <Input
+            autoFocus
+            size="small"
+            aria-label="搜索会话"
+            placeholder="搜索名称、地址、引擎或文件夹"
+            style={{ flex: 1, minWidth: 0 }}
+            value={search}
+            onChange={(_, data) => setSearch(data.value)}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                closeSearch();
+              } else if (event.key === "Enter" && visibleSessions.length) {
+                event.preventDefault();
+                scrollList.current?.querySelector<HTMLButtonElement>(".session-row > button")?.focus();
+              }
+            }}
+          />
+          <Button size="small" appearance="subtle" icon={<DismissRegular />} aria-label="关闭会话搜索" onClick={closeSearch}/>
+        </div>
+      )}
+      <div className={styles.list} ref={scrollList}
+        onPointerDownCapture={folderDrop.resetClick}
+        onClickCapture={event => {
+          if (folderDrop.consumeClick()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}>
+        {visiblePinned.length > 0 && (
+          <section className={styles.pinnedSection} aria-label="固定会话">
+            <div className={styles.pinnedHeading}><PinRegular fontSize={14} className={styles.folderIcon}/>固定会话</div>
+            {visiblePinned.map(session => renderSession(session, 0, true))}
+          </section>
+        )}
+        {terms.length > 0 && groups.length === 0 && <div className={styles.empty} role="status">没有匹配的会话或文件夹</div>}
+        {!terms.length && sessions.length === 0 && (
           <div className={styles.empty}>
             还没有会话
             <br />
@@ -638,6 +842,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       </div>
 
       {toolbarTarget && createPortal(<>
+        <Button ref={searchButton} appearance="subtle" size="small" icon={<SearchRegular />}
+          title="搜索会话" aria-label="搜索会话" aria-expanded={searchOpen}
+          onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)} />
         <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" size="small" icon={<AddRegular />} title="新建会话或分组" aria-label="新建会话或分组" /></MenuTrigger>
           <MenuPopover><MenuList>
             <MenuItem icon={<AddRegular />} onClick={() => onNew(null)}>新建会话</MenuItem>
@@ -697,7 +904,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                 onClick={() => {
                   const target = menu.session;
                   setMenu(null);
-                  void toggleConnect(target);
+                  void runConnectionAction(target);
                 }}
               >
                 {statuses[menu.session.id] ? "断开连接" : phases[menu.session.id]?.state === "connecting" ? "连接中…" : phases[menu.session.id] ? "重新连接" : "连接"}
@@ -713,6 +920,15 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                 编辑会话
               </MenuItem>
               {onCopy && <MenuItem icon={<CopyRegular />} onClick={()=>{const source=menu.session;setMenu(null);onCopy(source);}}>复制会话</MenuItem>}
+              <MenuItem icon={pinnedSessionIds.includes(menu.session.id) ? <PinOffRegular/> : <PinRegular/>}
+                onClick={() => {
+                  const id = menu.session.id;
+                  const pinned = !pinnedSessionIds.includes(id);
+                  setMenu(null);
+                  void setSessionPinned(id, pinned).catch(error => notify.error(error, "保存固定会话失败"));
+                }}>
+                {pinnedSessionIds.includes(menu.session.id) ? "取消固定会话" : "固定到顶部"}
+              </MenuItem>
               <MenuItem
                 icon={<FolderRegular />}
                 onClick={() => {
@@ -778,7 +994,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>{folderDialog?.parent ? "新建子文件夹" : "新建文件夹"}</DialogTitle>
+            <DialogTitle>{folderDialog?.renameKey ? "重命名文件夹" : folderDialog?.parent ? "新建子文件夹" : "新建文件夹"}</DialogTitle>
             <DialogContent>
               <Field
                 label="文件夹名称"
@@ -793,7 +1009,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                       event.preventDefault();
-                      void handleCreateFolder();
+                      void saveFolder();
                     }
                   }}
                 />
@@ -806,9 +1022,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               <Button
                 appearance="primary"
                 disabled={!folderDraft.trim() || folderBusy}
-                onClick={() => void handleCreateFolder()}
+                onClick={() => void saveFolder()}
               >
-                创建
+                {folderDialog?.renameKey ? "保存" : "创建"}
               </Button>
             </DialogActions>
           </DialogBody>

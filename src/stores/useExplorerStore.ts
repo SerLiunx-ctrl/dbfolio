@@ -3,6 +3,7 @@ import { api } from "../ipc";
 import type { DatabaseMeta, TableMeta, TableRef, TableSelection } from "../ipc/types";
 
 const revisions = new Map<string,number>();
+const tableRequests = new Map<string, { revision: number; promise: Promise<void> }>();
 const databasesKey = (sessionId: string) => `db:${sessionId}`;
 const tablesKey = (sessionId: string, database: string) =>
   `tables:${sessionId}:${database}`;
@@ -13,7 +14,7 @@ interface ExplorerState {
   tables: Record<string, TableRef[]>;
   loading: Record<string, boolean>;
   selection: TableSelection | null;
-  tableReveal: TableSelection | null;
+  tableReveal: (TableSelection & { fromSearch?: boolean }) | null;
   detail: TableMeta | null;
   detailLoading: boolean;
   loadDatabases: (sessionId: string) => Promise<void>;
@@ -51,22 +52,29 @@ export const useExplorerStore = create<ExplorerState>((set, get) => ({
     }
   },
 
-  loadTables: async (sessionId, database) => {
+  loadTables: (sessionId, database) => {
     const key = tablesKey(sessionId, database);
-    const revision=revisions.get(sessionId)??0;
-    if (get().loading[key]) return;
+    const revision = revisions.get(sessionId) ?? 0;
+    const existing = tableRequests.get(key);
+    if (existing?.revision === revision) return existing.promise;
+    const promise = Promise.resolve().then(async () => {
+      try {
+        const tables = await api.listTables(sessionId, database);
+        if ((revisions.get(sessionId) ?? 0) === revision) {
+          set({ tables: { ...get().tables, [key]: tables }, loading: { ...get().loading, [key]: false } });
+        }
+      } catch (error) {
+        if ((revisions.get(sessionId) ?? 0) === revision) {
+          set({ loading: { ...get().loading, [key]: false } });
+        }
+        throw error;
+      } finally {
+        if (tableRequests.get(key)?.revision === revision) tableRequests.delete(key);
+      }
+    });
+    tableRequests.set(key, { revision, promise });
     set({ loading: { ...get().loading, [key]: true } });
-    try {
-      const tables = await api.listTables(sessionId, database);
-      if((revisions.get(sessionId)??0)!==revision)return;
-      set({
-        tables: { ...get().tables, [key]: tables },
-        loading: { ...get().loading, [key]: false },
-      });
-    } catch (error) {
-      set({ loading: { ...get().loading, [key]: false } });
-      throw error;
-    }
+    return promise;
   },
 
   selectTable: async (selection) => {

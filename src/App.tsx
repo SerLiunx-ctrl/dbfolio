@@ -29,6 +29,7 @@ import { useActiveTabScroll } from "./app/useActiveTabScroll";
 import { isTaskActive, useTaskStore } from "./stores/useTaskStore";
 import { ConnectionNotice } from "./app/ConnectionNotice";
 import { initializeWorkspace, flushWorkspace } from "./stores/useWorkspace";
+import { flushExplorerTreeState } from "./stores/useExplorerTreeState";
 import { createCloseHandler } from "./app/closeWindow";
 import { initializeWindowState, flushWindowState } from "./app/windowState";
 import { loadObjectPreferences } from "./stores/useObjectPreferences";
@@ -423,7 +424,7 @@ function AppShell() {
     const appWindow = getCurrentWindow();
     appWindow.onCloseRequested(createCloseHandler({
       confirm: async () => { if (useTaskStore.getState().tasks.some(isTaskActive)) { notify.error(new Error("请在查询页停止查询，或在任务中心取消后台任务，等待结束后再退出"), "仍有任务正在运行"); return false; } return confirmEdits(); },
-      flush: async () => { await flushWorkspace(); await flushWindowState(); await flushLayoutPresets(); await flushDockLayout(); },
+      flush: async () => { await flushWorkspace(); await flushWindowState(); await flushLayoutPresets(); await flushDockLayout(); await flushExplorerTreeState(); },
       destroy: () => appWindow.destroy(),
       onError: error => notify.error(error, "退出失败"),
     })).then(fn=>{if(disposed)fn();else unlisten=fn;}).catch(e=>notify.error(e));

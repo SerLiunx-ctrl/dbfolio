@@ -47,6 +47,10 @@ export function folderIncludes(ancestor: string, key: string): boolean {
   return root.length <= path.length && root.every((part, index) => path[index] === part);
 }
 
+export function renamedFolderKey(key: string, from: string, to: string): string {
+  return folderKey([...folderPath(to), ...folderPath(key).slice(folderPath(from).length)]);
+}
+
 export function expandFolderKeys(keys: readonly string[]): string[] {
   const ordered = new Set<string>();
   for (const key of keys) {

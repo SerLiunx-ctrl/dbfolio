@@ -1,5 +1,5 @@
 import {useExplorerStore} from "./useExplorerStore";
-import { childFolderKey, expandFolderKeys, folderIncludes, folderParent } from "../features/sessions/sessionFolders";
+import { childFolderKey, expandFolderKeys, folderIncludes, folderParent, renamedFolderKey } from "../features/sessions/sessionFolders";
 import { connectionBridge } from "../ipc/connectionBridge";
 import { rememberUndo } from "./useLocalUndo";
 import { activeSessionTasks, errorText } from "./useTaskStore";
@@ -8,7 +8,11 @@ import { create } from "zustand";
 import { api } from "../ipc";
 import type { ConnectionStatus, SessionInput, SessionRecord } from "../ipc/types";
 
+import { runFolderOperation } from "./sessionFolderOperations";
+import { useSettingsStore } from "./useSettingsStore";
+
 const FOLDERS_KEY = "session_folders";
+const PINS_KEY = "ui_pinned_sessions";
 
 export interface ConnectionPhase { state: "connecting" | "connected" | "disconnected"; error?: string; lost?: boolean }
 const connecting = new Map<string, Promise<void>>();
@@ -22,6 +26,7 @@ interface SessionState {
   sessions: SessionRecord[];
   statuses: Record<string, ConnectionStatus>;
   folders: string[];
+  pinnedSessionIds: string[];
   loading: boolean;
   activeSessionId: string | null;
   setActiveSession: (id: string | null) => void;
@@ -29,6 +34,8 @@ interface SessionState {
   loadFolders: () => Promise<void>;
   createFolder: (name: string, parent?: string | null) => Promise<string>;
   deleteFolder: (name: string) => Promise<void>;
+  renameFolder: (key: string, name: string) => Promise<string>;
+  setSessionPinned: (id: string, pinned: boolean) => Promise<void>;
   moveToGroup: (id: string, group: string | null) => Promise<void>;
   duplicateSession: (sourceId:string,input:SessionInput)=>Promise<SessionRecord>;
   createSession: (input: SessionInput) => Promise<SessionRecord>;
@@ -42,12 +49,13 @@ function sortSessions(sessions: SessionRecord[]): SessionRecord[] {
   return [...sessions].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
 }
 
-let folderOperations = Promise.resolve();
-
-function runFolderOperation<T>(action: () => Promise<T>): Promise<T> {
-  const operation = folderOperations.then(action);
-  folderOperations = operation.then(() => {}, () => {});
-  return operation;
+function readPins(raw: string | null): string[] {
+  try {
+    const value: unknown = raw && JSON.parse(raw);
+    return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string"))] : [];
+  } catch {
+    return [];
+  }
 }
 
 async function readFolderKeys(): Promise<string[]> {
@@ -68,6 +76,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   statuses: {},
   phases: {},
   folders: [],
+  pinnedSessionIds: [],
   loading: false,
   activeSessionId: null,
 
@@ -77,13 +86,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const initialStatuses = get().statuses;
     set({ loading: true });
     try {
-      const [sessions, statuses] = await Promise.all([
+      const [sessions, statuses, pins] = await Promise.all([
         api.listSessions(),
         api.sessionStatuses(),
+        api.settingsGet(PINS_KEY).then(readPins).catch(() => get().pinnedSessionIds),
       ]);
+      const sessionIds = new Set(sessions.map(session => session.id));
       set({
         sessions,
         folders: knownFolders(get().folders, sessions),
+        pinnedSessionIds: pins.filter(id => sessionIds.has(id)),
         loading: false,
         statuses: get().statuses === initialStatuses && connecting.size === 0 && mutating.size === 0 ? Object.fromEntries(statuses.map((s) => {
           const previous = initialStatuses[s.sessionId];
@@ -126,6 +138,36 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         : session
     ));
     set({ sessions, folders: knownFolders(remaining, sessions) });
+  }),
+
+  renameFolder: (key, name) => runFolderOperation(async () => {
+    const trimmed = name.trim();
+    if (!trimmed) throw Error("请输入文件夹名称");
+    const folders = knownFolders(get().folders, get().sessions);
+    if (!folders.includes(key)) throw Error("该文件夹已被删除");
+    const destination = childFolderKey(folderParent(key), trimmed);
+    if (destination === key) return key;
+    if (folders.includes(destination)) throw Error("同级文件夹已存在同名项");
+
+    const mapping = new Map(folders.filter(folder => folderIncludes(key, folder))
+      .map(folder => [folder, renamedFolderKey(folder, key, destination)]));
+    const [savedFolders, collapsedFolders] = await api.sessionRenameFolders(Object.fromEntries(mapping));
+    const sessions = get().sessions.map(session => {
+      const renamed = session.groupName ? mapping.get(session.groupName) : undefined;
+      return renamed ? { ...session, groupName: renamed } : session;
+    });
+    set({ sessions, folders: knownFolders(savedFolders, sessions) });
+    useSettingsStore.setState({ collapsedFolders });
+    return destination;
+  }),
+
+  setSessionPinned: (id, pinned) => runFolderOperation(async () => {
+    if (!get().sessions.some(session => session.id === id)) throw Error("该会话已被删除");
+    const current = get().pinnedSessionIds;
+    if (current.includes(id) === pinned) return;
+    const next = pinned ? [...current, id] : current.filter(value => value !== id);
+    await api.settingsSet(PINS_KEY, JSON.stringify(next));
+    set({ pinnedSessionIds: next.filter(value => get().sessions.some(session => session.id === value)) });
   }),
 
   moveToGroup: (id, group) => runFolderOperation(async () => {
@@ -190,6 +232,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       delete statuses[id];
       set({
         sessions: get().sessions.filter((s) => s.id !== id),
+        pinnedSessionIds: get().pinnedSessionIds.filter(value => value !== id),
         statuses,
         phases: { ...get().phases, [id]: { state: "disconnected" } },
         activeSessionId: get().activeSessionId === id ? null : get().activeSessionId,

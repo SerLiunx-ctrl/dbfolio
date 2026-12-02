@@ -1,6 +1,6 @@
 import {useShortcutLabel} from './shortcuts';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type PointerEvent } from "react";
-import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, tokens } from "@fluentui/react-components";
+import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, MenuDivider, tokens } from "@fluentui/react-components";
 import { MoreHorizontalRegular, ArrowLeftRegular, ArrowRightRegular, ArrowUpRegular, ArrowDownRegular, ArrowResetRegular } from "@fluentui/react-icons";
 import { dockTarget, useDockStore, type DockPanel, type DockSide } from "../stores/useDockStore";
 import { useSettingsStore } from "../stores/useSettingsStore";
@@ -9,7 +9,7 @@ import { ResizeHandle } from "./ResizeHandle";
 import { useFocusMode } from "../stores/useFocusMode";
 const SessionCollapseContext = createContext<{collapsed:boolean;toggle:()=>void}|null>(null);
 const DragContext = createContext<(panel:DockPanel,event:PointerEvent)=>void>(()=>{});
-export function DockTitle({panel,children}:{panel:DockPanel;children:ReactNode}) {
+export function DockTitle({panel,children,menuActions}:{panel:DockPanel;children:ReactNode;menuActions?:ReactNode}) {
   const start = useContext(DragContext), notify=useNotify();
   const sessions = useContext(SessionCollapseContext);
   const layout=useDockStore(s=>s.layout);
@@ -18,6 +18,7 @@ export function DockTitle({panel,children}:{panel:DockPanel;children:ReactNode})
     <span onPointerDown={event=>{if(event.button===0)start(panel,event);}} title="拖动标题至窗口左/右边缘停靠" style={{cursor:"grab",touchAction:"none",userSelect:"none",whiteSpace:"nowrap"}}>{children}</span>
     <Menu><MenuTrigger disableButtonEnhancement><Button size="small" appearance="subtle" icon={<MoreHorizontalRegular/>} aria-label={panel==="sessions"?"会话布局":"对象浏览器布局"} style={{minWidth:20,width:20,padding:0}}/></MenuTrigger>
       <MenuPopover><MenuList>
+        {menuActions && <>{menuActions}<MenuDivider /></>}
         <MenuItem icon={<ArrowLeftRegular/>} onClick={()=>move("left",true)}>移到左侧</MenuItem>
         <MenuItem icon={<ArrowRightRegular/>} onClick={()=>move("right",true)}>移到右侧</MenuItem>
         <MenuItem icon={<ArrowUpRegular/>} onClick={()=>move(layout[panel],true)}>移到同侧上方</MenuItem>

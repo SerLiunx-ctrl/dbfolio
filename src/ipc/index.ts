@@ -76,6 +76,8 @@ export const api = {
     invoke<void>("session_set_group", { id, group }),
   sessionDeleteFolders: (keys: string[], destination: string | null) =>
     invoke<string[]>("session_delete_folders", { keys, destination }),
+  sessionRenameFolders: (changes: Record<string, string>) =>
+    invoke<[folders: string[], collapsedFolders: string[]]>("session_rename_folders", { changes }),
   sessionHealth: (id: string) => invoke<void>("session_health", { id }),
   sessionStatuses: () => invoke<ConnectionStatus[]>("session_statuses"),
 

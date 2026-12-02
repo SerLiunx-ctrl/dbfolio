@@ -2,6 +2,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions, SqliteRow};
 use sqlx::Row;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -415,6 +416,80 @@ impl LocalStore {
         Ok(folders)
     }
 
+    pub async fn rename_session_folders(
+        &self,
+        changes: &BTreeMap<String, String>,
+    ) -> AppResult<(Vec<String>, Vec<String>)> {
+        const FOLDERS: &str = "session_folders";
+        const COLLAPSED: &str = "ui_collapsed_folders";
+        let destinations: HashSet<_> = changes.values().collect();
+        if changes.is_empty()
+            || destinations.len() != changes.len()
+            || changes.iter().any(|(from, to)| {
+                from.trim().is_empty() || to.trim().is_empty() || changes.contains_key(to)
+            })
+        {
+            return Err(AppError::InvalidInput("无效的文件夹重命名范围".into()));
+        }
+
+        let mut tx = self.pool.begin().await?;
+        let settings: BTreeMap<String, String> =
+            sqlx::query_as("SELECT key, value FROM settings WHERE key IN (?, ?)")
+                .bind(FOLDERS)
+                .bind(COLLAPSED)
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .collect();
+        let folders: Vec<String> =
+            serde_json::from_str(settings.get(FOLDERS).map_or("[]", String::as_str))?;
+        let collapsed: Vec<String> =
+            serde_json::from_str(settings.get(COLLAPSED).map_or("[]", String::as_str))
+                .unwrap_or_default();
+        let assigned: Vec<String> = sqlx::query_scalar(
+            "SELECT DISTINCT group_name FROM sessions WHERE group_name IS NOT NULL",
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        let known = folders.iter().chain(assigned.iter());
+        if known.clone().any(|folder| destinations.contains(folder)) {
+            return Err(AppError::InvalidInput("目标文件夹已存在".into()));
+        }
+        if !known.clone().any(|folder| changes.contains_key(folder)) {
+            return Err(AppError::NotFound("原文件夹不存在".into()));
+        }
+
+        let now = Utc::now().to_rfc3339();
+        for (from, to) in changes {
+            sqlx::query("UPDATE sessions SET group_name = ?, updated_at = ? WHERE group_name = ?")
+                .bind(to)
+                .bind(&now)
+                .bind(from)
+                .execute(&mut *tx)
+                .await?;
+        }
+
+        let remap = |key: String| changes.get(&key).cloned().unwrap_or(key);
+        let mut next_folders: Vec<_> = folders.into_iter().map(remap).collect();
+        let mut seen: HashSet<_> = next_folders.iter().cloned().collect();
+        next_folders.extend(changes.values().filter(|key| seen.insert((*key).clone())).cloned());
+        let next_collapsed: Vec<_> = collapsed.into_iter().map(remap).collect();
+        for (key, value) in [
+            (FOLDERS, serde_json::to_string(&next_folders)?),
+            (COLLAPSED, serde_json::to_string(&next_collapsed)?),
+        ] {
+            sqlx::query(
+                "INSERT INTO settings (key, value) VALUES (?, ?)                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            )
+            .bind(key)
+            .bind(value)
+            .execute(&mut *tx)
+            .await?;
+        }
+        tx.commit().await?;
+        Ok((next_folders, next_collapsed))
+    }
+
     pub async fn get_setting(&self, key: &str) -> AppResult<Option<String>> {
         let row = sqlx::query("SELECT value FROM settings WHERE key = ?")
             .bind(key)
@@ -637,6 +712,51 @@ mod session_folder_tests {
                 ("other".into(), Some(other.into())),
             ],
         );
+    }
+
+    #[tokio::test]
+    async fn rename_preserves_descendants_and_rolls_back_all_changes_on_failure() {
+        let store = folder_store().await;
+        let root = "项目/原名";
+        let nested = "\u{001f}dbfolio-folder:[\"项目/原名\",\"子文件夹\"]";
+        let renamed_root = "新名称";
+        let renamed_nested = "\u{001f}dbfolio-folder:[\"新名称\",\"子文件夹\"]";
+        let changes = BTreeMap::from([
+            (root.into(), renamed_root.into()),
+            (nested.into(), renamed_nested.into()),
+        ]);
+        let folders_before = serde_json::to_string(&[root, nested, "同级"]).unwrap();
+        let collapsed_before = serde_json::to_string(&[nested, "同级"]).unwrap();
+        store.set_setting("session_folders", &folders_before).await.unwrap();
+        store.set_setting("ui_collapsed_folders", &collapsed_before).await.unwrap();
+        sqlx::query("INSERT INTO sessions VALUES ('test', ?, 'old')")
+            .bind(nested)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+
+        let collision = BTreeMap::from([(root.into(), "同级".into())]);
+        assert!(store.rename_session_folders(&collision).await.is_err());
+        sqlx::query(
+            "CREATE TRIGGER fail_collapse BEFORE UPDATE ON settings \
+             WHEN NEW.key = 'ui_collapsed_folders' BEGIN SELECT RAISE(ABORT, 'test'); END",
+        )
+        .execute(&store.pool)
+        .await
+        .unwrap();
+        assert!(store.rename_session_folders(&changes).await.is_err());
+        let group = || {
+            sqlx::query_scalar::<_, String>("SELECT group_name FROM sessions WHERE id = 'test'")
+                .fetch_one(&store.pool)
+        };
+        assert_eq!(group().await.unwrap(), nested);
+        assert_eq!(store.get_setting("session_folders").await.unwrap(), Some(folders_before));
+
+        sqlx::query("DROP TRIGGER fail_collapse").execute(&store.pool).await.unwrap();
+        let (folders, collapsed) = store.rename_session_folders(&changes).await.unwrap();
+        assert_eq!(folders, [renamed_root, renamed_nested, "同级"]);
+        assert_eq!(collapsed, [renamed_nested, "同级"]);
+        assert_eq!(group().await.unwrap(), renamed_nested);
     }
 
     #[tokio::test]

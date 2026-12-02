@@ -132,6 +132,7 @@ pub fn run() {
             commands::session::session_disconnect,
             commands::session::session_set_group,
             commands::session::session_delete_folders,
+            commands::session::session_rename_folders,
             commands::session::session_statuses,
             commands::meta::meta_databases,
             commands::meta::meta_tables,

@@ -80,6 +80,14 @@ pub async fn session_delete_folders(
 }
 
 #[tauri::command]
+pub async fn session_rename_folders(
+    state: State<'_, AppState>,
+    changes: std::collections::BTreeMap<String, String>,
+) -> AppResult<(Vec<String>, Vec<String>)> {
+    state.local.rename_session_folders(&changes).await
+}
+
+#[tauri::command]
 pub async fn session_statuses(state: State<'_, AppState>) -> AppResult<Vec<ConnectionStatus>> {
     Ok(session::statuses(&state).await)
 }

@@ -124,6 +124,7 @@ const useStyles = makeStyles({
   list: {
     flex: 1,
     overflowY: "auto",
+    scrollbarGutter: "stable",
     padding: "0 4px 6px",
     display: "flex",
     flexDirection: "column",
@@ -189,11 +190,19 @@ const useStyles = makeStyles({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  folderIcon: {
+    flexShrink: 0,
+    color: "var(--dw-accent, " + tokens.colorBrandForeground1 + ")",
+  },
   folderCount: {
+    flexShrink: 0,
+    fontVariantNumeric: "tabular-nums",
     color: tokens.colorNeutralForeground4,
     fontWeight: tokens.fontWeightRegular,
   },
   folderActions: {
+    flex: "0 0 22px",
+    minWidth: 0,
     display: "flex",
     alignItems: "center",
     opacity: 0,
@@ -553,7 +562,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               notify.error(error, "保存文件夹展开状态失败"),
             )}
           >
-            <FolderRegular fontSize={16} style={{ flexShrink: 0 }} />
+            <FolderRegular className={styles.folderIcon} fontSize={16} />
             <span className={styles.folderName}>{label}</span>
             <span className={styles.folderCount}>{group.count}</span>
             <ChevronRightRegular
@@ -565,8 +574,8 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               }}
             />
           </button>
-          {key !== null && (
-            <div className={mergeClasses(styles.folderActions, "session-folder-actions")}>
+          <div className={mergeClasses(styles.folderActions, "session-folder-actions")}>
+            {key !== null && (
               <Menu>
                 <MenuTrigger disableButtonEnhancement>
                   <Button
@@ -575,7 +584,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                     icon={<MoreHorizontalRegular />}
                     aria-label="文件夹操作"
                     title={fullLabel}
-                    style={{ minWidth: 22, width: 22, height: 22, padding: 0 }}
+                    style={{ minWidth: 0, width: "100%", height: 22, padding: 0 }}
                   />
                 </MenuTrigger>
                 <MenuPopover>
@@ -595,8 +604,8 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   </MenuList>
                 </MenuPopover>
               </Menu>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         <div
           className="dw-session-group-body"

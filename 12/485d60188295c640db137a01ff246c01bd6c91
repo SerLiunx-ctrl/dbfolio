@@ -1,0 +1,84 @@
+src/features/explorer/explorer-actions.css
+  s_f823aea5f80980::t_b33a87c25bb1d9 28-33,36
+  s_f823aea5f80980::t_e75680095a2c3a 12-27,34-35,37-112
+src/stores/useSettingsStore.ts
+  s_f823aea5f80980::t_84e05b4c4cd668 3
+  s_f823aea5f80980::t_7539d2c8a4a11f 267,274,276-282
+package.json
+  s_f823aea5f80980::t_e75680095a2c3a 4
+docs/roadmap.md
+  s_f823aea5f80980::t_63ef8646941068 6
+  s_f823aea5f80980::t_9e8a33d4fb7763 3
+  s_f823aea5f80980::t_5725985a88d1bb 4
+  s_f823aea5f80980::t_8b5608f005afae 5
+src/app/DockLayout.tsx
+  s_f823aea5f80980::t_e75680095a2c3a 3,12,21
+src/features/explorer/useExplorerTreeScroll.ts
+  s_f823aea5f80980::t_e75680095a2c3a 1-14,16-19,21-22,24-31,33-38,40-67
+  s_f823aea5f80980::t_f6407661bc92c1 15
+  s_f823aea5f80980::t_8882f990c74969 20,23,32,39
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_e75680095a2c3a 1,33-34,47-48,58,84-86,141-153,178,190-200,234-242,258-259,261-280,283-306,312-319,321,324-325,332-335,339,360-375,381,405-413,423-427,454-458,485,490,492-493,498-514,517,530,564-581,583-630,632-660,665,695-697,701-718
+  s_f823aea5f80980::t_e6d45bd0cbf150 451,491
+  s_f823aea5f80980::t_77d369c40cbe66 46,140,582,631
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_e75680095a2c3a 3
+src-tauri/src/store/local.rs
+  s_f823aea5f80980::t_84e05b4c4cd668 5
+  s_f823aea5f80980::t_f61b21bf188c5c 419-492,717-761
+src/features/sessions/useSessionFolderDrop.ts
+  s_f823aea5f80980::t_edf128b48b513c 1-133
+docs/design.md
+  s_f823aea5f80980::t_e75680095a2c3a 937-943,3298
+  s_f823aea5f80980::t_63ef8646941068 944-950,3297
+src/stores/useSessionStore.ts
+  s_f823aea5f80980::t_84e05b4c4cd668 2,11-13,15,29,37-38
+  s_f823aea5f80980::t_4135ae02a8c96a 52-58,79,89,92,94,98,143-172,235
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_c8b979eccf8eb7 31,33,39-41,45,56,59,74,93,100-112,151-176,269-289,553
+  s_f823aea5f80980::t_da4f573a84ef5f 290-293,295,330,340,342,347,349,383-385,403-412,415,464-466,469-472,475-490,496-498,514-527,546-552,554-559,579,583-589,592,614,617-622,626,628,630-631,636-650,652-653,655-667,669-674,676,678-680,682,686-687,689-693,705-706,710,712,719-723,761-766,793-832,845-847,907,923-931,997,1012,1025,1027
+src/stores/useExplorerTreeState.ts
+  s_f823aea5f80980::t_e75680095a2c3a 1-70
+src/stores/sessionFolderOperations.ts
+  s_f823aea5f80980::t_84e05b4c4cd668 1-7
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_e75680095a2c3a 4
+src/stores/useExplorerStore.ts
+  s_f823aea5f80980::t_e75680095a2c3a 6,17,55,57-75,77
+src/App.tsx
+  s_f823aea5f80980::t_e75680095a2c3a 32,427
+src/features/explorer/ObjectFinder.tsx
+  s_f823aea5f80980::t_e6d45bd0cbf150 189
+  s_f823aea5f80980::t_e75680095a2c3a 2-3,7,19,22-30,34,36-44,46-61,63-84,86-99,101-106,109,112-116,118-120,122-126,128-135,137-155,157,159-164,166-168,174-184,186-188,190,192-234
+  s_f823aea5f80980::t_e4fc813a0b50fa 156,158
+package-lock.json
+  s_f823aea5f80980::t_c2ef27f23e1477 3,9
+scripts/check-view-adaptation.cjs
+  s_f823aea5f80980::t_849d962a5b7e84 4,8,14
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_b91b6a36c30c17 1326
+src-tauri/src/commands/session.rs
+  s_f823aea5f80980::t_a8f03fd721e06b 82-89
+src-tauri/src/lib.rs
+  s_f823aea5f80980::t_5a091fdd356394 135
+src/features/sessions/sessionFolders.ts
+  s_f823aea5f80980::t_c038c501f32e57 50-53
+src/ipc/index.ts
+  s_f823aea5f80980::t_ba9e49cd1eeeaf 79-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "12485d60188295c640db137a01ff246c01bd6c91",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+website/index.html
+  s_f823aea5f80980::t_037f0d3b0da6f2 13-24,27-31,37-41,44-63,66-69,71-79,81-107,109-113,115,118-123,129-169,171-181,183-191,194-231,320-329,331,337-343,386-395,397-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "59bc35d8e9c904b8812568f7fdbcaa8d5f3c5aad",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

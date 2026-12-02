@@ -1,0 +1,38 @@
+docs/design.md
+  s_f823aea5f80980::t_c2d6ca5e291157 937-940,3282
+docs/roadmap.md
+  s_f823aea5f80980::t_c2d6ca5e291157 4
+  s_f823aea5f80980::t_be60898c4e2bf0 3
+package-lock.json
+  s_f823aea5f80980::t_be6a1ff40774de 3,9
+package.json
+  s_f823aea5f80980::t_1faa42917ad6df 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_961b178b21c490 1326
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_37d8c491ac2833 3
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_1e685aab35e051 4
+src/App.tsx
+  s_f823aea5f80980::t_35615bc64d599f 682
+src/features/query/query-ai.css
+  s_f823aea5f80980::t_270e4ab3ee0d9b 87-91
+src/motion.css
+  s_f823aea5f80980::t_fe2cb3c1e15961 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "fe308b409a89a4f4c675aa266588b88932c67fa6",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

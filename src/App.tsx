@@ -679,6 +679,7 @@ function AppShell() {
               <div
                 key={tab.id}
                 className={`${styles.workspace} dw-workspace-content`}
+                data-workspace-kind={tab.kind}
                 style={{
                   display:
                     !settingsOpen && tab.id === activeId && isTabVisible(tab)

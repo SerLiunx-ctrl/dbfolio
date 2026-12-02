@@ -84,7 +84,11 @@
 .dw-smart-risk-red{background:var(--colorPaletteRedBackground1);color:var(--colorPaletteRedForeground1);border-left:3px solid var(--colorPaletteRedBorder2)}
 
 /* Monaco 补全层按编辑器坐标定位，不能被输入框圆角裁切。 */
-.dw-smart-prompt,.dw-smart-panel,.dw-smart-side{overflow:visible}
+.dw-smart-prompt,.dw-smart-panel,.dw-smart-side,.dw-query-sql-pane{overflow:visible}
+.dw-query-sql-pane{position:relative}
+/* 补全覆盖分隔条及结果区，并和编辑器一起缩放。 */
+.dw-query-sql-pane:has(.suggest-widget.visible){z-index:11}
+.dw-query-sql-pane .monaco-editor,.dw-query-sql-pane .monaco-editor .overflow-guard{border-radius:0 0 4px 4px}
 .dw-smart-side{position:relative}
 .dw-smart-side:focus-within{z-index:10}
 .dw-smart-prompt .monaco-editor,.dw-smart-prompt .monaco-editor .overflow-guard{border-radius:4px}

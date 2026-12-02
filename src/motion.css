@@ -17,8 +17,9 @@
 .dw-tab-strip {position:relative}
 .dw-workspace-content {position:relative;top:0}
 :root[data-motion="full"] .dw-workspace-content {animation:dw-motion-content 320ms cubic-bezier(.22,.7,.25,1);opacity:1}
-/* 补全展开时立即落位，避免输入过程中候选框与编辑器发生相对位移。 */
-:root[data-motion="full"] .dw-workspace-content:has(.suggest-widget.visible) {animation:none}
+/* 查询页只在进入页签时淡入，避免补全开关重启动画。 */
+:root[data-motion="full"] .dw-workspace-content[data-workspace-kind="query"] {animation:dw-motion-fade 150ms ease-out}
+:root[data-motion="full"] .dw-workspace-content:not([data-workspace-kind="query"]):has(.suggest-widget.visible) {animation:none}
 .dw-workspace-tab {position:relative}
 .dw-tab-strip .dw-workspace-tab[aria-selected="true"] {box-shadow:none}
 .dw-tab-indicator {position:absolute;height:2px;pointer-events:none;background:var(--colorBrandStroke1);visibility:hidden;z-index:1}

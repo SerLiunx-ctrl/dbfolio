@@ -1,0 +1,56 @@
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_a6804dbd7252cb 40
+  s_f823aea5f80980::t_331cd254718e57 134-135,158,170-173,204-208,226-227,236-284,398,401-407,492-498,504-507,524,528
+src/features/grid/grid-workbench.css
+  s_f823aea5f80980::t_e3f90e1aa66d45 17
+src/features/grid/EditableDataGrid.tsx
+  s_f823aea5f80980::t_e3f90e1aa66d45 656
+src/features/grid/GridWorkbench.tsx
+  s_f823aea5f80980::t_e3f90e1aa66d45 4,9,20,63-68,83-84,102-121,128-146,148-157
+  s_f823aea5f80980::t_a6804dbd7252cb 5,147
+src/features/table/TableWorkspace.tsx
+  s_f823aea5f80980::t_e3f90e1aa66d45 13,18-21
+  s_f823aea5f80980::t_bef6cc33683a26 99-100,167-177,198-200
+docs/design.md
+  s_f823aea5f80980::t_88b0e45ae0e16f 937-941,3277
+docs/roadmap.md
+  s_f823aea5f80980::t_88b0e45ae0e16f 4
+  s_f823aea5f80980::t_7bc124856a81bd 3
+src/features/explorer/explorer-actions.css
+  s_f823aea5f80980::t_a6804dbd7252cb 3-5
+  s_f823aea5f80980::t_e76242682759bc 1-2
+package-lock.json
+  s_f823aea5f80980::t_6c2ca0959d10e9 3,9
+package.json
+  s_f823aea5f80980::t_8fd6a8a2a2c2b8 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_3d27639ae3bea6 1326
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_dd9b5a237838ae 3
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_2637cab92b9f0e 4
+src/App.tsx
+  s_f823aea5f80980::t_7724dcd7f20163 640,642
+src/features/grid/ResultGrid.tsx
+  s_f823aea5f80980::t_71e2884802d443 188
+src/stores/useExplorerStore.ts
+  s_f823aea5f80980::t_d7aa94b0a4815b 16,32,124
+src/styles.css
+  s_f823aea5f80980::t_93c78ec9ecfffb 405-409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "896740664266f0b03e44a2bac82d0ee3d200cc6e",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

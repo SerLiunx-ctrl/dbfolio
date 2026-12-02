@@ -10,11 +10,15 @@ import {
   makeStyles,
   tokens,
 } from "@fluentui/react-components";
-import { DataBarVerticalRegular, AddRegular, ArrowClockwiseRegular, CodeRegular, FlashRegular } from "@fluentui/react-icons";
+import { DataBarVerticalRegular, AddRegular, ArrowClockwiseRegular, CodeRegular, FlashRegular, MyLocationRegular } from "@fluentui/react-icons";
 import { updateDraft } from "../../stores/useWorkspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../ipc";
 import type { TableMeta } from "../../ipc/types";
+import { useExplorerStore } from "../../stores/useExplorerStore";
+import { useFocusMode } from "../../stores/useFocusMode";
+import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useNotify } from "../../app/toast";
 import { useSessionStore } from "../../stores/useSessionStore";
 import { confirmEdits } from "../../stores/useEditGuard";
 import { useTabStore, type TableTab, type TableView } from "../../stores/useTabStore";
@@ -92,6 +96,8 @@ interface Props {
 
 export function TableWorkspace({ tab, active }: Props) {
   const styles = useTableWorkspaceStyles();
+  const notify = useNotify();
+  const connected = useSessionStore(s => Boolean(s.statuses[tab.sessionId]));
   const session = useSessionStore((s) => s.sessions.find((x) => x.id === tab.sessionId));
   const openQuery = useTabStore((s) => s.openQuery);
   const closeTab = useTabStore((s) => s.close);
@@ -158,6 +164,17 @@ export function TableWorkspace({ tab, active }: Props) {
   const supportsTriggers = !!detail && !capabilities?.materialized && (session?.engine === 'mysql' ? objectTable : session?.engine === 'postgres' || session?.engine === 'sqlite');
   const fullName = objectDisplayName(session?.engine ?? "mysql", tab.database, tab.schema, tab.table);
 
+  const locateTable = () => {
+    useFocusMode.setState({active:false});
+    const settings = useSettingsStore.getState();
+    if (settings.sidebarCollapsed) {
+      void settings.setSidebarCollapsed(false).catch(error => notify.error(error, "保存侧栏状态失败"));
+    }
+    useExplorerStore.setState({tableReveal:{
+      sessionId:tab.sessionId, database:tab.database, schema:tab.schema, table:tab.table,
+    }});
+  };
+
   const openSelectQuery = () => {
     if (!session) return;
     openQuery(tab.sessionId, tab.database);
@@ -178,6 +195,9 @@ export function TableWorkspace({ tab, active }: Props) {
             {capabilities?.materialized ? "物化视图" : detail.kind === "view" ? "视图" : "表"}
           </Tag>
         )}
+        <Button size="small" appearance="subtle" icon={<MyLocationRegular />}
+          aria-label="在对象浏览器中定位" title="在对象浏览器中定位"
+          disabled={!connected} onClick={locateTable}/>
         <div className={styles.spacer} />
 
         <Button

@@ -37,7 +37,7 @@ import {
   TableFilled,
   TableRegular,
 } from "@fluentui/react-icons";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenuPortal, ContextMenuSurface } from "../../app/ContextMenuPortal";
 import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
@@ -131,6 +131,8 @@ const useStyles = makeStyles({
   },
 });
 
+const EMPTY_OPEN_ITEMS = new Set<string>();
+
 const MYSQL_SYSTEM_DATABASES = new Set(['information_schema', 'mysql', 'performance_schema', 'sys']);
 
 interface ContextMenuState {
@@ -153,6 +155,7 @@ function SqlExplorerPanel() {
   const databases = useExplorerStore((s) => s.databases);
   const tables = useExplorerStore((s) => s.tables);
   const loading = useExplorerStore((s) => s.loading);
+  const tableReveal = useExplorerStore((s) => s.tableReveal);
   const loadDatabases = useExplorerStore((s) => s.loadDatabases);
   const loadTables = useExplorerStore((s) => s.loadTables);
 
@@ -164,6 +167,10 @@ function SqlExplorerPanel() {
   useEffect(()=>{void loadExplorerVisibility().catch(error=>notify.error(error,"读取视图显隐设置失败"));},[notify]);
   const activeTab = useTabStore((s) => s.tabs.find((tab) => tab.id === s.activeId));
 
+  const [openItemsBySession, setOpenItemsBySession] = useState<Record<string, Set<string>>>({});
+  const revealRow = useRef<HTMLDivElement>(null);
+  const attemptedReveal = useRef<typeof tableReveal>(null);
+  const finishedReveal = useRef<typeof tableReveal>(null);
   const [searchDatabases, setSearchDatabases] = useState<Record<string, string>>({});
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
@@ -194,6 +201,11 @@ function SqlExplorerPanel() {
   };
 
   const session = sessions.find((s) => s.id === activeSessionId) ?? null;
+  const openItems = openItemsBySession[session?.id ?? ""] ?? EMPTY_OPEN_ITEMS;
+  const reveal = tableReveal && activeTab?.kind === "table" &&
+    tableReveal.sessionId === session?.id && tableReveal.sessionId === activeTab.sessionId &&
+    tableReveal.database === activeTab.database && tableReveal.table === activeTab.table &&
+    (tableReveal.schema ?? null) === (activeTab.schema ?? null) ? tableReveal : null;
   const readOnly=!session || session.readOnly;
   const connected = session ? Boolean(statuses[session.id]) : false;
   const availableDatabases = session ? databases[session.id] : undefined;
@@ -211,8 +223,8 @@ function SqlExplorerPanel() {
   const visibleDatabases = useMemo(() => {
     if (!supportsDatabaseVisibility || !hiddenDatabases?.length) return databaseList;
     const hidden = new Set(hiddenDatabases);
-    return databaseList?.filter(db => !hidden.has(db.name));
-  }, [databaseList, hiddenDatabases, supportsDatabaseVisibility]);
+    return databaseList?.filter(db => !hidden.has(db.name) || db.name === reveal?.database);
+  }, [databaseList, hiddenDatabases, supportsDatabaseVisibility, reveal]);
   const databasesLoading = session ? Boolean(loading[`db:${session.id}`]) : false;
 
   useEffect(() => {
@@ -220,6 +232,55 @@ function SqlExplorerPanel() {
     if (databases[session.id]) return;
     loadDatabases(session.id).catch((error) => notify.error(error, "加载数据库列表失败"));
   }, [session, connected, databases, loadDatabases, notify]);
+
+  const scrollToRevealedTable = useCallback(() => {
+    const row = revealRow.current;
+    if (!reveal || !row || finishedReveal.current === reveal ||
+        useExplorerStore.getState().tableReveal !== reveal) return;
+    const group = row.closest<HTMLElement>('[role="group"]');
+    if (!group || group.clientHeight + 1 < group.scrollHeight ||
+        group.getAnimations().some(animation => animation.pending || animation.playState === "running")) return;
+    row.scrollIntoView({block:"nearest",inline:"nearest"});
+    finishedReveal.current = reveal;
+  }, [reveal]);
+
+  useEffect(() => {
+    if (!reveal || !connected || !databaseList || finishedReveal.current === reveal) return;
+    const {sessionId, database} = reveal;
+    if (!databaseList.some(db => db.name === database)) {
+      finishedReveal.current = reveal;
+      notify.error("当前会话无法浏览此数据库", "定位对象失败");
+      return;
+    }
+
+    const branch = `db:${database}`;
+    if (!openItems.has(branch)) {
+      setOpenItemsBySession(current => ({...current, [sessionId]: new Set([...openItems, branch])}));
+      return;
+    }
+
+    const key = `tables:${sessionId}:${database}`;
+    if (loading[key]) return;
+    const found = tables[key]?.some(table => table.name === reveal.table &&
+      (table.schema ?? null) === (reveal.schema ?? null));
+    if (!found) {
+      if (attemptedReveal.current === reveal) {
+        finishedReveal.current = reveal;
+        notify.error("对象列表中没有此表或视图", "定位对象失败");
+        return;
+      }
+      attemptedReveal.current = reveal;
+      void loadTables(sessionId, database).catch(error => {
+        if (useExplorerStore.getState().tableReveal !== reveal || finishedReveal.current === reveal) return;
+        finishedReveal.current = reveal;
+        notify.error(error, "加载对象列表失败");
+      });
+      return;
+    }
+
+    const frame = requestAnimationFrame(scrollToRevealedTable);
+    return () => cancelAnimationFrame(frame);
+  }, [reveal, connected, databaseList, openItems, loading, tables, loadTables, notify, scrollToRevealedTable]);
 
   const handleOpenChange = (value: string, open: boolean) => {
     if (!open || !session) return;
@@ -334,10 +395,16 @@ function SqlExplorerPanel() {
         </div>
       )}
       {session && connected && !!visibleDatabases?.length && (
-        <div className={styles.treeWrap}>
+        <div className={mergeClasses(styles.treeWrap, "dw-explorer-tree")}>
           <Tree
             aria-label="数据库对象"
-            onOpenChange={(_, data) => handleOpenChange(String(data.value), data.open)}
+            openItems={openItems}
+            onOpenChange={(_, data) => {
+              setOpenItemsBySession(current => ({
+                ...current, [session.id]: new Set(Array.from(data.openItems, String)),
+              }));
+              handleOpenChange(String(data.value), data.open);
+            }}
           >
             {visibleDatabases.map((database) => {
               if (session.engine === "redis") {
@@ -422,13 +489,22 @@ function SqlExplorerPanel() {
                       </span>
                     ) : null}
                   </TreeItemLayout>
-                  <Tree aria-label={`${database.name} 对象`}>
+                  <Tree aria-label={`${database.name} 对象`}
+                    collapseMotion={reveal?.database === database.name ? {
+                      // 收起后立即重新展开时，等最后一次展开完成再测量。
+                      onMotionFinish: (_, {direction}) => {
+                        if (direction === "enter") requestAnimationFrame(scrollToRevealedTable);
+                      },
+                    } : undefined}>
                     {tablesLoading && !tableList && (
                       <TreeItem itemType="leaf" value={`loading:${database.name}`}>
                         <TreeItemLayout>加载中…</TreeItemLayout>
                       </TreeItem>
                     )}
-                    {(tableList ?? []).filter(table=>!hiddenViews[visibilityKey(session.id,database.name)]||table.kind!=="view").map((table) => {
+                    {(tableList ?? []).map((table) => {
+                      const isRevealTarget = reveal?.database === database.name && reveal.table === table.name &&
+                        (reveal.schema ?? null) === (table.schema ?? null);
+                      if (table.kind === "view" && hiddenViews[visibilityKey(session.id,database.name)] && !isRevealTarget) return null;
                       const isSelected =
                         activeTab?.kind === "table" &&
                         activeTab.sessionId === session.id &&
@@ -445,9 +521,11 @@ function SqlExplorerPanel() {
                         <TreeItem
                           key={`${table.schema ?? ""}.${table.name}`}
                           itemType="leaf"
+                          aria-current={isSelected || undefined}
                           value={`tbl:${database.name}:${table.schema ?? ""}:${table.name}`}
                         >
                           <TreeItemLayout
+                            ref={isRevealTarget ? revealRow : undefined}
                             className={mergeClasses(
                               styles.treeItem,
                               isSelected && styles.selected,

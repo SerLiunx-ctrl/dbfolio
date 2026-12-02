@@ -637,9 +637,9 @@ function AppShell() {
                   ) : (
                     <TableRegular fontSize={14} />
                   )}
-                  <span className={styles.tabTitle}>{tab.title}</span>
+                  <span className={`${styles.tabTitle} dw-tab-label`} data-tab-label={tab.title}><span>{tab.title}</span></span>
                   {tab.kind === "table" && (
-                    <span className={styles.tabDb}>{tab.database}</span>
+                    <span className={`${styles.tabDb} dw-tab-label`} data-tab-label={tab.database}><span>{tab.database}</span></span>
                   )}
                   <Button
                     appearance="subtle"

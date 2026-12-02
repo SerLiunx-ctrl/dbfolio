@@ -1,11 +1,12 @@
 import {createPortal} from 'react-dom';
 import { GridFind } from './GridFind';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Checkbox, Input, Popover, PopoverSurface, PopoverTrigger, Select, Tooltip, type ButtonProps } from '@fluentui/react-components';
-import { TableSettingsRegular, PanelRightRegular, PanelBottomRegular, DismissRegular } from '@fluentui/react-icons';
+import { Button, Checkbox, Input, MenuItem, Popover, PopoverSurface, PopoverTrigger, Select, Tooltip, type ButtonProps } from '@fluentui/react-components';
+import { TableSettingsRegular, PanelLeftRegular, PanelRightRegular, PanelBottomRegular, DismissRegular, PinRegular, PinOffRegular, EyeOffRegular } from '@fluentui/react-icons';
 import type { ColumnState, GridApi } from 'ag-grid-community';
 import { api } from '../../ipc';
 import { useNotify } from '../../app/toast';
+import { GridContextMenu, GridMenuSubmenu } from './GridContextMenu';
 import './grid-workbench.css';
 
 type Layout = Pick<ColumnState, 'colId' | 'width' | 'hide' | 'pinned' | 'flex'>[];
@@ -16,6 +17,7 @@ const cached = new Map<string, Layout>();
 export function useGridLayout(scope: string, columns: {name:string;rawType:string}[]) {
   const [grid, setGrid] = useState<GridApi | null>(null);
   const [revision, setRevision] = useState(0);
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const restoring = useRef(false), touched = useRef(false), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = JSON.stringify(columns.map(c => [c.name,c.rawType]));
   const key = 'dw.gridLayout.v1.' + JSON.stringify([scope,signature]);
@@ -58,7 +60,12 @@ export function useGridLayout(scope: string, columns: {name:string;rawType:strin
   // 列结构改变才重新读取；行刷新不覆盖用户布局。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[grid,key]);
-  return {grid,setGrid,persist,revision,reset:()=>{
+  const change = (state: ColumnState) => {
+    if (!grid || grid.isDestroyed()) return;
+    grid.applyColumnState({state:[state]});
+    persist();
+  };
+  return {grid,setGrid,persist,revision,change,columnsOpen,setColumnsOpen,reset:()=>{
     if(!grid)return;
     restoring.current=true;
     // 显式清除显隐/冻结；列定义未声明 hide/pinned 时，不能依赖 undefined 重置旧状态。
@@ -73,8 +80,8 @@ export function GridColumns({layout,columns}:{layout:ReturnType<typeof useGridLa
   const grid=layout.grid;
   const states=grid&&!grid.isDestroyed()?grid.getColumnState().filter(c=>/^c\d+$/.test(c.colId)):[];
   const visible=states.filter(c=>!c.hide).length;
-  const change=(state:ColumnState)=>{grid?.applyColumnState({state:[state]});layout.persist();};
-  return <Popover positioning={{position:'below',align:'end'}}><PopoverTrigger disableButtonEnhancement><Button size="small" appearance="secondary" className="dw-grid-toolbar-action" aria-label="列管理" title="列管理" icon={<TableSettingsRegular/>} disabled={!grid}>列管理</Button></PopoverTrigger>
+  const {change} = layout;
+  return <Popover open={layout.columnsOpen} onOpenChange={(_,data)=>layout.setColumnsOpen(data.open)} positioning={{position:'below',align:'end'}}><PopoverTrigger disableButtonEnhancement><Button size="small" appearance="secondary" className="dw-grid-toolbar-action" aria-label="列管理" title="列管理" icon={<TableSettingsRegular/>} disabled={!grid}>列管理</Button></PopoverTrigger>
     <PopoverSurface className="dw-grid-columns"><div className="dw-grid-column-heading"><strong>列管理</strong><Button size="small" onClick={layout.reset}>恢复默认</Button></div>
       <Input size="small" aria-label="搜索列" placeholder="搜索列名" value={search} onChange={(_,d)=>setSearch(d.value)}/>
       <div className="dw-grid-column-list">{states.map((s,index)=>{const c=columns[Number(s.colId.slice(1))];if(!c||!c.name.toLowerCase().includes(search.toLowerCase()))return null;
@@ -92,14 +99,62 @@ export function GridColumns({layout,columns}:{layout:ReturnType<typeof useGridLa
 interface DockSize {side:'bottom'|'right';height:number;width:number}
 const defaultSize:DockSize={side:'bottom',height:240,width:440};
 let savedSize:DockSize|undefined;
-export function GridWorkbench({children,tools,inspector,onClose,grid=null,toolbarHost=null}:{toolbarHost?:HTMLElement|null;grid?:GridApi|null;children:ReactNode;tools:ReactNode;inspector:ReactNode;onClose:()=>void}) {
+export function GridWorkbench({children,tools,inspector,onClose,layout,toolbarHost=null}:{toolbarHost?:HTMLElement|null;layout:ReturnType<typeof useGridLayout>;children:ReactNode;tools:ReactNode;inspector:ReactNode;onClose:()=>void}) {
+  const {grid} = layout;
+  const [columnMenu, setColumnMenu] = useState<{colId:string;x:number;y:number}|null>(null);
+  const visibleColumns = columnMenu && grid && !grid.isDestroyed()
+    ? grid.getColumnState().filter(column => /^c\d+$/.test(column.colId) && !column.hide)
+    : [];
+  const menuColumn = visibleColumns.find(column => column.colId === columnMenu?.colId);
+  const openColumnMenu = (target: EventTarget, x?: number, y?: number) => {
+    const header = target instanceof Element ? target.closest<HTMLElement>('.ag-header-cell[col-id]') : null;
+    const colId = header?.getAttribute('col-id');
+    if (!header || !colId || !/^c\d+$/.test(colId)) return false;
+    const bounds = header.getBoundingClientRect();
+    setColumnMenu({colId,x:x ?? bounds.left,y:y ?? bounds.bottom});
+    return true;
+  };
+  const updateMenuColumn = (change: Omit<ColumnState, 'colId'>) => {
+    if (menuColumn) layout.change({colId:menuColumn.colId,...change});
+    setColumnMenu(null);
+  };
+
   const [size,setSize]=useState<DockSize>(savedSize??defaultSize), touched=useRef(false), root=useRef<HTMLDivElement>(null);
   const drag=useRef<{start:number;initial:number;scale:number;size:DockSize}|null>(null);
   const notify=useNotify();
   useEffect(()=>{if(savedSize)return;let alive=true;void api.settingsGet('dw.gridDock.v1').then(text=>{if(!alive||touched.current||!text)return;try{const v=JSON.parse(text);const next:DockSize={side:v.side==='right'?'right':'bottom',height:Math.max(140,Math.min(900,Number(v.height)||240)),width:Math.max(260,Math.min(1200,Number(v.width)||440))};savedSize=next;setSize(next);}catch{/* 默认尺寸 */}}).catch(()=>{});return()=>{alive=false;};},[]);
   const save=(v:DockSize)=>{touched.current=true;savedSize=v;setSize(v);void api.settingsSet('dw.gridDock.v1',JSON.stringify(v)).catch(e=>notify.error(e,'详情布局保存失败'));};
   return <div ref={root} className="dw-grid-workbench"><div className="dw-grid-tools" data-external={!!toolbarHost}><GridFind grid={grid} root={root} buttonHost={toolbarHost}/>{toolbarHost?createPortal(tools,toolbarHost):tools}</div><div className={`dw-grid-split dw-grid-split-${size.side}`}>
-    <div className="dw-grid-main">{children}</div>
+    <div className="dw-grid-main"
+      onContextMenuCapture={event => {
+        const atPointer = event.clientX !== 0 || event.clientY !== 0;
+        if (openColumnMenu(event.target, atPointer ? event.clientX : undefined, atPointer ? event.clientY : undefined)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+      onKeyDownCapture={event => {
+        if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && openColumnMenu(event.target)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}>
+      {children}
+    </div>
+    {columnMenu && menuColumn && (
+      <GridContextMenu x={columnMenu.x} y={columnMenu.y} onClose={()=>setColumnMenu(null)}>
+        <GridMenuSubmenu label="冻结" icon={<PinRegular/>}>
+          <MenuItem icon={<PanelLeftRegular/>} disabled={menuColumn.pinned === 'left'} onClick={()=>updateMenuColumn({pinned:'left'})}>冻结在左侧</MenuItem>
+          <MenuItem icon={<PanelRightRegular/>} disabled={menuColumn.pinned === 'right'} onClick={()=>updateMenuColumn({pinned:'right'})}>冻结在右侧</MenuItem>
+          <MenuItem icon={<PinOffRegular/>} disabled={!menuColumn.pinned} onClick={()=>updateMenuColumn({pinned:null})}>取消冻结</MenuItem>
+        </GridMenuSubmenu>
+        <MenuItem icon={<EyeOffRegular/>} disabled={visibleColumns.length <= 1} onClick={()=>updateMenuColumn({hide:true})}>隐藏此列</MenuItem>
+        <MenuItem icon={<TableSettingsRegular/>} onClick={()=>{
+          setColumnMenu(null);
+          layout.setColumnsOpen(true);
+        }}>列管理…</MenuItem>
+      </GridContextMenu>
+    )}
     {inspector&&<><div role="separator" aria-label="调整单元格详情尺寸" aria-orientation={size.side==='bottom'?'horizontal':'vertical'} tabIndex={0} className="dw-grid-splitter"
       onPointerDown={e=>{const r=root.current!;drag.current={start:size.side==='bottom'?e.clientY:e.clientX,initial:size.side==='bottom'?size.height:size.width,scale:r.getBoundingClientRect().width/r.offsetWidth,size};e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{const d=drag.current;if(!d)return;const delta=(d.start-(size.side==='bottom'?e.clientY:e.clientX))/d.scale;const next={...size,[size.side==='bottom'?'height':'width']:Math.max(size.side==='bottom'?140:260,Math.min(size.side==='bottom'?900:1200,d.initial+delta))};touched.current=true;setSize(next);}}

@@ -653,7 +653,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
           }
         }}
       >
-        <GridWorkbench toolbarHost={toolbarHost} grid={layout.grid} tools={<><GridColumns layout={layout} columns={columns}/><GridIconButton showLabel label="单元格详情" icon={<TextFieldRegular/>} aria-pressed={inspectorOpen} appearance={inspectorOpen?"primary":"secondary"} onClick={()=>{if(inspectorOpen){if(invalidRef.current){notify.error(Error("请先修正或废弃详情输入"));return;}setInspectorOpen(false);setInspector(null);}else{setInspectorOpen(true);inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex,true);}}}/></>} inspector={inspectorOpen?<CellInspector target={inspector} onInvalid={setInvalid}/>:null} onClose={()=>{if(invalidRef.current){notify.error(Error("请先修正或废弃详情输入"));return;}setInspectorOpen(false);setInspector(null);}}><AgGridReact<GridRow>
+        <GridWorkbench toolbarHost={toolbarHost} layout={layout} tools={<><GridColumns layout={layout} columns={columns}/><GridIconButton showLabel label="单元格详情" icon={<TextFieldRegular/>} aria-pressed={inspectorOpen} appearance={inspectorOpen?"primary":"secondary"} onClick={()=>{if(inspectorOpen){if(invalidRef.current){notify.error(Error("请先修正或废弃详情输入"));return;}setInspectorOpen(false);setInspector(null);}else{setInspectorOpen(true);inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex,true);}}}/></>} inspector={inspectorOpen?<CellInspector target={inspector} onInvalid={setInvalid}/>:null} onClose={()=>{if(invalidRef.current){notify.error(Error("请先修正或废弃详情输入"));return;}setInspectorOpen(false);setInspector(null);}}><AgGridReact<GridRow>
           theme={theme}
           rowData={data}
           columnDefs={columnDefs}

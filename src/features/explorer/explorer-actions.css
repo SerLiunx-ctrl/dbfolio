@@ -1,3 +1,8 @@
+.dw-explorer-tree .fui-Tree{row-gap:1px}
+.dw-explorer-tree .fui-Tree[role=group]{padding-block-start:1px}
+.dw-explorer-tree .fui-TreeItemLayout{min-height:26px;height:auto;padding-block:0}
+:root[data-density="compact"] .dw-explorer-tree .fui-TreeItemLayout{min-height:24px}
+.dw-explorer-tree .fui-TreeItemLayout .fui-Button{width:22px;min-width:22px;height:22px;min-height:22px;padding:2px}
 .dw-database-row .fui-TreeItemLayout__main{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dw-database-row .fui-TreeItemLayout__actions{margin-left:auto;padding-left:4px;flex-shrink:0}
 .dw-database-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:1px;flex-shrink:0}

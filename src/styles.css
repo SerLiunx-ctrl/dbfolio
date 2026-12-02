@@ -402,6 +402,11 @@ pre,
 .dw-sidebar[data-session-collapsed="true"] > :not(:first-child) { display:none !important; }
 .dw-tab-strip { overscroll-behavior:contain; scrollbar-width:thin; }
 .dw-workspace-tab > svg,.dw-workspace-tab > .fui-Button { flex-shrink:0; }
+.dw-tab-label { display:grid; }
+.dw-tab-label > span,.dw-tab-label::before,.dw-tab-label::after { grid-area:1 / 1; overflow:hidden; text-overflow:ellipsis; }
+.dw-tab-label::before,.dw-tab-label::after { content:attr(data-tab-label); visibility:hidden; }
+.dw-tab-label::before { font-weight:400; }
+.dw-tab-label::after { font-weight:600; }
 .dw-tab-overflow-item { display:flex;align-items:center;gap:16px;min-width:0;max-width:440px; }
 .dw-tab-overflow-item strong { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500; }
 .dw-tab-overflow-item small { color:var(--colorNeutralForeground3);max-width:130px;overflow:hidden;text-overflow:ellipsis; }

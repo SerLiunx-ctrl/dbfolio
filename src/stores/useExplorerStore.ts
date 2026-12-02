@@ -13,6 +13,7 @@ interface ExplorerState {
   tables: Record<string, TableRef[]>;
   loading: Record<string, boolean>;
   selection: TableSelection | null;
+  tableReveal: TableSelection | null;
   detail: TableMeta | null;
   detailLoading: boolean;
   loadDatabases: (sessionId: string) => Promise<void>;
@@ -28,6 +29,7 @@ export const useExplorerStore = create<ExplorerState>((set, get) => ({
   tables: {},
   loading: {},
   selection: null,
+  tableReveal: null,
   detail: null,
   detailLoading: false,
 
@@ -119,7 +121,7 @@ export const useExplorerStore = create<ExplorerState>((set, get) => ({
       if (!key.startsWith(prefix)) tables[key] = value;
     }
     const loading=Object.fromEntries(Object.entries(get().loading).filter(([key])=>key!==databasesKey(sessionId)&&!key.startsWith(prefix)));
-    set({ databases, tables, loading, ...(get().selectedDatabase?.sessionId===sessionId?{selectedDatabase:null}:{}), ...(get().selection?.sessionId===sessionId?{selection:null,detail:null,detailLoading:false}:{}) });
+    set({ databases, tables, loading, ...(get().tableReveal?.sessionId===sessionId?{tableReveal:null}:{}), ...(get().selectedDatabase?.sessionId===sessionId?{selectedDatabase:null}:{}), ...(get().selection?.sessionId===sessionId?{selection:null,detail:null,detailLoading:false}:{}) });
   },
 }));
 

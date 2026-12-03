@@ -319,7 +319,7 @@ Run checks relevant to your changes before contributing. Feature or behavior cha
 
 - **SerLiunx**
 - Email: [root@serliunx.com](mailto:root@serliunx.com)
-- Website: [https://www.serliunx.com](https://www.serliunx.com)
+- Product website: [https://db.serliunx.com](https://db.serliunx.com)
 
 <a id="license"></a>
 ## License

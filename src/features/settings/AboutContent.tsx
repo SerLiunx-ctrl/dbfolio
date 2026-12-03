@@ -16,7 +16,7 @@ export function AboutContent() {
     <dl className="dw-about-details">
       <dt>作者</dt><dd>SerLiunx</dd>
       <dt>邮箱</dt><dd>root@serliunx.com</dd>
-      <dt>主页</dt><dd>{link("serliunx.com", "https://www.serliunx.com")}</dd>
+      <dt>主页</dt><dd>{link("db.serliunx.com", "https://db.serliunx.com")}</dd>
       <dt>项目</dt><dd>{link("GitHub · DBFolio", "https://github.com/SerLiunx-ctrl/dbfolio")}</dd>
     </dl>
   </div>;

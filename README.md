@@ -357,7 +357,7 @@ docs/                 设计文档与功能路线图
 
 - **SerLiunx**
 - 邮箱：[root@serliunx.com](mailto:root@serliunx.com)
-- 主页：[https://www.serliunx.com](https://www.serliunx.com)
+- 软件主页：[https://db.serliunx.com](https://db.serliunx.com)
 
 <a id="license"></a>
 ## 开源协议

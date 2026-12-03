@@ -1,0 +1,36 @@
+package.json
+  s_f823aea5f80980::t_646fa467315c13 4
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_646fa467315c13 3
+src/features/settings/settings.css
+  s_f823aea5f80980::t_dbd5acc5d72363 44-46
+docs/roadmap.md
+  s_f823aea5f80980::t_dbd5acc5d72363 4
+  s_f823aea5f80980::t_3bf5a9420260e6 3
+docs/design.md
+  s_f823aea5f80980::t_3bf5a9420260e6 940
+  s_f823aea5f80980::t_dbd5acc5d72363 937-939,941
+  s_f823aea5f80980::t_396d5fb6ab2eff 3304
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_646fa467315c13 4
+package-lock.json
+  s_f823aea5f80980::t_4ccab24b758545 3,9
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_d15348bc4faa4b 1326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "cd8a7a3303f0b2af217f2441d5bda88d3c5c651b",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

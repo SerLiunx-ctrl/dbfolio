@@ -1,0 +1,757 @@
+tests/ui/check-filter-values.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1
+  s_f823aea5f80980::t_05f41aa2adb1c6 2
+tests/ui/check-analysis-ui.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,5-18
+  s_f823aea5f80980::t_6e2cd775e7de23 4
+  s_f823aea5f80980::t_2ca4f8bf6c6f7b 3
+tests/fixtures/image-preview.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-50
+tests/unit/check-context-menus.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-30
+tests/unit/check-sql-import-capabilities.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-14
+tests/fixtures/updates.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-38
+tests/fixtures/ui-polish.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-61
+tests/ui/check-postgres-compat.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4-5,7-25,27-29
+  s_f823aea5f80980::t_6e2cd775e7de23 6,26
+  s_f823aea5f80980::t_4e16e3752dbfbd 3
+tests/ui/check-foreign-navigation.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-8,12-13,15
+  s_f823aea5f80980::t_6e2cd775e7de23 4,9-11,14
+  s_f823aea5f80980::t_f3fafe6f48025b 2
+tests/fixtures/redis-counts.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-20
+tests/fixtures/connection-security.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-19
+tests/fixtures/data-preview.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/dictionary.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-35
+tests/ui/check-toast-lifecycle.cjs
+  s_f823aea5f80980::t_339ae33adff206 6
+  s_f823aea5f80980::t_ef1533a467fbd9 1-5,7-20,22-100
+  s_f823aea5f80980::t_8967d8802f2480 21
+tests/fixtures/motion.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/fixtures/settings-preview.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/integration/check-triggers-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-340
+tests/fixtures/control-shape.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/value-colors.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-dameng-statements.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-128
+tests/fixtures/help-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/triggers.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/analysis-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/app-menu.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-8
+tests/fixtures/ui-polish.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+docs/design.md
+  s_f823aea5f80980::t_bad16109cdc7d4 937-940,942,2104,2792,3317
+  s_f823aea5f80980::t_b944dbffd827ba 941
+tests/ui/check-er-ai.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4,9
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-8,10-15
+  s_f823aea5f80980::t_37051373cc4ba7 2
+tests/fixtures/local-data.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-2
+tests/integration/check-mysql-grid-values.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-51
+tests/ui/check-grid-workbench-layout.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 2
+  s_f823aea5f80980::t_ef1533a467fbd9 3
+  s_f823aea5f80980::t_f11dba018a9531 1
+tests/ui/check-column-menu.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1
+  s_f823aea5f80980::t_ecef1dd2e6e92f 2
+tests/unit/check-workbench-ux.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-45
+tests/unit/check-analysis.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-40
+tests/ui/check-dameng-ddl-ui.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-13,15-21
+  s_f823aea5f80980::t_ded53eab3f60e0 14
+tests/run.mjs
+  s_f823aea5f80980::t_717d8e62999d9e 8-11,24-53
+  s_f823aea5f80980::t_9547c0c82d911e 17
+  s_f823aea5f80980::t_b537f9456b8c96 1-7,12-16,18-23,54-69
+tests/ui/check-config-transfer.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 9
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-8,10-44
+  s_f823aea5f80980::t_6fb59a88ce0549 4
+tests/fixtures/access-scope.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-er-detail-motion.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 40,57
+  s_f823aea5f80980::t_ef1533a467fbd9 1-35,37-39,41-56,58-59
+  s_f823aea5f80980::t_83d5ab5cef6c8b 36
+tests/ui/check-grid-rendering.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-11,13-43
+  s_f823aea5f80980::t_6e2cd775e7de23 12
+  s_f823aea5f80980::t_ff14b35b6bb4c0 4
+tests/vite-grid-benchmark.config.mjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/ui/check-grid-toolbar.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-8
+  s_f823aea5f80980::t_48a4a887ae87bf 2
+tests/fixtures/dameng-ddl.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-33
+tests/ui/check-access-scope.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 5
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-11
+  s_f823aea5f80980::t_10fc969d8ea353 3
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_bad16109cdc7d4 4
+tests/fixtures/ai-settings.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-30
+tests/ui/check-task-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 6
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,7-24
+  s_f823aea5f80980::t_4a81e27df2fd89 5
+tests/ui/check-er-card-details.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,5-9,11
+  s_f823aea5f80980::t_6e2cd775e7de23 4,10
+  s_f823aea5f80980::t_cae5597ea758bd 3
+tests/integration/check-dameng-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-50
+tests/fixtures/view-adaptation.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/oled.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_bad16109cdc7d4 3
+tests/unit/check-row-clipboard.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-190
+tests/ui/check-lock-idle.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-6,8
+  s_f823aea5f80980::t_6e2cd775e7de23 4,7
+  s_f823aea5f80980::t_eb4e48060582a3 2
+tests/fixtures/index-actions.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/integration/check-er-unrestricted-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-11
+tests/unit/check-tab-order.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-4
+tests/fixtures/session-motion.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-column-name-comment.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-17,19-21,23-44,46-49
+  s_f823aea5f80980::t_6e2cd775e7de23 22,45
+  s_f823aea5f80980::t_75af43014581a7 18
+tests/fixtures/session-badge.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/fixtures/create-table.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-grid-scroll.cjs
+  s_f823aea5f80980::t_339ae33adff206 11
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-10,12-28
+  s_f823aea5f80980::t_41abfbb02e2152 4
+tests/fixtures/ai-edit.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-9
+tests/fixtures/shortcuts.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/analysis-qol.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-25
+tests/fixtures/session-badge.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-help-ui.cjs
+  s_f823aea5f80980::t_8df217a04bc86e 2
+  s_f823aea5f80980::t_ef1533a467fbd9 1,4-5,7-21
+  s_f823aea5f80980::t_6e2cd775e7de23 6
+  s_f823aea5f80980::t_6899bd9eae7cd4 3
+tests/integration/check-er-card-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-14
+tests/fixtures/session-motion.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-2
+tests/fixtures/toast.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-18
+tests/fixtures/workflow-qol.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/workflow-qol.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-38
+tests/ui/check-sync-ui.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-20
+  s_f823aea5f80980::t_e963c3ac1af9ad 2
+tests/unit/check-result-compare.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-20
+tests/fixtures/table-options.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-6
+tests/fixtures/dictionary.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-message-queue-actions.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3
+  s_f823aea5f80980::t_62ccaa2bf7df6a 2
+tests/fixtures/metadata-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/query-shortcuts.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-query-script.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 5,42
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-41,43-56
+  s_f823aea5f80980::t_68349f468ddfce 3
+tests/fixtures/analysis-qol.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/schema-plan.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-column-attributes.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-14,16-21,23-72,74-75,77-79
+  s_f823aea5f80980::t_6e2cd775e7de23 22,73,76
+  s_f823aea5f80980::t_027e0de3fee54c 15
+tests/ui/check-analysis-completion.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-29
+  s_f823aea5f80980::t_6e2cd775e7de23 5
+  s_f823aea5f80980::t_a52d7ef13e078a 3
+tests/integration/check-task-center-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-9
+tests/unit/check-er-model.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-14
+README.md
+  s_f823aea5f80980::t_bad16109cdc7d4 256-272,352-353
+tests/ui/check-analysis-qol.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-8
+  s_f823aea5f80980::t_93277773ca89aa 2
+tests/fixtures/access-scope.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-27
+tests/fixtures/session-readonly.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/ui/check-triggers.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-31,33-89
+  s_f823aea5f80980::t_6e2cd775e7de23 4
+  s_f823aea5f80980::t_5f0807b106cd50 32
+tests/ui/check-structure-colors.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-10,12-36
+  s_f823aea5f80980::t_6e2cd775e7de23 11
+  s_f823aea5f80980::t_ccb291558faa7c 5
+tests/ui/check-dictionary.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-24,27
+  s_f823aea5f80980::t_6e2cd775e7de23 4,25-26
+  s_f823aea5f80980::t_7c1e2f91198ca8 2
+tests/fixtures/data-preview.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-19
+tests/ui/check-prompt-completion.cjs
+  s_f823aea5f80980::t_8df217a04bc86e 1
+  s_f823aea5f80980::t_ef1533a467fbd9 3-9
+  s_f823aea5f80980::t_018885252ea3ec 2
+tests/fixtures/updates.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/grid-field-values.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-68
+tests/unit/check-vector-values.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-9
+tests/fixtures/filter-values.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-9
+tests/ui/check-grid-context-menu-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 23
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-22,24-83
+  s_f823aea5f80980::t_29bc3a359698a2 5
+tests/fixtures/postgres-compat.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-30
+tests/fixtures/pagination.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-61
+tests/ui/check-metadata-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 20,60,73
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-19,21-59,61-72,74-81
+  s_f823aea5f80980::t_6b5df976ce9eb7 5
+tests/fixtures/sqlite-drop.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-60
+tests/unit/check-accent.cjs
+  s_f823aea5f80980::t_77e26e7f1d802a 1-33
+tests/ui/check-schema-widths.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 29,50,58,72,78
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-28,30-49,51-57,59-71,73-77,79-86
+  s_f823aea5f80980::t_8cf8dc2ec93bf2 4
+tests/fixtures/help-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-15
+tests/fixtures/image-preview.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-session-completion-fixes.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 7,34
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-6,8-33,35-71
+  s_f823aea5f80980::t_252322d2cd864a 4
+tests/unit/check-dameng-grid.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-9
+tests/fixtures/message-queue.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-18
+tests/unit/check-query-menu.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-20
+tests/unit/check-workspace.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-111
+tests/ui/check-er-unrestricted.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4-6
+  s_f823aea5f80980::t_ecc8405ef4c0a8 3
+tests/fixtures/session-completion-fixes.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-52
+tests/fixtures/grid-numeric.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/pagination.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/redis-counts.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/column-flags.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/grid-numeric.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-41
+tests/ui/check-data-preview.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-43
+  s_f823aea5f80980::t_b7976283716c53 2
+tests/fixtures/table-options.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+docs/roadmap.md
+  s_f823aea5f80980::t_b944dbffd827ba 3
+  s_f823aea5f80980::t_bad16109cdc7d4 4
+tests/integration/check-dameng-ddl-backend.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-75
+  s_f823aea5f80980::t_97250e202e4d72 4
+tests/ui/check-image-highres.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 12
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-11,13-60
+  s_f823aea5f80980::t_6ecc017cfb902b 4
+tests/ui/check-dameng-import-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 7,23,25
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4-6,8-22,24,26-27
+  s_f823aea5f80980::t_4937ec4f622530 3
+tests/ui/check-mysql-tools.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4,9
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,5-8,10
+  s_f823aea5f80980::t_0f6940ffae9d20 3
+tests/ui/check-create-table.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 5,39
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-4,6-38,40-41
+  s_f823aea5f80980::t_a64d8656dc8a8d 2
+tests/fixtures/query-page.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-10
+tests/fixtures/task-scope.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-task-scope.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-6,8-38
+  s_f823aea5f80980::t_6e2cd775e7de23 7
+  s_f823aea5f80980::t_bc691b5b26b0b8 4
+tests/ui/check-grid-numeric.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 10,57
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-9,11-56,58-78
+  s_f823aea5f80980::t_bc842c705ef0e4 4
+tests/unit/check-shortcut-model.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-2
+tests/ui/check-sql-export.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 2
+  s_f823aea5f80980::t_523edde6d241ff 1
+tests/fixtures/shortcuts.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-23
+tests/fixtures/create-table.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-31
+tests/integration/check-message-queue-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-25
+tests/ui/check-message-queue.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-12,15-16
+  s_f823aea5f80980::t_6e2cd775e7de23 5,13-14
+  s_f823aea5f80980::t_b9792604fddccc 3
+tests/fixtures/tab-motion.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+README.en.md
+  s_f823aea5f80980::t_bad16109cdc7d4 240-256,312-313
+tests/fixtures/readonly-actions.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/task-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-12
+tests/integration/check-dameng-import-backend.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-168
+tests/integration/check-view-adaptation-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-88
+tests/unit/check-plan.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-11
+tests/fixtures/query-script.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-34
+tests/ui/check-er-ai-details.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 5
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-4,6
+  s_f823aea5f80980::t_bcf1b035e5c970 2
+tests/fixtures/mysql-tools.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-19
+tests/integration/check-sql-export-types-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-156
+tests/fixtures/er.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-43
+tests/ui/check-query-layout.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 3
+  s_f823aea5f80980::t_8df217a04bc86e 1
+  s_f823aea5f80980::t_331e18b56ebb90 2
+tests/fixtures/view-adaptation.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-32
+tests/fixtures/dameng-ddl.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-column-types.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-14
+tests/fixtures/local-data.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/query-ai-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/index-actions.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/unit/check-dock-layout.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-23
+tests/ui/check-er-controls.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 3-4
+  s_f823aea5f80980::t_ef1533a467fbd9 1,5
+  s_f823aea5f80980::t_0e322070a0a9ad 2
+tests/fixtures/foreign-navigation.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-shortcuts.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 3
+  s_f823aea5f80980::t_ef1533a467fbd9 1,4-7
+  s_f823aea5f80980::t_d22d5197e01f15 2
+tests/ui/check-pagination.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 16,77,88
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-15,17-76,78-87,89-97
+  s_f823aea5f80980::t_3fcbf67c1f0796 5
+tests/fixtures/sync-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-32
+tests/ui/check-index-actions.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1
+  s_f823aea5f80980::t_edc73c8dd5da98 2
+tests/fixtures/task-scope.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-21
+tests/fixtures/database-overview.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/ui/check-query-ai-ui.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 3-8
+  s_f823aea5f80980::t_8df217a04bc86e 1
+  s_f823aea5f80980::t_af9c731642d14a 2
+tests/fixtures/result-grid-clipboard.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-grid-field-values-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 13
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-9,11-12,14-108
+  s_f823aea5f80980::t_339ae33adff206 10
+  s_f823aea5f80980::t_ce329e15a4eeed 5
+package.json
+  s_f823aea5f80980::t_bad16109cdc7d4 4
+  s_f823aea5f80980::t_34baecfec90e3f 15-20,44
+tests/unit/check-sql-language.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-16
+tests/ui/check-query-page.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1
+  s_f823aea5f80980::t_7c03a7c514666b 2
+tests/fixtures/sync-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/result-grid-clipboard.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-55
+tests/fixtures/er.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/grid-workbench.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/postgres-compat.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/grid-scroll.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-19
+tests/ui/check-result-grid-boundaries.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-8,10-29,31-68
+  s_f823aea5f80980::t_6e2cd775e7de23 9,30
+  s_f823aea5f80980::t_c25c485cf88098 4
+tests/ui/check-ui-polish.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 9,103
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-8,10-102,104-114
+  s_f823aea5f80980::t_3787a78ba15a3d 5
+tests/ui/check-grid-workbench.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 8,29,34,39,44
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-7,9-28,30-33,35-38,40-43,45-47
+  s_f823aea5f80980::t_37c26650942ee7 2
+tests/fixtures/config-transfer.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/config-transfer.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-30
+tests/ui/check-feedback-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4,12
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-11,13-14
+  s_f823aea5f80980::t_00945caf716da9 2
+tests/fixtures/connection-security.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-settings-accessibility.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 52,67,74
+  s_f823aea5f80980::t_ef1533a467fbd9 1-51,53-66,68-73,75-103,105-114
+  s_f823aea5f80980::t_0f850f90ef0df6 104
+tests/fixtures/foreign-navigation.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-38
+tests/ui/check-grid-clipboard-ui.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 8
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4-7,9-36
+  s_f823aea5f80980::t_a5f48b1a2085a3 3
+tests/fixtures/index-navigation.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/mysql-tools.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/triggers.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-66
+tests/unit/check-tab-scroll.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-30
+tests/ui/check-er-spacing.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-6
+  s_f823aea5f80980::t_b0e915ce16999e 2
+tests/ui/check-type-picker-visibility.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5-11
+  s_f823aea5f80980::t_9075f4a56d62dd 2
+tests/fixtures/control-shape.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-7
+tests/fixtures/motion.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/query-layout.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/filter-enabled.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-41
+tests/fixtures/sqlite-drop.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/task-center-layout.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/query-script.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/task-ui.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/analysis-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-22
+tests/ui/check-session-badge.cjs
+  s_f823aea5f80980::t_8df217a04bc86e 1
+  s_f823aea5f80980::t_2529b8d184c5be 2
+tests/ui/check-app-menu.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1
+  s_f823aea5f80980::t_4b89cc06cb3c79 2
+tests/integration/check-dameng-ddl-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-134
+  s_f823aea5f80980::t_53f039d0da8c0b 4
+tests/ui/check-updates.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 9,23,33
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-8,10-22,24-32,34-44
+  s_f823aea5f80980::t_57dc110c722971 4
+tests/unit/check-grid-field-values.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-120
+tests/integration/check-mariadb-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-76
+tests/ui/check-er.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-11,13-16,19
+  s_f823aea5f80980::t_6e2cd775e7de23 5,12,17-18
+  s_f823aea5f80980::t_df4c6bf8c6a42d 3
+tests/ui/check-view-adaptation.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,4-10,14-16
+  s_f823aea5f80980::t_6e2cd775e7de23 3,11-13
+  s_f823aea5f80980::t_6795ed0fcb8043 2
+tests/fixtures/grid-workbench.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-73
+tests/fixtures/sql-export.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-sqlite-drop.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 10
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-9,11-50
+  s_f823aea5f80980::t_231eff4369611a 5
+tests/fixtures/dameng-ddl.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-48
+tests/fixtures/sql-language.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-generation.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-66
+tests/ui/check-index-navigation.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-47,49-73,75-90,92,94-97,99-107
+  s_f823aea5f80980::t_6e2cd775e7de23 48,74,91,93,98
+  s_f823aea5f80980::t_cf78e1d8b5f2ec 4
+tests/ui/check-workflow-qol.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,4-18
+  s_f823aea5f80980::t_6e2cd775e7de23 3
+  s_f823aea5f80980::t_aa65d84d8ca78b 2
+tests/fixtures/grid-field-values.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/metadata-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-45
+tests/fixtures/readonly-actions.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-6
+tests/ui/check-filter-enabled.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 9
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-8,10-59
+  s_f823aea5f80980::t_dd4562346bbc4a 4
+tests/fixtures/session-readonly.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/ai-settings.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/database-overview.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-mongo.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-16
+tests/fixtures/query-layout.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-50
+tests/fixtures/index-navigation.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-59
+tests/offline/check-grid-row-sql-roundtrip.cjs
+  s_f823aea5f80980::t_77e26e7f1d802a 1-147
+tests/fixtures/settings-preview.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-49
+tests/ui/check-sql-language-ui.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4,6-20,22-27
+  s_f823aea5f80980::t_6e2cd775e7de23 5,21
+  s_f823aea5f80980::t_d6dfb97730033c 3
+tests/unit/check-appearance.cjs
+  s_f823aea5f80980::t_77e26e7f1d802a 1-24
+tests/ui/check-loaded-find.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 4,6-7
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3,5,8
+  s_f823aea5f80980::t_e72887e32cd4d7 2
+tests/fixtures/filter-values.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/ai-edit.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/grid-scroll.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/ui/check-grid-workbench-commit.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 3
+  s_f823aea5f80980::t_ef1533a467fbd9 1,4-10
+  s_f823aea5f80980::t_ea8166d6a8c53d 2
+tests/offline/check-sqlite-empty-preview.cjs
+  s_f823aea5f80980::t_77e26e7f1d802a 1-16
+tests/fixtures/schema-plan.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/fixtures/tab-motion.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/task-center-layout.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-25
+tests/ui/check-connection-security.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-2,4-5,7-24
+  s_f823aea5f80980::t_6e2cd775e7de23 6
+  s_f823aea5f80980::t_1736137cba0229 3
+tests/ui/check-inline-engines.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-7,9-33,35-36,38-47
+  s_f823aea5f80980::t_6e2cd775e7de23 8,34,37
+  s_f823aea5f80980::t_ad0ca249c83eaf 4
+tests/fixtures/app-menu.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-grid-row-sql.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-107
+tests/ui/check-task-center-layout.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1,3-7
+  s_f823aea5f80980::t_26707489fdeeaa 2
+tests/fixtures/query-page.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/unit/check-sql-risk.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-5
+tests/fixtures/filter-enabled.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/oled.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-3
+tests/fixtures/query-ai-ui.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-41
+tests/fixtures/session-completion-fixes.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/column-flags.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-8
+tests/integration/check-dameng-import-native.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-395
+tests/fixtures/session-copy.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/sql-language.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-22
+tests/fixtures/message-queue.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/query-shortcuts.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-9
+tests/fixtures/toast.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+tests/fixtures/session-copy.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-6
+tests/unit/check-runtime.cjs
+  s_f823aea5f80980::t_77e26e7f1d802a 1-73
+tests/ui/check-result-grid-clipboard.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-4,6-10,12-73
+  s_f823aea5f80980::t_6e2cd775e7de23 11
+  s_f823aea5f80980::t_dd19fd739b3fb2 5
+tests/unit/check-productivity.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-44
+tests/integration/check-dameng-backend.cjs
+  s_f823aea5f80980::t_ef1533a467fbd9 1-17
+tests/unit/check-stream-sql.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 1-5
+tests/ui/check-image-preview.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 8,42,48
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-7,9-41,43-47,49-53
+  s_f823aea5f80980::t_9219008ecfa7b4 4
+tests/fixtures/sql-export.tsx
+  s_f823aea5f80980::t_6e2cd775e7de23 1-5
+tests/ui/check-ai-settings.cjs
+  s_f823aea5f80980::t_6e2cd775e7de23 10
+  s_f823aea5f80980::t_ef1533a467fbd9 1-3,5-9,11-86
+  s_f823aea5f80980::t_4965a7da1d5747 4
+tests/fixtures/value-colors.html
+  s_f823aea5f80980::t_6e2cd775e7de23 1
+package-lock.json
+  s_f823aea5f80980::t_019ae129f30f97 3,9,33,3732-3760
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_fa5792e466bd9e 1326
+tests/ui/check-ai-edit.cjs
+  s_f823aea5f80980::t_1d51033e2c687e 1
+tests/ui/check-browser-editor.cjs
+  s_f823aea5f80980::t_395ec786de5a24 1
+tests/ui/check-column-flags.cjs
+  s_f823aea5f80980::t_8666555c46cddb 1
+tests/ui/check-control-height.cjs
+  s_f823aea5f80980::t_6dd3dcb2a2bbf2 1
+tests/ui/check-control-shape.cjs
+  s_f823aea5f80980::t_35363ca4739f35 1
+tests/ui/check-database-overview.cjs
+  s_f823aea5f80980::t_318b797c058810 1
+tests/ui/check-fk-actions.cjs
+  s_f823aea5f80980::t_e94c0f0ac81dc1 1
+tests/ui/check-grid-save-shortcut.cjs
+  s_f823aea5f80980::t_1f64d178bfd01b 1
+tests/ui/check-inline-columns.cjs
+  s_f823aea5f80980::t_f355df7d0356ac 1
+tests/ui/check-local-data.cjs
+  s_f823aea5f80980::t_dbe3aa2e4578bf 1
+tests/ui/check-motion.cjs
+  s_f823aea5f80980::t_0e3a36aa29ebba 1
+tests/ui/check-oled.cjs
+  s_f823aea5f80980::t_1a27bb5586928b 1
+tests/ui/check-query-shortcuts.cjs
+  s_f823aea5f80980::t_e83df50a29eac7 1
+tests/ui/check-readonly-actions.cjs
+  s_f823aea5f80980::t_6584da080c121d 1
+tests/ui/check-readonly-ui.cjs
+  s_f823aea5f80980::t_d42f8d3ed8440c 1
+tests/ui/check-schema-plan.cjs
+  s_f823aea5f80980::t_dbf38dd3acdbd7 1
+tests/ui/check-session-copy.cjs
+  s_f823aea5f80980::t_70564d421d7dec 1
+tests/ui/check-session-motion.cjs
+  s_f823aea5f80980::t_bf90cf4c33ff57 1
+tests/ui/check-tab-motion.cjs
+  s_f823aea5f80980::t_ef9168a4b7b25d 1
+tests/ui/check-table-options-compact.cjs
+  s_f823aea5f80980::t_37b0ec1310403c 1
+tests/ui/check-table-options.cjs
+  s_f823aea5f80980::t_7e89704f301c99 1
+tests/ui/check-value-colors.cjs
+  s_f823aea5f80980::t_6a1f0f5f67b66c 1
+tests/vite.config.mjs
+  s_f823aea5f80980::t_a29932b53dcb49 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c671fb37469450360ebdc4f16ed2ba27f23f714c",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

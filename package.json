@@ -1,7 +1,7 @@
 {
   "name": "dbfolio",
   "private": true,
-  "version": "1.0.0-alpha.81",
+  "version": "1.0.0-alpha.82",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -12,7 +12,12 @@
     "app:build:macos": "node scripts/package-macos.mjs",
     "app:build:fast": "powershell -ExecutionPolicy Bypass -File scripts/build-app-fast.ps1",
     "tauri": "tauri",
-    "app:portable": "powershell -ExecutionPolicy Bypass -File scripts/package-app.ps1"
+    "app:portable": "powershell -ExecutionPolicy Bypass -File scripts/package-app.ps1",
+    "test": "node tests/run.mjs unit",
+    "test:offline": "node tests/run.mjs offline",
+    "test:ui": "node tests/run.mjs ui",
+    "test:integration": "node tests/run.mjs integration",
+    "test:serve": "vite --config tests/vite.config.mjs"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.74.7",
@@ -36,6 +41,7 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "playwright": "^1.65.2",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   }

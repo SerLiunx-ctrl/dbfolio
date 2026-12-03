@@ -253,7 +253,23 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-涉及真实外部数据库的测试需按测试要求准备环境；跳过的集成测试不表示对应服务已经通过验证。
+测试已按用途放到 `tests/`，`scripts/` 保留构建、打包与发布检查：
+
+```powershell
+npm test                                      # 29 个纯逻辑回归，无需数据库或浏览器
+npm run test:offline                           # 2 个内存 SQLite 往返检查，需要 Python 3
+npm run test:ui -- --list                      # 列出按需运行的界面检查
+npm run test:serve                             # 本地模拟 IPC 夹具服务，127.0.0.1:1425
+# 在另一个终端运行指定界面检查
+npm run test:ui -- dameng-ddl-ui
+npm run test:integration -- --list             # 列出需单独准备环境的集成检查
+```
+
+Playwright 已作为开发依赖随 `npm ci` 安装。界面检查默认使用本机 Edge；也可执行 `npx playwright install chromium` 后设置 `DBFOLIO_TEST_BROWSER=chromium`。`PLAYWRIGHT_MODULE` 只用于显式复用其他位置的依赖，`DBFOLIO_PYTHON` 可指定 Python 可执行文件。测试入口从仓库根目录运行每个独立进程，任何失败或超时均返回非零退出码。
+
+`tests/ui/` 保留可复用的界面验收入口，本轮仅抽查任务中心、达梦 DDL、右键菜单与通知生命周期，不表示全部界面用例都已重新通过。UI 全量运行需显式使用 `--all`；集成组必须指定检查名称，不会随 `npm test` 自动连接数据库。集成脚本可能依赖正式便携包、Rust 构建缓存和本机测试服务，具体参数见脚本开头：达梦使用 `DBFOLIO_TEST_DM_PASSWORD`，MariaDB / 消息队列使用 `DBFOLIO_MARIADB_CONNECTION` / `DBFOLIO_MQ_CONNECTION` 配置文件，MySQL 使用显式测试会话或测试密码。
+
+历史版本综合验收和已过时的用例归入被忽略的 `.qa/script-archive/`；当前测试不依赖这份本地归档。涉及真实外部数据库的测试需按测试要求准备环境；跳过的集成测试不表示对应服务已经通过验证。
 
 ### 在 Mac 上打包
 
@@ -333,7 +349,8 @@ src/                  React / TypeScript 前端
   stores/             前端状态管理
 src-tauri/            Rust 与 Tauri 桌面端
   src/                数据库适配、应用服务、本地存储及 IPC
-scripts/              构建与回归检查脚本
+scripts/              构建、打包与发布检查
+tests/                逻辑、离线、界面与实库回归及共享夹具
 public/               静态资源
 docs/                 设计文档与功能路线图
 ```

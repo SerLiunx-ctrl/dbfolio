@@ -237,7 +237,23 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Tests requiring an external database need their own test environment. Skipped integration tests do not prove a service has passed validation.
+Tests are grouped under `tests/`; `scripts/` contains build, packaging, and release checks.
+
+```powershell
+npm test                                      # 29 logic checks; no database or browser
+npm run test:offline                           # 2 in-memory SQLite checks; requires Python 3
+npm run test:ui -- --list                      # List on-demand UI checks
+npm run test:serve                             # Mock IPC fixtures on 127.0.0.1:1425
+# Run in another terminal
+npm run test:ui -- dameng-ddl-ui
+npm run test:integration -- --list             # List environment-dependent checks
+```
+
+Playwright is a dev dependency installed by `npm ci`. UI checks use local Edge by default. Alternatively, run `npx playwright install chromium` and set `DBFOLIO_TEST_BROWSER=chromium`. `PLAYWRIGHT_MODULE` can explicitly select an external installation; `DBFOLIO_PYTHON` selects a Python executable. Each check runs in its own process at the repository root; failures and timeouts return a nonzero exit status.
+
+The UI collection retains reusable acceptance checks. Only task-center layout, DM DDL, grid context menus, and toast lifecycle were sampled during this reorganization; the entire UI collection has not been revalidated. Running all UI checks requires `--all`. Integration checks require explicit names and may need a formal portable build, Rust build artifacts, or test services; they never run with `npm test`. See each script for required configuration: `DBFOLIO_TEST_DM_PASSWORD` for DM, `DBFOLIO_MARIADB_CONNECTION` / `DBFOLIO_MQ_CONNECTION` for connection files, and an explicit MySQL test session or password.
+
+Historical checks are archived locally under ignored `.qa/script-archive/`; current tests do not depend on the archive. Tests requiring an external database need their own test environment. Skipped integration tests do not prove a service has passed validation.
 
 ### Build on a Mac
 
@@ -293,7 +309,8 @@ src/                  React / TypeScript frontend
   stores/             Frontend state
 src-tauri/            Rust and Tauri desktop backend
   src/                Database adapters, services, local storage, and IPC
-scripts/              Build and regression-check scripts
+scripts/              Build, packaging, and release checks
+tests/                Unit, offline, UI, and integration checks with fixtures
 public/               Static assets
 docs/                 Design document and feature roadmap
 ```

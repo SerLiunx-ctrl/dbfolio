@@ -3,6 +3,7 @@ import {invoke} from '@tauri-apps/api/core';
 import {Button,Dialog,DialogSurface,DialogBody,DialogTitle,DialogContent,DialogActions,Field,Select,Spinner,tokens} from '@fluentui/react-components';
 import {InfoHint} from '../../common/InfoHint';
 import {errorText} from '../../stores/useTaskStore';
+import { credentialStoreName } from '../../app/credentialStore';
 
 interface Stats {databasePath:string;databaseBytes:number;auxiliaryBytes:number;sessionCount:number;historyCount:number;historyLimit:number}
 const bytes=(n:number)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(2)} MB`;
@@ -22,7 +23,7 @@ export function LocalDataSettings(){
     {[['数据库大小',bytes(stats.databaseBytes)],['辅助文件',bytes(stats.auxiliaryBytes)],['已保存会话',`${stats.sessionCount} 条`],['查询历史',`${stats.historyCount} 条`]].map(([name,value])=><div key={name} style={{border:`1px solid ${tokens.colorNeutralStroke2}`,borderRadius:6,padding:12}}><div style={{color:tokens.colorNeutralForeground3,fontSize:12}}>{name}</div><strong style={{display:'block',marginTop:6,fontSize:20}}>{value}</strong></div>)}
    </div>
    <Field label="本地数据库路径"><code style={{overflowWrap:'anywhere',userSelect:'text'}}>{stats.databasePath}</code></Field>
-   <div style={{display:'flex',gap:8,alignItems:'center'}}><span>存储说明</span><InfoHint label="本地数据存储说明">大小仅统计 app.db 与 SQLite 辅助文件，不包含日志。数据库密码单独保存在 Windows 凭据管理器。清理历史不删除会话、收藏的 SQL、草稿或数据库业务数据。</InfoHint></div>
+   <div style={{display:'flex',gap:8,alignItems:'center'}}><span>存储说明</span><InfoHint label="本地数据存储说明">大小仅统计 app.db 与 SQLite 辅助文件，不包含日志。数据库密码单独保存在{credentialStoreName()}。清理历史不删除会话、收藏的 SQL、草稿或数据库业务数据。</InfoHint></div>
   </>}
   <div style={{display:'flex',flexDirection:'column',gap:10}}>
    <strong>查询历史</strong>

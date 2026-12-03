@@ -1,6 +1,6 @@
 [package]
 name = "dbfolio"
-version = "1.0.0-alpha.82"
+version = "1.0.0-alpha.84"
 description = "DBFolio - multi-database desktop client with cross-session sync"
 authors = ["SerLiunx"]
 license = "MIT"
@@ -23,7 +23,13 @@ windows-core = "0.61.2"
 keyring = { version = "3", features = ["windows-native"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+flate2 = "1"
 keyring = { version = "3", features = ["apple-native"] }
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSColor", "NSColorSpace", "NSWorkspace", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSNotification", "NSDistributedNotificationCenter", "NSObject", "NSString"] }
+tar = "0.4"
 
 [dependencies]
 base64 = "0.22"

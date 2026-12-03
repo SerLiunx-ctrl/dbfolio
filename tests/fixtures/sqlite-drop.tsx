@@ -23,7 +23,7 @@ const fixtureInvoke=async(command:string,args:any)=>{
   if(native)return originalInvoke(command,args);
   if(w.delayInspect)await new Promise(r=>setTimeout(r,600));
   if(args.path.includes('invalid'))throw {message:'未识别为 SQLite 数据库'};
-  return {path:args.path,name:args.path.split('\\').pop().replace(/\.(db|sqlite3?)$/i,'')};
+  return {path:args.path,name:args.path.split(/[\\/]/).pop().replace(/\.(db|sqlite3?)$/i,'')};
  }
  if(command==='session_create'){
   if(w.failSave)throw {message:'模拟保存失败'};

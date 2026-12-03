@@ -11,6 +11,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(target_os = "macos")]
+pub(crate) mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::verify_macos_archive;
+
 pub const MAX_PACKAGE: u64 = 256 * 1024 * 1024;
 const MAX_EXPANDED: u64 = 768 * 1024 * 1024;
 pub const PUBLIC_KEY: &str = include_str!("../updater.pub");
@@ -625,21 +630,22 @@ mod tests {
     #[test]
     fn valid_manifest_rejects_modified_and_unlisted_files() {
         let dir = tempfile::tempdir().unwrap();
-        fs::create_dir(dir.path().join("web")).unwrap();
-        fs::write(dir.path().join("DBFolio.exe"), b"exe").unwrap();
-        fs::write(dir.path().join("web/index.html"), b"html").unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::create_dir(root.join("web")).unwrap();
+        fs::write(root.join("DBFolio.exe"), b"exe").unwrap();
+        fs::write(root.join("web/index.html"), b"html").unwrap();
         let manifest = serde_json::json!({"version":"1.0.0","kind":"portable","profile":"release","target":"x86_64-pc-windows-msvc","files":{"DBFolio.exe":format!("{:x}",Sha256::digest(b"exe")),"web/index.html":format!("{:x}",Sha256::digest(b"html"))}});
         fs::write(
-            dir.path().join("distribution.json"),
+            root.join("distribution.json"),
             serde_json::to_vec(&manifest).unwrap(),
         )
         .unwrap();
-        validate_distribution(dir.path(), "1.0.0").unwrap();
-        fs::write(dir.path().join("extra.exe"), b"bad").unwrap();
-        assert!(validate_distribution(dir.path(), "1.0.0").is_err());
-        fs::remove_file(dir.path().join("extra.exe")).unwrap();
-        fs::write(dir.path().join("web/index.html"), b"modified").unwrap();
-        assert!(validate_distribution(dir.path(), "1.0.0").is_err());
+        validate_distribution(&root, "1.0.0").unwrap();
+        fs::write(root.join("extra.exe"), b"bad").unwrap();
+        assert!(validate_distribution(&root, "1.0.0").is_err());
+        fs::remove_file(root.join("extra.exe")).unwrap();
+        fs::write(root.join("web/index.html"), b"modified").unwrap();
+        assert!(validate_distribution(&root, "1.0.0").is_err());
     }
     #[test]
     #[ignore = "需要 DBFOLIO_UPDATE_RELEASE 指向已签名正式产物目录"]
@@ -713,7 +719,7 @@ mod tests {
     fn plan(root: &Path) -> InstallPlan {
         InstallPlan {
             id: uuid::Uuid::new_v4().to_string(),
-            target: root.join("app"),
+            target: root.canonicalize().unwrap().join("app"),
             executable: "DBFolio.exe".into(),
             old_version: "1.0.0-alpha.14".into(),
             version: "1.0.0-alpha.15".into(),

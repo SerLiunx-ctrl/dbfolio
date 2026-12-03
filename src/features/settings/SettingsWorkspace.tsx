@@ -308,7 +308,7 @@ export function SettingsWorkspace({initialCategory="appearance"}:{initialCategor
                   }}
                 />
                 {resolvedAccent}
-                {accent === "system" ? "（来自 Windows 系统设置）" : ""}
+                {accent === "system" ? "（跟随系统设置）" : ""}
               </div>
             </div>
           </>

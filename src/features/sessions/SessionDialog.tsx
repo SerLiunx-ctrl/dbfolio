@@ -373,7 +373,7 @@ export function SessionDialog({
                   <div className={styles.fileRow}>
                     <Input
                       value={filePath}
-                      placeholder="C:\\path\\to\\database.db"
+                      placeholder="输入 SQLite 文件路径"
                       onChange={(_, data) => setFilePath(data.value)}
                     />
                     <Button icon={<FolderOpenRegular />} onClick={() => void pickFile()}>

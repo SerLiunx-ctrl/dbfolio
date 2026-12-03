@@ -1,14 +1,14 @@
 {
   "name": "dbfolio",
   "private": true,
-  "version": "1.0.0-alpha.82",
+  "version": "1.0.0-alpha.84",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && node scripts/package-offline-manual.mjs && node scripts/create-web-manifest.mjs",
     "preview": "vite preview",
-    "app:build": "powershell -ExecutionPolicy Bypass -File scripts/build-app.ps1",
+    "app:build": "node scripts/build-app.mjs",
     "app:build:macos": "node scripts/package-macos.mjs",
     "app:build:fast": "powershell -ExecutionPolicy Bypass -File scripts/build-app-fast.ps1",
     "tauri": "tauri",

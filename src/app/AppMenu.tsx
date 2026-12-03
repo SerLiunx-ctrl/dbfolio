@@ -1,61 +1,168 @@
-import {useShortcutLabel} from './shortcuts';
-import {useSessionStore} from "../stores/useSessionStore";
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, MenuDivider, makeStyles, tokens, useRestoreFocusTarget } from "@fluentui/react-components";
 import { AddRegular, ArrowSyncRegular, SettingsRegular, AppFolderRegular, FullScreenMaximizeRegular, InfoRegular, ArrowResetRegular, PanelLeftRegular, ArrowExportRegular, ArrowDownloadRegular, DatabaseRegular } from "@fluentui/react-icons";
+import { supportsSqlTool } from "../features/mysql/sqlImportCapabilities";
 import { toggleFocusMode, useFocusMode } from "../stores/useFocusMode";
+import { useSessionStore } from "../stores/useSessionStore";
 import { useSettingsStore } from "../stores/useSettingsStore";
+import { useShortcutStore } from "../stores/useShortcutStore";
 import { useTabStore } from "../stores/useTabStore";
-import {supportsSqlTool} from '../features/mysql/sqlImportCapabilities';
+import { isMacDesktopApp } from "./platform";
+import { MAC_SETTINGS_SHORTCUT } from "./shortcutModel";
+import { isShortcutContextBlocked, isShortcutRecorder, useShortcutLabel } from "./shortcuts";
+import { TitleBar } from "./TitleBar";
+import { useNotify } from "./toast";
 
 const useStyles = makeStyles({
   menu: { display: "flex", alignItems: "center", gap: "2px", paddingInline: "16px", flexShrink: 0 },
   trigger: { minWidth: "44px", height: "28px", paddingInline: "10px", fontSize: tokens.fontSizeBase200, fontWeight: tokens.fontWeightRegular },
 });
 
-export function AppMenu({ onNewSession, onSync, onSettings }: { onNewSession: () => void; onSync: () => void; onSettings: () => void }) {
-  const settingsKey=useShortcutLabel('settings'),sidebarKey=useShortcutLabel('sidebar'),focusKey=useShortcutLabel('focus'),reopenKey=useShortcutLabel('reopen');
+interface AppMenuProps {
+  onNewSession: () => void;
+  onSync: () => void;
+  onSettings: () => void;
+}
+
+export function AppMenuBar(props: AppMenuProps) {
+  if (isMacDesktopApp()) return <AppMenu {...props} native />;
+  return <TitleBar><AppMenu {...props} /></TitleBar>;
+}
+
+function getSqlMenuContext() {
+  const sessions = useSessionStore.getState();
+  const session = sessions.sessions.find(entry => entry.id === sessions.activeSessionId);
+  const tabs = useTabStore.getState();
+  const activeTab = tabs.tabs.find(tab => tab.id === tabs.activeId);
+  const database = activeTab?.sessionId === session?.id ? activeTab?.database ?? "" : session?.database ?? "";
+  return { session, tabs, activeTab, database };
+}
+
+function openSqlTool(mode: "import" | "objects") {
+  const { session, tabs, database } = getSqlMenuContext();
+  if (session && supportsSqlTool(session.engine, mode)) tabs.openMysqlTool(session.id, database, mode);
+}
+
+const emit = (name: string) => window.dispatchEvent(new Event(name));
+
+export function AppMenu({ onNewSession, onSync, onSettings, native = false }: AppMenuProps & { native?: boolean }) {
+  const settingsKey = useShortcutLabel("settings");
+  const sidebarKey = useShortcutLabel("sidebar");
+  const focusKey = useShortcutLabel("focus");
+  const reopenKey = useShortcutLabel("reopen");
   const styles = useStyles();
   const aboutReturnFocus = useRestoreFocusTarget();
   const focus = useFocusMode(s => s.active);
   const collapsed = useSettingsStore(s => s.sidebarCollapsed);
-  const hasClosedTabs = useTabStore(s => s.recentlyClosed.length > 0);
-  const activeSession=useSessionStore(s=>s.sessions.find(v=>v.id===s.activeSessionId));
-  const canImport=!!activeSession&&supportsSqlTool(activeSession.engine,'import'),canManageObjects=!!activeSession&&supportsSqlTool(activeSession.engine,'objects');
-  const openSqlTool=(mode:'import'|'objects')=>{if(!activeSession||!supportsSqlTool(activeSession.engine,mode))return;const tabs=useTabStore.getState();const active=tabs.tabs.find(t=>t.id===tabs.activeId);tabs.openMysqlTool(activeSession.id,active?.sessionId===activeSession.id?active.database:activeSession.database??'',mode);};
-  const emit = (name: string) => window.dispatchEvent(new Event(name));
+  const canReopen = useTabStore(s => s.recentlyClosed.length > 0);
+  const settingsShortcut = useShortcutStore(state => state.bindings.settings);
+  const [recording, setRecording] = useState(false);
+  const session = useSessionStore(s => s.sessions.find(entry => entry.id === s.activeSessionId));
+  const canImport = !!session && supportsSqlTool(session.engine, "import");
+  const canManageObjects = !!session && supportsSqlTool(session.engine, "objects");
+  const notify = useNotify();
+  const actions = useMemo(() => ({
+    "new-session": () => onNewSession(),
+    "import-sql": () => openSqlTool("import"),
+    "manage-mysql-objects": () => openSqlTool("objects"),
+    "export-sql": () => {
+      const { session, tabs, activeTab, database } = getSqlMenuContext();
+      tabs.openSqlExport(session?.engine === "mysql" ? {
+        sessionId: session.id, database, tables: activeTab?.kind === "table" ? [activeTab.table] : [],
+      } : {});
+      emit("dw:show-workspace");
+    },
+    settings: onSettings,
+    "toggle-sidebar": () => {
+      if (useFocusMode.getState().active) {
+        useFocusMode.setState({ active: false });
+      } else {
+        const settings = useSettingsStore.getState();
+        void settings.setSidebarCollapsed(!settings.sidebarCollapsed).catch(error => notify.error(error));
+      }
+    },
+    "toggle-focus": toggleFocusMode,
+    "workspace-layouts": () => emit("dw:layouts"),
+    "reopen-tab": () => emit("dw:reopen-tab"),
+    sync: onSync,
+    about: () => window.dispatchEvent(new CustomEvent("dw:about", { detail: { nativeMenu: native } })),
+    updates: () => emit("dw:updates"),
+    quit: () => void getCurrentWindow().close().catch(error => notify.error(error, "退出失败")),
+  }), [native, notify, onNewSession, onSettings, onSync]);
+
+  useEffect(() => {
+    if (!native) return;
+    let disposed = false;
+    let unlisten: UnlistenFn | undefined;
+    void listen<string>("app-menu-action", ({ payload }) => {
+      if (payload === "settings" && isShortcutContextBlocked(document.activeElement)) return;
+      if (!disposed && Object.prototype.hasOwnProperty.call(actions, payload)) {
+        actions[payload as keyof typeof actions]();
+      }
+    }).then(stop => {
+      if (disposed) stop();
+      else unlisten = stop;
+    }).catch(error => {
+      if (!disposed) notify.error(error, "接收系统菜单操作失败");
+    });
+    return () => { disposed = true; unlisten?.(); };
+  }, [actions, native, notify]);
+
+  useEffect(() => {
+    if (!native) return;
+    const focusIn = (event: FocusEvent) => setRecording(isShortcutRecorder(event.target));
+    const focusOut = (event: FocusEvent) => setRecording(isShortcutRecorder(event.relatedTarget));
+    document.addEventListener("focusin", focusIn);
+    document.addEventListener("focusout", focusOut);
+    return () => {
+      document.removeEventListener("focusin", focusIn);
+      document.removeEventListener("focusout", focusOut);
+    };
+  }, [native]);
+
+  useEffect(() => {
+    if (!native) return;
+    void invoke("sync_native_app_menu", {
+      state: {
+        canImport, canManageObjects, canReopen, sidebarCollapsed: collapsed, focusActive: focus,
+        settingsShortcut: settingsShortcut === MAC_SETTINGS_SHORTCUT && !recording,
+      },
+    }).catch(error => notify.error(error, "同步系统菜单状态失败"));
+  }, [canImport, canManageObjects, canReopen, collapsed, focus, native, notify, recording, settingsShortcut]);
+
+  if (native) return null;
   return <nav className={styles.menu} aria-label="应用菜单">
     <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>文件</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<AddRegular />} onClick={onNewSession}>新建连接…</MenuItem>
-        <MenuItem icon={<ArrowDownloadRegular />} disabled={!canImport} onClick={()=>openSqlTool('import')}>导入 SQL 文件…</MenuItem>
-        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={()=>openSqlTool('objects')}>MySQL 数据库对象…</MenuItem>
-        <MenuItem icon={<ArrowExportRegular />} onClick={() => {
-          const state=useSessionStore.getState();const tabs=useTabStore.getState();const active=tabs.tabs.find(t=>t.id===tabs.activeId);const session=state.sessions.find(s=>s.id===state.activeSessionId);
-          tabs.openSqlExport(session?.engine==='mysql'?{sessionId:session.id,database:active?.sessionId===session.id?active.database:session.database??'',tables:active?.kind==='table'?[active.table]:[]}:{});
-          emit('dw:show-workspace');
-        }}>导出 SQL 文件…</MenuItem>
+        <MenuItem icon={<AddRegular />} onClick={actions["new-session"]}>新建连接…</MenuItem>
+        <MenuItem icon={<ArrowDownloadRegular />} disabled={!canImport} onClick={actions["import-sql"]}>导入 SQL 文件…</MenuItem>
+        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={actions["manage-mysql-objects"]}>MySQL 数据库对象…</MenuItem>
+        <MenuItem icon={<ArrowExportRegular />} onClick={actions["export-sql"]}>导出 SQL 文件…</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<SettingsRegular />} secondaryContent={settingsKey} onClick={onSettings}>首选项</MenuItem>
+        <MenuItem icon={<SettingsRegular />} secondaryContent={settingsKey} onClick={actions.settings}>首选项</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
     <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>视图</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<PanelLeftRegular />} secondaryContent={sidebarKey} onClick={() => { if (focus) useFocusMode.setState({ active: false }); else void useSettingsStore.getState().setSidebarCollapsed(!collapsed); }}>{collapsed || focus ? "显示" : "收起"}会话栏</MenuItem>
-        <MenuItem icon={<FullScreenMaximizeRegular />} secondaryContent={focusKey} onClick={toggleFocusMode}>{focus ? "退出" : "进入"}专注模式</MenuItem>
-        <MenuItem icon={<AppFolderRegular />} onClick={() => emit("dw:layouts")}>工作区布局…</MenuItem>
+        <MenuItem icon={<PanelLeftRegular />} secondaryContent={sidebarKey} onClick={actions["toggle-sidebar"]}>{collapsed || focus ? "显示" : "收起"}会话栏</MenuItem>
+        <MenuItem icon={<FullScreenMaximizeRegular />} secondaryContent={focusKey} onClick={actions["toggle-focus"]}>{focus ? "退出" : "进入"}专注模式</MenuItem>
+        <MenuItem icon={<AppFolderRegular />} onClick={actions["workspace-layouts"]}>工作区布局…</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<ArrowResetRegular />} secondaryContent={reopenKey} disabled={!hasClosedTabs} onClick={() => emit("dw:reopen-tab")}>重新打开关闭的页签</MenuItem>
+        <MenuItem icon={<ArrowResetRegular />} secondaryContent={reopenKey} disabled={!canReopen} onClick={actions["reopen-tab"]}>重新打开关闭的页签</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
     <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>工具</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<ArrowSyncRegular />} onClick={onSync}>数据同步…</MenuItem>
+        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.sync}>数据同步…</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
     <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} appearance="subtle" className={styles.trigger}>帮助</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<InfoRegular />} onClick={() => emit("dw:about")}>关于 DBFolio</MenuItem>
-        <MenuItem icon={<ArrowSyncRegular />} onClick={() => emit("dw:updates")}>检查更新…</MenuItem>
+        <MenuItem icon={<InfoRegular />} onClick={actions.about}>关于 DBFolio</MenuItem>
+        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.updates}>检查更新…</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
   </nav>;

@@ -2,7 +2,8 @@ import {isMessageQueue,ENGINE_LABELS} from './features/sessions/engine';
 import {MqWorkspace} from './features/message-queue/MqWorkspace';
 import {PgExtensionsWorkspace} from './features/postgres/PgExtensionsWorkspace';
 import {DictionaryWorkspace} from './features/dictionary/DictionaryWorkspace';
-import {useShortcut,useShortcutLabel} from './app/shortcuts';
+import {useSettingsShortcut,useShortcut,useShortcutLabel} from './app/shortcuts';
+import { isMacDesktopApp } from "./app/platform";
 import {useShortcutStore} from './stores/useShortcutStore';
 import {SaveCommandBridge} from './app/SaveCommandBridge';
 import {ErWorkspace} from './features/er/ErWorkspace';
@@ -65,12 +66,11 @@ import {
   TableRegular,
 } from "@fluentui/react-icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { ContextMenuPortal, ContextMenuSurface } from "./app/ContextMenuPortal";
 import { StatusBar } from "./app/StatusBar";
-import { TitleBar } from "./app/TitleBar";
-import { AppMenu } from "./app/AppMenu";
+import { AppMenuBar } from "./app/AppMenu";
 import { AppToaster, useNotify } from "./app/toast";
 import { ExplorerPanel } from "./features/explorer/ExplorerPanel";
 import { QueryWorkspace } from "./features/query/QueryWorkspace";
@@ -353,6 +353,7 @@ function VisitedWorkspace({tab,active}:{tab:WorkspaceTab;active:boolean}) {
 
 function AppShell() {
   const sidebarKey=useShortcutLabel('sidebar');
+  const mac = isMacDesktopApp();
   const styles = useStyles();
   const notify = useNotify();
   const load = useSessionStore((s) => s.load);
@@ -458,21 +459,21 @@ function AppShell() {
   useShortcut('zoomOut',()=>{const s=useSettingsStore.getState();void s.setZoom(s.zoom-.1).catch(e=>notify.error(e));});
   useShortcut('zoomReset',()=>{void useSettingsStore.getState().setZoom(1).catch(e=>notify.error(e));});
   useShortcut('sidebar',()=>{const s=useSettingsStore.getState();if(useFocusMode.getState().active)useFocusMode.setState({active:false});else void s.setSidebarCollapsed(!s.sidebarCollapsed).catch(e=>notify.error(e));});
-  useShortcut('settings',()=>setSettingsOpen(true));
+  useSettingsShortcut(() => setSettingsOpen(true));
 
-  // Ctrl+滚轮缩放右侧内容
+  // 支持触控板缩放产生的 Ctrl 滚轮事件，以及 macOS 的 Command + 滚轮。
   useEffect(() => {
     const element = zoomAreaRef.current;
     if (!element) return;
     const handler = (event: WheelEvent) => {
-      if (!event.ctrlKey) return;
+      if (!event.deltaY || !(event.ctrlKey || (mac && event.metaKey))) return;
       event.preventDefault();
       const settings = useSettingsStore.getState();
       void settings.setZoom(settings.zoom + (event.deltaY < 0 ? 0.1 : -0.1));
     };
     element.addEventListener("wheel", handler, { passive: false });
     return () => element.removeEventListener("wheel", handler);
-  }, []);
+  }, [mac]);
 
   const sessionTabs = tabs.filter(
     (tab) =>
@@ -516,13 +517,19 @@ function AppShell() {
     tabCountRef.current = tabs.length;
   }, [tabs, settingsOpen]);
 
-  const handleNew = (group?: string | null) => {
+  const handleNew = useCallback((group?: string | null) => {
     setSqliteFile(null);
     setCopyingSession(false);
     setEditing(null);
     setDefaultGroup(group ?? null);
     setDialogOpen(true);
-  };
+  }, []);
+
+  const handleMenuSync = useCallback(() => {
+    useTabStore.getState().openSync();
+    setSettingsOpen(false);
+  }, []);
+  const handleMenuSettings = useCallback(() => setSettingsOpen(true), []);
 
   const handleEdit = (session: SessionRecord) => {
     setCopyingSession(false);
@@ -551,7 +558,7 @@ function AppShell() {
   return (
     <div className={styles.root}>
       <SaveCommandBridge tabId={activeId} enabled={!settingsOpen} onError={e=>notify.error(e,"保存失败")}/>
-      <TitleBar><AppMenu onNewSession={() => handleNew()} onSync={() => { useTabStore.getState().openSync(); setSettingsOpen(false); }} onSettings={() => setSettingsOpen(true)} /></TitleBar>
+      <AppMenuBar onNewSession={handleNew} onSync={handleMenuSync} onSettings={handleMenuSettings} />
       <DockLayout sessions={<>
               <div className={styles.sidebarHeader}>
                 <DockTitle panel="sessions"><span className={styles.sidebarTitle}>会话</span></DockTitle>

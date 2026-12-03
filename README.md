@@ -6,11 +6,11 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-面向开发者的 Windows 桌面数据库工作台：在一个应用中管理连接、编写 SQL、编辑数据和表结构、比较并同步数据库，以及分析和导出结果。
+面向 Windows 和 macOS 开发者的桌面数据库工作台。在一个应用中管理连接、编写 SQL、编辑数据和表结构、比较并同步数据库，以及分析和导出结果。
 
 基于 **Tauri 2、React、TypeScript 和 Rust** 构建，支持 **MySQL、MariaDB、PostgreSQL、SQLite、达梦 DM8、Redis、MongoDB、Kafka、RabbitMQ 和 RocketMQ**，采用 **MIT 协议**开源。
 
-> 项目仍在持续迭代，以 Windows 为开发和验证平台。各数据库共用一致的操作原则，能力覆盖和成熟度不同；执行写入、同步或导出前，请先阅读下方的[支持范围与使用边界](#support)。
+> 项目仍在持续迭代。各数据库共用一致的操作原则，能力覆盖和成熟度不同。执行写入、同步或导出前，请先阅读下方的[支持范围与使用边界](#support)。
 
 > 任务中心展示导入、导出、同步、数据生成、AI 等后台作业；普通查询在查询页查看结果和停止执行。索引/外键按字段类型配色，DDL 与查询编辑器共用 SQL 高亮。
 
@@ -89,7 +89,7 @@ MySQL、PostgreSQL、SQLite、达梦 DM8 可从数据库概览或右键菜单打
 4. 连接超时默认 15 秒（1～120），查询等待默认 60 秒（1～3600）。查询超时表示客户端停止等待，不代表服务器已回滚，也不会自动重放语句。连接超时覆盖本次连接及诊断全流程；批量导入、同步等任务仍使用各自的取消与超时策略。
 5. 测试完成后按阶段查看结果和耗时。默认库可访问不代表有全部对象的读写权限，后续操作仍由服务器校验。
 
-SSH 密码和私钥口令保存在 Windows 凭据管理器，编辑时留空保留，清除需勾选对应选项；配置库仅保存路径和指纹。私钥及证书文件仍需在原路径可读。当前不支持多跳 SSH、代理链和 SSH agent。实际验收范围见 [R04 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r04.md)。
+SSH 密码和私钥口令保存在 Windows 凭据管理器或 macOS 钥匙串。编辑时留空保留，清除需勾选对应选项。配置库保存路径和指纹，私钥及证书文件仍需在原路径可读。当前不支持多跳 SSH、代理链和 SSH agent。实际验收范围见 [R04 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r04.md)。
 
 ### 新建关系型数据库表
 
@@ -183,17 +183,17 @@ MariaDB 首批支持与本机 Docker 测试环境见 [MariaDB 兼容说明](http
 
 ### 运行环境
 
-- Windows 桌面环境，当前主要面向 Windows 10 / 11。
-- Microsoft Edge WebView2 Runtime。
+- Windows 10 / 11 x64 需要 Microsoft Edge WebView2 Runtime。
+- macOS 使用与处理器架构匹配的应用包。
 - 可访问的数据库服务，或本地 SQLite 文件。
 
-发布 Windows 构建后，可从仓库的 **Releases** 页面下载安装版（`setup.exe`）或便携版（`portable.zip`）；发布包尚未提供时，可按下文从源码构建。便携版需完整解压后运行目录内的 `DBFolio.exe`，并需要系统 WebView2 运行环境。
+已公开的构建可在仓库的 **Releases** 页面下载。Windows 版提供安装器和完整便携包，解压后运行目录内的 `DBFolio.exe`。macOS 版可用 DMG 拖入「应用程序」，或从 ZIP 解出完整的 `DBFolio.app`。
 
 ### 首次使用
 
 1. 通过「文件 → 新建连接」创建会话，选择数据库类型并填写连接参数；SQLite 选择数据库文件。
 2. 按用途设置环境标记和只读模式。MySQL 可启用「仅允许指定数据库」，避免在同一服务器上误选其他库。
-3. 测试连接并保存。点击数据库可先查看表/视图概览，再打开表；也可新建查询并按 `Ctrl+Enter` 执行光标所在语句或选中 SQL。
+3. 测试连接并保存。点击数据库可先查看表/视图概览，再打开表。也可新建查询，按 Windows 的 `Ctrl+Enter` 或 macOS 的 `⌘↩` 执行光标所在语句或选中 SQL。
 4. 修改表数据后，先查看待提交差异和 SQL，再选择行并提交。删除行同样需要提交才能写入数据库。
 5. 需要图表时，使用当前查询结果绘图或新建独立分析；需要同步时，从「工具 → 数据同步」选择同引擎源/目标，核对计划后执行。
 
@@ -284,7 +284,11 @@ Apple Silicon 原生构建生成 arm64 包，Intel Mac 生成 x64 包。DMG、�
 
 正式分发时，将 Developer ID Application 证书和私钥导入本机钥匙串，并将 `APPLE_SIGNING_IDENTITY` 设为完整证书名称。公证可配置 `APPLE_ID`、`APPLE_PASSWORD`（应用专用密码）、`APPLE_TEAM_ID`，或使用 `APPLE_API_KEY`、`APPLE_API_ISSUER`、`APPLE_API_KEY_PATH`。使用这些环境变量运行同一条打包命令，脚本会验证应用与 DMG 的公证票据。首次安装、启动和桌面交互仍需在目标架构的 Mac 上验收。
 
+提供生产更新签名私钥后，同一构建会额外生成签名的 macOS 更新包。双平台准备、验证和公开发布步骤见[更新说明](updates/README.md)。
+
 ### 生成 Windows 安装包与便携版
+
+在 Windows 上使用现有 MSVC 构建流程。装有 `cargo-xwin`、Windows x64 Rust 目标、LLVM、LLD、NSIS、7-Zip 和 Python 3 的 Mac 也可执行 `npm run app:build` 进行交叉构建。交叉产物需在 Windows 上实测安装和启动。
 
 ```powershell
 # 正式构建：安装包 + 便携目录和 ZIP，启用 LTO 优化
@@ -324,12 +328,12 @@ release/
 <a id="local-data"></a>
 ## 本地数据与使用边界
 
-| 内容 | 存储位置 |
-|---|---|
-| 会话配置、查询历史等本地数据 | `%APPDATA%\data-workbench\app.db` |
-| 应用日志 | `%APPDATA%\data-workbench\logs` |
-| 数据同步生成的反向 SQL 材料 | `%APPDATA%\data-workbench\sync-backups\<任务ID>` |
-| 数据库密码、SSH 密码与私钥口令 | Windows 凭据管理器 |
+| 内容 | Windows | macOS |
+|---|---|---|
+| 会话配置、查询历史等本地数据 | `%APPDATA%\data-workbench\app.db` | `~/Library/Application Support/data-workbench/app.db` |
+| 应用日志 | `%APPDATA%\data-workbench\logs` | `~/Library/Application Support/data-workbench/logs` |
+| 数据同步生成的反向 SQL 材料 | `%APPDATA%\data-workbench\sync-backups\<任务ID>` | `~/Library/Application Support/data-workbench/sync-backups/<任务ID>` |
+| 数据库密码、SSH 密码与私钥口令 | Windows 凭据管理器 | macOS 钥匙串 |
 
 - **无需账号。** 当前没有客户端账号或云端同步功能；会话和首选项保存在本机，可通过「首选项 → 配置迁移」导出/导入。密码不随文件迁移，需要重新填写。
 - **旧版数据保持可读。** 项目更名为 DBFolio 后，本地目录和凭据服务名仍沿用 `data-workbench`，以继续读取已有会话、历史与密码；这是兼容标识，不是旧产品名称。

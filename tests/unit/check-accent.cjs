@@ -5,7 +5,7 @@ let system=()=>Promise.resolve('#0f6cbd'),persist=async(key,value)=>{data.set(ke
 const api={settingsGet:async key=>data.get(key)??null,settingsSet:(key,value)=>{if(key==='ui_accent')writes.push(value);return persist(key,value);},systemAccentColor:()=>system()};
 const path=require('node:path'),cache=new Map();
 function load(file){file=path.resolve(file);if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);new Function('require','module','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(name=>name==='../ipc'?{api}:name.startsWith('.')?load(path.resolve(path.dirname(file),name+'.ts')):require(name),m,m.exports);return m.exports;}
-const store=load('src/stores/useSettingsStore.ts').useSettingsStore;
+const {useSettingsStore:store,applySystemAccent}=load('src/stores/useSettingsStore.ts');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  await store.getState().load();
@@ -29,5 +29,23 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  const rejected=assert.rejects(store.getState().setAccent('#040506'));await tick();gate2.resolve();
  await Promise.all([committed,rejected]);
  assert.equal(store.getState().resolvedAccent,data.get('ui_accent'),'后续失败时界面仍匹配最后成功写入的配色');
- console.log('通过：强调色串行写入、最后选择优先、迟到系统色隔离、失败保留与重试、重启恢复。');
+
+ const previousWrites=writes.length;
+ applySystemAccent('#111111');
+ assert.equal(store.getState().resolvedAccent,'#010203','系统色通知保留自定义色');
+ assert.equal(writes.length,previousWrites,'系统色通知不写入偏好');
+
+ const systemWrite=deferred();
+ persist=async(key,value)=>{if(value==='system')await systemWrite.promise;data.set(key,value);};
+ const selectSystem=store.getState().setAccent('system');
+ await tick();
+ applySystemAccent('#222222');
+ systemWrite.resolve();
+ await selectSystem;
+ assert.equal(store.getState().resolvedAccent,'#222222','保存过程中采用最新系统色');
+ applySystemAccent('#333333');
+ assert.equal(store.getState().accent,'system');
+ assert.equal(store.getState().resolvedAccent,'#333333','已选择跟随系统时实时更新');
+ assert.equal(writes.length,previousWrites+1);
+ console.log('通过：强调色串行写入、迟到系统色隔离、失败重试、重启恢复与系统色实时同步。');
 })().catch(e=>{console.error(e);process.exitCode=1;});

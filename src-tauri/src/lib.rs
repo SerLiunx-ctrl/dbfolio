@@ -9,6 +9,10 @@ mod adapters;
 mod commands;
 mod error;
 mod meta;
+#[cfg(target_os = "macos")]
+mod macos_desktop;
+#[cfg(target_os = "macos")]
+mod native_app_menu;
 mod services;
 mod state;
 mod tasks;
@@ -58,7 +62,14 @@ pub fn run() {
     #[cfg(not(feature = "custom-protocol"))]
     let context = tauri::generate_context!();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .enable_macos_default_menu(false)
+        .on_menu_event(native_app_menu::on_menu_event)
+        .on_web_content_process_terminate(ui_activity::web_content_terminated);
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -76,10 +87,17 @@ pub fn run() {
             app.manage(state);
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") { browser_guards::configure(&window)?; ui_activity::diagnose(&window)?; ui_activity::start(&window); }
+            #[cfg(target_os = "macos")]
+            {
+                macos_desktop::observe(app.handle());
+                native_app_menu::install(app)?;
+            }
             tracing::info!(version=env!("CARGO_PKG_VERSION"),"DBFolio 启动");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            native_app_menu::sync_native_app_menu,
             commands::message_queue::mq_catalog,
             commands::message_queue::mq_inspect,
             commands::message_queue::mq_read,

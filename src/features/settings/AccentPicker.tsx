@@ -1,5 +1,5 @@
 import {InfoHint} from '../../common/InfoHint';
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Button, Field } from "@fluentui/react-components";
 
 interface Props {
@@ -13,7 +13,13 @@ export const AccentPicker = memo(function AccentPicker({ value, onApply }: Props
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { setDraft(value); setError(""); }, [value]);
+  const previousValue = useRef(value);
+  useEffect(() => {
+    const previous = previousValue.current;
+    previousValue.current = value;
+    setDraft(current => current.toLowerCase() === previous.toLowerCase() ? value : current);
+    setError("");
+  }, [value]);
   const dirty = draft.toLowerCase() !== value.toLowerCase();
   const apply = async () => {
     if (saving || !dirty) return;

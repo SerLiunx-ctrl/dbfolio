@@ -1,14 +1,18 @@
+import { isMacDesktopApp } from "./platform";
+
 export function installBrowserGuards(target: Window = window) {
+  const mac = isMacDesktopApp();
   const context = (e: Event) => e.preventDefault();
   const key = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
-    const ctrl = e.ctrlKey || e.metaKey;
-    const browser = ['f5', 'f11', 'f12'].includes(k)
-      || (ctrl && ['r','p','s','o','l','n','t','w','u','+','-','=','0'].includes(k))
-      || (ctrl && e.shiftKey && ['i','j','c','delete'].includes(k))
-      || (e.altKey && ['arrowleft','arrowright','home'].includes(k));
+    const browserModifier = e.metaKey || (!mac && e.ctrlKey);
     const element = e.target instanceof Element ? e.target : null;
-    if (browser || (k === 'backspace' && !element?.closest('input,textarea,[contenteditable="true"],.monaco-editor'))) e.preventDefault();
+    const editable = element?.closest('input,textarea,[contenteditable="true"],.monaco-editor');
+    const browser = ['f5', 'f11', 'f12'].includes(k)
+      || (browserModifier && ['r','p','s','o','l','n','t','w','u','+','-','=','0'].includes(k))
+      || (browserModifier && e.shiftKey && ['i','j','c','delete'].includes(k))
+      || (e.altKey && ['arrowleft','arrowright','home'].includes(k) && (!mac || !editable));
+    if (browser || (k === 'backspace' && !editable)) e.preventDefault();
     // Keep propagation: application save, quick-open and zoom handlers still run.
   };
   const mouse = (e: MouseEvent) => { if (e.button === 3 || e.button === 4) e.preventDefault(); };

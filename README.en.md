@@ -6,11 +6,11 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-DBFolio is a Windows desktop database workbench for managing connections, writing SQL, editing data and table structures, comparing and synchronizing databases, and exploring or exporting results in one place.
+DBFolio is a desktop database workbench for Windows and macOS. It manages connections, SQL, data and table structures, database comparison and synchronization, and result exploration and export.
 
 Built with **Tauri 2, React, TypeScript, and Rust**, it supports **MySQL, MariaDB, PostgreSQL, SQLite, Dameng DM8, Redis, MongoDB, Kafka, RabbitMQ, and RocketMQ** and is released under the **MIT License**.
 
-> DBFolio is under active development, with Windows as its primary development and validation platform. The engines share interaction patterns, but their supported operations and maturity differ. Read the [capabilities and limitations](#support) before writing, synchronizing, or exporting important data.
+> DBFolio is under active development. The engines share interaction patterns, with different operations and levels of coverage. Read the [capabilities and limitations](#support) before writing, synchronizing, or exporting important data.
 
 > The Task Center tracks background work such as imports, exports, synchronization, data generation, and AI jobs. Ordinary queries show results and cancellation controls in their query tab. Index and foreign-key metadata use type-aware colors, and DDL uses the same SQL highlighting as the query editor.
 
@@ -88,7 +88,7 @@ Open **Connection security and timeouts** while creating or editing a session:
 4. Connection timeout defaults to 15 seconds (range 1–120), and query wait timeout to 60 seconds (range 1–3600). A client timeout does **not** mean the server rolled back a statement or that it is safe to retry automatically. Bulk jobs have their own cancellation and timeout behavior.
 5. Inspect timing and results by diagnostic phase. Access to a default database does not imply permission for every object or write operation.
 
-SSH passwords and private-key passphrases are stored in Windows Credential Manager. Leaving them blank when editing retains the existing value; clearing them requires the corresponding option. The configuration database stores paths and fingerprints, so key and certificate files must remain readable at their original paths. Multi-hop SSH, proxy chains, and SSH agent are not supported yet. See the [R04 verification record](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r04.md).
+SSH passwords and private-key passphrases are stored in Windows Credential Manager or macOS Keychain. Leaving a field blank when editing retains its existing value. Use the corresponding option to clear it. The configuration database stores paths and fingerprints, so key and certificate files must remain readable at their original paths. Multi-hop SSH, proxy chains, and SSH agent are not supported yet. See the [R04 verification record](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r04.md).
 
 ### Creating relational tables
 
@@ -176,17 +176,17 @@ The UI exposes operations according to engine, object type, and read-only state.
 
 ### Requirements
 
-- Windows desktop, primarily Windows 10/11.
-- Microsoft Edge WebView2 Runtime.
+- Windows 10/11 x64 with Microsoft Edge WebView2 Runtime.
+- macOS with a bundle that matches the processor architecture.
 - A reachable database server or a local SQLite file.
 
-Download the Windows installer (`setup.exe`) or portable ZIP (`portable.zip`) from the repository's **Releases** page when published, or [build from source](#development). Extract the *entire* portable ZIP before launching `DBFolio.exe`; WebView2 is still required.
+Download published builds from the repository's **Releases** page, or [build from source](#development). Windows users can run the installer or extract the full portable ZIP before launching `DBFolio.exe`. On macOS, drag the application from the DMG into Applications or extract the full `DBFolio.app` from the ZIP.
 
 ### First run
 
 1. Use **File → New Connection**, select an engine, and enter connection details. For SQLite, choose a file or drop it onto the window to prefill a new session.
 2. Set the environment and read-only mode. For MySQL, optionally restrict the session to named databases.
-3. Test and save the connection. Select a database to inspect its tables/views, open a table, or create a query. Press `Ctrl+Enter` to execute the current statement or selected SQL.
+3. Test and save the connection. Select a database to inspect its tables and views, open a table, or create a query. Press `Ctrl+Enter` on Windows or `⌘↩` on macOS to run the current statement or selected SQL.
 4. After editing table data, review pending row changes and SQL before selecting rows to submit. Deleting a row also requires submission.
 5. For charts, plot the current query result or create an analysis. For synchronization, use **Tools → Data Sync**, choose two sessions of the same engine, and verify the plan.
 
@@ -268,7 +268,11 @@ An Apple Silicon Mac produces an arm64 build, and an Intel Mac produces an x64 b
 
 For distribution, import the Developer ID Application certificate and its private key into the local Keychain. Set `APPLE_SIGNING_IDENTITY` to the full certificate name. For notarization, supply either `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`, or `APPLE_API_KEY`, `APPLE_API_ISSUER`, and `APPLE_API_KEY_PATH`. Run the same build command with those variables set. The script validates the notarization tickets on both the app and the DMG. Installation, first launch, and desktop interaction still need testing on a Mac with the target architecture.
 
+Supply the production update signing key to also produce the signed macOS update archive. See the [dual-platform release procedure](updates/README.md).
+
 ### Build the Windows installer and portable edition
+
+`npm run app:build` uses the native MSVC workflow on Windows. On a Mac with cargo-xwin, the Windows x64 Rust target, LLVM, LLD, NSIS, 7-Zip, and Python 3, the same command cross-builds both Windows artifacts. Verify installation and startup on Windows for cross-built packages.
 
 ```powershell
 npm run app:build        # Installer + portable folder/ZIP, with LTO
@@ -285,12 +289,12 @@ For a manual portable update, exit DBFolio and replace the application directory
 <a id="local-data"></a>
 ## Local data and privacy
 
-| Data | Location |
-|---|---|
-| Sessions, query history, and other local settings | `%APPDATA%\data-workbench\app.db` |
-| Application logs | `%APPDATA%\data-workbench\logs` |
-| Reversal SQL material from data sync | `%APPDATA%\data-workbench\sync-backups\<task-id>` |
-| Database/SSH passwords and private-key passphrases | Windows Credential Manager |
+| Data | Windows | macOS |
+|---|---|---|
+| Sessions, query history, and other local settings | `%APPDATA%\data-workbench\app.db` | `~/Library/Application Support/data-workbench/app.db` |
+| Application logs | `%APPDATA%\data-workbench\logs` | `~/Library/Application Support/data-workbench/logs` |
+| Reversal SQL material from data sync | `%APPDATA%\data-workbench\sync-backups\<task-id>` | `~/Library/Application Support/data-workbench/sync-backups/<task-id>` |
+| Database/SSH passwords and private-key passphrases | Windows Credential Manager | macOS Keychain |
 
 - No client account or cloud sync is required. Use Preferences → Configuration migration to move supported sessions and settings. Passwords are excluded and must be entered again.
 - The `data-workbench` directory and credential service names remain for compatibility after the DBFolio rename.

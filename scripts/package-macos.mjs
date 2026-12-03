@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -20,6 +21,7 @@ const signingIdentity = process.env.APPLE_SIGNING_IDENTITY?.trim() || '-';
 process.env.APPLE_SIGNING_IDENTITY = signingIdentity;
 const developerId = signingIdentity !== '-';
 const present = name => !!process.env[name]?.trim();
+const updaterEnabled = developerId && present('TAURI_SIGNING_PRIVATE_KEY');
 const certificateVariables = ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD'];
 const appleIdVariables = ['APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID'];
 const apiVariables = ['APPLE_API_KEY', 'APPLE_API_ISSUER', 'APPLE_API_KEY_PATH'];
@@ -45,7 +47,9 @@ if (developerId) {
 function run(command, args) {
   execFileSync(command, args, { cwd: root, stdio: 'inherit' });
 }
-run('npm', ['run', 'tauri', 'build', '--', '--features', 'custom-protocol', '--target', target, '--bundles', 'app,dmg', '--', '--locked']);
+const buildArguments = ['run', 'tauri', 'build', '--', '--features', 'custom-protocol', '--target', target, '--bundles', 'app,dmg'];
+if (updaterEnabled) buildArguments.push('--config', '{"bundle":{"createUpdaterArtifacts":true}}');
+run('npm', [...buildArguments, '--', '--locked']);
 const bundle = path.join(root, 'src-tauri', 'target', target, 'release', 'bundle');
 const app = path.join(bundle, 'macos', 'DBFolio.app');
 const executable = path.join(app, 'Contents', 'MacOS', 'dbfolio');
@@ -61,6 +65,23 @@ run(process.execPath, ['scripts/check-app-startup-macos.mjs', app]);
 const output = path.join(root, 'release', version);
 await mkdir(output, { recursive: true });
 const prefix = `DBFolio_${version}_macos_${process.arch}`;
+const updateArchive = `${prefix}_update.app.tar.gz`;
+if (updaterEnabled) {
+  const archive = `${app}.tar.gz`;
+  run(executable, ['--verify-macos-update', archive, `${archive}.sig`, version]);
+  const inspection = await mkdtemp(path.join(tmpdir(), 'dbfolio-update-archive-'));
+  try {
+    run('tar', ['-xzf', archive, '-C', inspection]);
+    const archivedApp = path.join(inspection, 'DBFolio.app');
+    run('codesign', ['--verify', '--deep', '--strict', archivedApp]);
+    run('xcrun', ['stapler', 'validate', archivedApp]);
+    run(path.join(archivedApp, 'Contents', 'MacOS', 'dbfolio'), ['--verify-resources']);
+  } finally {
+    await rm(inspection, { recursive: true, force: true });
+  }
+  await copyFile(archive, path.join(output, updateArchive));
+  await copyFile(`${archive}.sig`, path.join(output, `${updateArchive}.sig`));
+}
 const dmgFiles = (await readdir(path.join(bundle, 'dmg'))).filter(name => name.endsWith('.dmg') && name.includes(version));
 if (dmgFiles.length !== 1) throw new Error('未找到唯一的当前版本 DMG。');
 const dmg = path.join(bundle, 'dmg', dmgFiles[0]);
@@ -92,17 +113,21 @@ ZIP：完整解压得到 DBFolio.app，勿单独移动 Contents/MacOS 中的程�
 ${developerId ? '此包已使用 Developer ID 签名，应用与最终 DMG 均通过 Apple 公证并验证附带票据。' : '此包使用 ad-hoc 测试签名，未经过 Apple Developer ID 签名和公证。\n确认下载来源与 SHA256 后，首次尝试打开如被拦截，可进入系统设置 → 隐私与安全性 → 仍要打开。'}
 Apple Silicon（M 系列）使用 arm64 包；Intel Mac 使用 x64 包。
 构建时已验证 CPU 架构、签名、前端资源及应用启动。
-当前 macOS 在线更新尚未接入，升级请下载新包并替换整个 .app。
+安装后的应用可检查签名更新。手动升级时请退出 DBFolio，并用新版替换整个 .app。
 密码使用 macOS Keychain；Windows 配置和密码不会自动迁入此包。
 `, 'utf8');
 const revision = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8' });
+const worktree = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
 await writeFile(path.join(output, `${prefix}_build-info.json`), JSON.stringify({
   version, target, profile: 'release',
   commit: revision.status === 0 ? revision.stdout.trim() : null,
+  sourceClean: worktree.status === 0 && worktree.stdout.trim() === '',
   signing: developerId ? 'developer-id' : 'ad-hoc', notarized: developerId,
   appNotarizationTicketValidated: developerId, dmgNotarizationTicketValidated: developerId,
+  updaterArtifactVerified: updaterEnabled,
 }, null, 2) + '\n');
 const files = [`${prefix}_setup.dmg`, `${prefix}_app.zip`, `${prefix}_README.txt`, `${prefix}_build-info.json`];
+if (updaterEnabled) files.push(updateArchive, `${updateArchive}.sig`);
 const checksums = await Promise.all(files.map(async name =>
   `${createHash('sha256').update(await readFile(path.join(output, name))).digest('hex')}  ${name}`));
 await writeFile(path.join(output, `${prefix}_SHA256SUMS.txt`), checksums.join('\n') + '\n');

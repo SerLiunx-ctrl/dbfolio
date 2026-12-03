@@ -13,7 +13,8 @@
         "center": true,
         "visible": false,
         "transparent": false,
-        "decorations": false,
+        "decorations": true,
+        "titleBarStyle": "Visible",
         "shadow": true,
         "windowEffects": null
       }

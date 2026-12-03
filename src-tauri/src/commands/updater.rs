@@ -6,7 +6,20 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, time::Duration};
 use tauri::State;
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_updater::UpdaterExt;
+
+#[cfg(not(target_os = "macos"))]
+type CheckedUpdate = tauri_plugin_updater::Update;
+
+#[cfg(target_os = "macos")]
+#[derive(Clone)]
+struct CheckedUpdate {
+    version: String,
+    download_url: reqwest::Url,
+    signature: String,
+    size: u64,
+}
 
 #[derive(Default)]
 pub struct UpdateState {
@@ -15,11 +28,11 @@ pub struct UpdateState {
 }
 #[derive(Default)]
 struct Session {
-    checked: Option<tauri_plugin_updater::Update>,
+    checked: Option<CheckedUpdate>,
     ready: Option<Ready>,
 }
 struct Ready {
-    update: tauri_plugin_updater::Update,
+    update: CheckedUpdate,
     cache: PathBuf,
     portable: bool,
 }
@@ -35,7 +48,7 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
-            automatic: UPDATER_SUPPORTED && crate::startup_check::profile().is_none(),
+            automatic: updates_usable(),
             channel: if env!("CARGO_PKG_VERSION").contains('-') {
                 "preview"
             } else {
@@ -53,6 +66,7 @@ impl Default for Preferences {
 pub struct Status {
     version: &'static str,
     distribution: &'static str,
+    supported: bool,
     preferences: Preferences,
     log_path: String,
     ready_version: Option<String>,
@@ -67,11 +81,27 @@ pub struct Available {
     size: Option<u64>,
 }
 const KEY: &str = "updater_preferences_v1";
-// 现有签名索引和安装恢复流程只覆盖 Windows x64；其他平台不能复用 Windows 安装包。
-const UPDATER_SUPPORTED: bool = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+const UPDATER_SUPPORTED: bool = cfg!(any(
+    all(target_os = "windows", target_arch = "x86_64"),
+    all(target_os = "macos", any(target_arch = "aarch64", target_arch = "x86_64"))
+));
+
+fn updates_usable() -> bool {
+    !cfg!(debug_assertions)
+        && crate::startup_check::profile().is_none()
+        && ensure_updates_supported().is_ok()
+}
+
 fn ensure_updates_supported() -> AppResult<()> {
     if !UPDATER_SUPPORTED {
         return Err(failure("当前平台暂未支持在线更新，请下载对应平台的安装包手动更新"));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if cfg!(debug_assertions) || crate::startup_check::profile().is_some() {
+            return Err(failure("开发或隔离验收模式不能在线更新，请使用本机正式应用包"));
+        }
+        package::macos::installed_app().map_err(failure)?;
     }
     Ok(())
 }
@@ -91,11 +121,17 @@ async fn preferences(state: &AppState) -> AppResult<Preferences> {
         .and_then(|v| serde_json::from_str(&v).ok())
         .unwrap_or_default();
     // 从其他平台导入的旧偏好也不能触发不兼容的更新检查。
-    if !UPDATER_SUPPORTED {
+    if !updates_usable() {
         value.automatic = false;
     }
     Ok(value)
 }
+#[cfg(target_os = "macos")]
+fn portable() -> AppResult<bool> {
+    Ok(false)
+}
+
+#[cfg(not(target_os = "macos"))]
 fn portable() -> AppResult<bool> {
     let exe = std::env::current_exe()?;
     let marker = exe
@@ -113,6 +149,16 @@ fn portable() -> AppResult<bool> {
         ));
     }
     Ok(true)
+}
+
+fn package_filename(portable: bool) -> &'static str {
+    if cfg!(target_os = "macos") {
+        "package.app.tar.gz"
+    } else if portable {
+        "package.zip"
+    } else {
+        "setup.exe"
+    }
 }
 fn client(prefs: &Preferences) -> AppResult<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
@@ -168,11 +214,14 @@ pub async fn updater_status(
         version: env!("CARGO_PKG_VERSION"),
         distribution: if cfg!(debug_assertions) {
             "development"
+        } else if cfg!(target_os = "macos") {
+            "macos"
         } else if portable()? {
             "portable"
         } else {
             "installed"
         },
+        supported: updates_usable(),
         preferences: preferences(&state).await?,
         log_path: crate::store::local::app_data_dir()
             .join("updates")
@@ -206,7 +255,7 @@ pub async fn updater_preferences(
 }
 #[tauri::command]
 pub async fn updater_check(
-    app: tauri::AppHandle,
+    _app: tauri::AppHandle,
     state: State<'_, AppState>,
     updates: State<'_, UpdateState>,
 ) -> AppResult<Option<Available>> {
@@ -221,16 +270,47 @@ pub async fn updater_check(
     let endpoint = config[&prefs.channel]
         .as_str()
         .ok_or_else(|| failure("更新地址未配置"))?;
-    let target = if portable()? {
-        "windows-x86_64-portable"
-    } else {
-        "windows-x86_64"
-    };
     prefs.last_check = chrono::Utc::now().timestamp();
     state
         .local
         .set_setting(KEY, &serde_json::to_string(&prefs)?)
         .await?;
+    #[cfg(target_os = "macos")]
+    let (update, info) = match check_macos(&prefs, endpoint).await {
+        Ok(result) => result,
+        Err(error) => {
+            *updates.inner.lock().await = Session::default();
+            return Err(error);
+        }
+    };
+    #[cfg(not(target_os = "macos"))]
+    let (update, info) = check_windows(&_app, &prefs, endpoint).await?;
+    let mut inner = updates.inner.lock().await;
+    if inner.ready.as_ref().map(|r| &r.update.version) != update.as_ref().map(|u| &u.version) {
+        inner.ready = None;
+    }
+    #[cfg(target_os = "macos")]
+    if let (Some(ready), Some(checked)) = (&inner.ready, &update) {
+        if ready.update.signature != checked.signature || ready.update.size != checked.size {
+            inner.ready = None;
+        }
+    }
+    inner.checked = update;
+    tracing::info!(channel=%prefs.channel,available=?info.as_ref().map(|i|&i.version),"更新检查完成");
+    Ok(info)
+}
+
+#[cfg(not(target_os = "macos"))]
+async fn check_windows(
+    app: &tauri::AppHandle,
+    prefs: &Preferences,
+    endpoint: &str,
+) -> AppResult<(Option<CheckedUpdate>, Option<Available>)> {
+    let target = if portable()? {
+        "windows-x86_64-portable"
+    } else {
+        "windows-x86_64"
+    };
     let mut builder = app
         .updater_builder()
         .pubkey(package::PUBLIC_KEY.trim())
@@ -267,13 +347,57 @@ pub async fn updater_check(
     } else {
         None
     };
-    let mut inner = updates.inner.lock().await;
-    if inner.ready.as_ref().map(|r| &r.update.version) != update.as_ref().map(|u| &u.version) {
-        inner.ready = None;
+    Ok((update, info))
+}
+
+#[cfg(target_os = "macos")]
+async fn check_macos(
+    prefs: &Preferences,
+    endpoint: &str,
+) -> AppResult<(Option<CheckedUpdate>, Option<Available>)> {
+    const MAX_INDEX: usize = 4 * 1024 * 1024;
+    let mut response = client(prefs)?
+        .get(endpoint)
+        .timeout(Duration::from_secs(25))
+        .send()
+        .await
+        .map_err(failure)?
+        .error_for_status()
+        .map_err(failure)?;
+    if response.content_length().is_some_and(|size| size > MAX_INDEX as u64) {
+        return Err(failure("更新索引超限"));
     }
-    inner.checked = update;
-    tracing::info!(channel=%prefs.channel,available=?info.as_ref().map(|i|&i.version),"更新检查完成");
-    Ok(info)
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(failure)? {
+        if bytes.len() + chunk.len() > MAX_INDEX {
+            return Err(failure("更新索引超限"));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let raw: serde_json::Value = serde_json::from_slice(&bytes)?;
+    package::verify_release_metadata(&raw).map_err(failure)?;
+    let version = raw["version"].as_str().ok_or_else(|| failure("更新索引缺少版本号"))?;
+    let asset = package::macos::asset(&raw, package::macos::TARGET, version).map_err(failure)?;
+    let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(failure)?;
+    if semver::Version::parse(version).map_err(failure)? <= current {
+        return Ok((None, None));
+    }
+    ensure_version(env!("CARGO_PKG_VERSION"), version, &prefs.channel)?;
+    Ok((
+        Some(CheckedUpdate {
+            version: version.to_owned(),
+            download_url: asset.url,
+            signature: asset.signature,
+            size: asset.size,
+        }),
+        Some(Available {
+            version: version.to_owned(),
+            notes: raw["notes"].as_str().unwrap_or_default().to_owned(),
+            date: raw["pub_date"].as_str().map(str::to_owned),
+            skipped: prefs.skipped == version,
+            size: Some(asset.size),
+        }),
+    ))
 }
 #[tauri::command]
 pub async fn updater_download(
@@ -310,6 +434,10 @@ pub async fn updater_download(
             if total.is_some_and(|n| n > package::MAX_PACKAGE) {
                 return Err(failure("更新包超过 256 MiB 限制"));
             }
+            #[cfg(target_os = "macos")]
+            if total.is_some_and(|n| n != update.size) {
+                return Err(failure("Mac 更新包大小与签名索引不一致"));
+            }
             let mut bytes = Vec::new();
             loop {
                 crate::tasks::checkpoint()?;
@@ -321,21 +449,25 @@ pub async fn updater_download(
                 if bytes.len() as u64 + chunk.len() as u64 > package::MAX_PACKAGE {
                     return Err(failure("更新包超过大小限制"));
                 }
+                #[cfg(target_os = "macos")]
+                if bytes.len() as u64 + chunk.len() as u64 > update.size {
+                    return Err(failure("Mac 更新包大小与签名索引不一致"));
+                }
                 bytes.extend_from_slice(&chunk);
                 crate::tasks::progress(bytes.len() as u64, total, "正在下载更新包");
             }
             crate::tasks::checkpoint()?;
+            #[cfg(target_os = "macos")]
+            if bytes.len() as u64 != update.size {
+                return Err(failure("Mac 更新包大小与签名索引不一致"));
+            }
             package::verify_signature(&bytes, &update.signature).map_err(failure)?;
             let is_portable = portable()?;
             let cache = crate::store::local::app_data_dir()
                 .join("updates")
                 .join(uuid::Uuid::new_v4().to_string());
             std::fs::create_dir_all(&cache)?;
-            let path = cache.join(if is_portable {
-                "package.zip"
-            } else {
-                "setup.exe"
-            });
+            let path = cache.join(package_filename(is_portable));
             let mut file = std::fs::File::create(&path)?;
             use std::io::Write;
             file.write_all(&bytes)?;
@@ -404,12 +536,23 @@ pub async fn updater_install(
         &ready.update.version,
         &prefs.channel,
     )?;
-    let bytes = std::fs::read(ready.cache.join(if ready.portable {
-        "package.zip"
-    } else {
-        "setup.exe"
-    }))?;
+    let path = ready.cache.join(package_filename(ready.portable));
+    #[cfg(target_os = "macos")]
+    let bytes = {
+        use std::io::Read;
+        let file = std::fs::File::open(path)?;
+        let mut bytes = Vec::new();
+        file.take(ready.update.size + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 != ready.update.size {
+            return Err(failure("本地 Mac 更新包大小与签名索引不一致"));
+        }
+        bytes
+    };
+    #[cfg(not(target_os = "macos"))]
+    let bytes = std::fs::read(path)?;
     package::verify_signature(&bytes, &ready.update.signature).map_err(failure)?;
+    #[cfg(target_os = "macos")]
+    let staged = package::macos::StagedApp::prepare(&bytes, &ready.update.version).map_err(failure)?;
     // SQLite 自带的一致性快照，包含历史与全部本地配置，不复制打开中的 app.db 文件。
     let mut snapshot = ready.cache.join("app-before-update.db");
     if snapshot.exists() {
@@ -420,6 +563,15 @@ pub async fn updater_install(
     state.local.backup_for_update(&snapshot).await?;
     ensure_idle(&state).await?;
     tracing::info!(version=%ready.update.version,portable=ready.portable,cache=%ready.cache.display(),"开始安装更新，已备份本地配置");
+    #[cfg(target_os = "macos")]
+    {
+        staged
+            .install(&ready.cache, &snapshot, &ready.update.version)
+            .map_err(failure)?;
+        app.exit(0);
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
     if ready.portable {
         let exe = std::env::current_exe()?;
         let target = exe
@@ -483,7 +635,10 @@ mod tests {
     #[test]
     fn platform_updates_and_automatic_preferences_agree() {
         let preferences = Preferences::default();
-        assert_eq!(ensure_updates_supported().is_ok(), UPDATER_SUPPORTED);
+        assert_eq!(preferences.automatic, updates_usable());
+        if cfg!(debug_assertions) {
+            assert!(!updates_usable());
+        }
         if !UPDATER_SUPPORTED {
             assert!(!preferences.automatic);
             let enabled = Preferences { automatic: true, ..preferences };

@@ -1,5 +1,24 @@
 # 更新索引发布
 
+## Windows 与 macOS 联合发布
+
+从同一干净提交生成 Windows x64 安装包和完整便携包，以及至少一个架构的 macOS DMG、完整应用 ZIP 和签名更新包。配置仓库外的生产更新签名密钥。Mac 同时需要 Developer ID Application 证书和 Apple 公证凭据。每个平台的实际安装、启动及升级在对应系统验收。
+
+1. 运行 `npm run app:build` 生成 Windows 双包；在对应架构的 Mac 上运行 `npm run app:build:macos`。有签名凭据的 Mac 构建同时生成经公证的 `_update.app.tar.gz` 和 `.sig`。交叉构建的 Windows 包在实机验收。
+2. 核对真实标签、上一公开标签和提交范围，用同一份最终中英文说明准备索引。Apple Silicon 默认选 arm64。增加 Intel 时在各命令重复传入 `--mac-arch arm64 --mac-arch x64`。
+
+```sh
+node scripts/release.mjs prepare --notes /path/to/final-release-notes.md
+node scripts/release.mjs verify --notes /path/to/final-release-notes.md
+```
+
+3. 推送待发源码，准备目标为完整提交 SHA 的 Release 草稿，使用相同正文。上传 Windows 安装包、便携 ZIP、各自的签名与校验清单，上传 `release-metadata.json` 和其签名。每个选定的 Mac 架构上传 DMG、应用 ZIP、说明、构建信息、校验清单、更新包及其签名。索引由发布命令在最后写入。
+4. 用 GitHub CLI 登录有发版权限的账号，运行 `node scripts/release.mjs publish`。脚本在公开前核对草稿、签名和资产，在公开后以无凭据请求重新下载核对，再提交对应通道索引。旧 Windows 客户端仍使用相同的 Windows 平台键。
+
+macOS 更新要求完整应用位于可写的目录。应用会校验签名和资源，保存本地配置快照，整体替换应用包，并在更新缓存中保留旧应用的位置。手动升级使用对应架构的完整应用。
+
+## 既有 Windows 发布流程
+
 2026-10-28：alpha.33 [预发布](https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.33) 与 preview.json 已公开，八项公开文件下载、签名及资源预检通过。Release 与在线更新采用同一份最终双语说明，附真实提交记录及从 v1.0.0-alpha.28 开始的 Full Changelog。选择「预览版」通道检查更新；同版本会显示「当前没有可用的新版本」。本轮未执行实际客户端界面或完整安装升级，R06 保持待验收，详见 [R06 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r06.md)。稳定通道等待首个正式版索引。
 
 此目录保存实际已发布版本的 `stable.json` / `preview.json`。没有可下载的签名发布包时不放占位索引，以免把“未发布”误报成“已是最新版”。

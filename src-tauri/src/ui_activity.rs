@@ -1,7 +1,57 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 static INACTIVE: AtomicBool = AtomicBool::new(false);
+#[cfg(any(windows, target_os = "macos"))]
+static RECOVERY_PENDING: AtomicBool = AtomicBool::new(false);
+
 #[tauri::command]
 pub fn ui_inactive() -> bool { INACTIVE.load(Ordering::Relaxed) }
+
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) fn set_inactive(inactive: bool) -> bool {
+    let changed = INACTIVE.swap(inactive, Ordering::Relaxed) != inactive;
+    if changed {
+        tracing::info!(inactive, version = env!("CARGO_PKG_VERSION"), "交互桌面状态变化");
+    }
+    changed
+}
+
+#[cfg(any(windows, target_os = "macos"))]
+fn offer_webview_recovery(window: tauri::WebviewWindow) {
+    if RECOVERY_PENDING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+
+    // 原生对话框独立于 WebView，且必须由用户确认后才重新加载。
+    std::thread::spawn(move || {
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+        let reload = window
+            .dialog()
+            .message("界面渲染进程已退出。重新加载可能丢失未提交的数据修改；已执行的数据库操作不会自动重做。若有手动事务或后台任务，请先核对其状态。是否重新加载界面？")
+            .title("DBFolio 界面异常")
+            .buttons(MessageDialogButtons::OkCancelCustom("重新加载".into(), "暂不处理".into()))
+            .blocking_show();
+        if reload {
+            if let Err(error) = window.reload() {
+                tracing::error!(%error, "重新加载 WebView 失败");
+            }
+        }
+        RECOVERY_PENDING.store(false, Ordering::Release);
+    });
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn web_content_terminated(webview: &tauri::Webview) {
+    use tauri::Manager;
+    tracing::error!(
+        label = webview.label(),
+        inactive = ui_inactive(),
+        version = env!("CARGO_PKG_VERSION"),
+        "WKWebView 内容进程退出"
+    );
+    if let Some(window) = webview.app_handle().get_webview_window(webview.label()) {
+        offer_webview_recovery(window);
+    }
+}
 
 #[cfg(windows)]
 fn desktop_inactive() -> Option<bool> {
@@ -44,8 +94,7 @@ pub fn start(window:&tauri::WebviewWindow) {
     let window=window.clone();
     std::thread::spawn(move||while !stopped.load(Ordering::Relaxed){
         if let Some(inactive)=desktop_inactive(){
-            if INACTIVE.swap(inactive,Ordering::Relaxed)!=inactive {
-                tracing::info!(inactive,version=env!("CARGO_PKG_VERSION"),"交互桌面状态变化");
+            if set_inactive(inactive) {
                 let _=window.emit("dw:ui-activity",inactive);
                 let _=window.with_webview(move|webview|unsafe{
                     use windows_core::Interface;
@@ -78,14 +127,7 @@ pub fn diagnose(window:&tauri::WebviewWindow)->tauri::Result<()> {
                     if let Ok(info)=args.cast::<ICoreWebView2ProcessFailedEventArgs2>(){let _=info.Reason(&mut reason);let _=info.ExitCode(&mut exit);}
                     tracing::error!(kind=kind.0,reason=reason.0,exit,inactive=ui_inactive(),version=env!("CARGO_PKG_VERSION"),"WebView 进程异常");
                     if kind==COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
-                        let window=recovery.clone();
-                        // 原生对话框不依赖已崩溃的 JS；不静默重载或重复数据库操作。
-                        std::thread::spawn(move||{
-                            use tauri_plugin_dialog::{DialogExt,MessageDialogButtons};
-                            let reload=window.dialog().message("界面渲染进程已退出。重新加载可能丢失未提交的数据修改；已执行的数据库操作不会自动重做。若有手动事务或后台任务，请先核对其状态。是否重新加载界面？")
-                                .title("DBFolio 界面异常").buttons(MessageDialogButtons::OkCancelCustom("重新加载".into(),"暂不处理".into())).blocking_show();
-                            if reload {if let Err(error)=window.reload(){tracing::error!(%error,"重新加载 WebView 失败");}}
-                        });
+                        offer_webview_recovery(recovery.clone());
                     }
                 }
                 Ok(())

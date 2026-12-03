@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FocusEvent } from 'react';
 import { Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, Spinner } from '@fluentui/react-components';
 import { AddRegular, ArrowSyncRegular, CheckmarkRegular, DeleteRegular, EditRegular, PlugConnectedRegular, SaveRegular } from '@fluentui/react-icons';
 import { InfoHint } from '../../common/InfoHint';
+import { credentialStoreName } from '../../app/credentialStore';
 import { generationApi, type Provider } from '../generation/model';
 import { errorText } from '../../stores/useTaskStore';
 import '../generation/generation.css';
@@ -69,7 +70,7 @@ export function AiSettings() {
   const status = <>{busy && <Spinner size="tiny" label="处理中，可在任务中心取消网络请求" />}{message && <p role="status">{message}</p>}{error && <p role="alert" className="gen-error">{error}</p>}</>;
 
   return <div className="dw-generation dw-ai-settings dw-ai-manager">
-    <div className="dw-ai-list-heading"><h2>AI 服务</h2><InfoHint label="AI 模型配置说明">每条配置对应一个模型；同一服务可配置多个模型及参数。兼容 OpenAI Chat Completions 接口，密钥仅保存在 Windows 凭据管理器。</InfoHint><span className="gen-note">{providers.length} / 20 个配置</span></div>
+    <div className="dw-ai-list-heading"><h2>AI 服务</h2><InfoHint label="AI 模型配置说明">每条配置对应一个模型，同一服务可配置多个模型及参数。兼容 OpenAI Chat Completions 接口，密钥仅保存在{credentialStoreName()}。</InfoHint><span className="gen-note">{providers.length} / 20 个配置</span></div>
     <div className="gen-toolbar"><Button size="small" appearance="primary" icon={<AddRegular />} disabled={busy || providers.length >= 20} onClick={() => openEditor(fresh())}>新增模型</Button><Input size="small" aria-label="搜索模型配置" placeholder="搜索名称、模型或地址" value={search} onChange={(_, data) => setSearch(data.value)} /><Button size="small" icon={<ArrowSyncRegular />} disabled={busy} onClick={() => void run(async () => setProviders(await generationApi.providers()))}>刷新</Button></div>
     <div className="dw-ai-table-scroll"><table className="dw-ai-table" aria-label="AI 模型配置"><thead><tr><th>名称</th><th>模型 / 服务地址</th><th>参数</th><th>密钥</th><th>操作</th></tr></thead><tbody>
       {rows.map(p => <tr key={p.id}><td><strong>{p.name}</strong>{p.isDefault && <span className="dw-ai-default">默认</span>}</td><td><span className="dw-ai-model">{p.model}</span><small title={p.baseUrl}>{p.baseUrl}</small></td><td><span>{p.maxTokens.toLocaleString()} tokens · {p.timeoutSeconds} 秒</span><small>思考：{effortLabel(p)} · {p.outputFormat === 'schema' ? 'JSON Schema' : p.outputFormat === 'json' ? 'JSON' : '文本'}</small></td><td>{p.hasKey ? '已保存' : '未设置'}</td><td><div className="dw-ai-row-actions"><Button size="small" icon={<EditRegular />} disabled={busy} onClick={() => openEditor(p)}>编辑</Button><Button size="small" icon={<PlugConnectedRegular />} disabled={busy} onClick={() => void run(async () => { await generationApi.test(p, null); setMessage(`「${p.name}」测试通过`); })}>测试</Button><Button size="small" icon={<CheckmarkRegular />} disabled={busy || p.isDefault} onClick={() => void run(async () => { setProviders(await generationApi.saveProvider({ ...p, isDefault: true }, null)); setMessage(`已将「${p.name}」设为默认`); })}>设为默认</Button><Button size="small" icon={<DeleteRegular />} disabled={busy} onClick={() => setRemoving(p)}>删除</Button></div></td></tr>)}

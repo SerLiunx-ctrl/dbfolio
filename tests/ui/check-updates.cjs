@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  for(const theme of ['', '?oled&zoom=2']){
+  for(const theme of ['', '?mac&oled&zoom=2']){
    await page.goto('http://127.0.0.1:1425/tests/fixtures/updates.html'+theme);
    await page.getByText('当前版本：1.0.0-alpha.15',{exact:false}).waitFor();
    await page.getByRole('button',{name:'检查更新',exact:true}).click();await page.getByText('新版本 1.0.0-alpha.16',{exact:true}).waitFor();
@@ -39,6 +39,12 @@ const assert=require('node:assert/strict');
   assert(!await page.evaluate(()=>window.installed));
   await install.click();await page.getByRole('button',{name:'放弃修改并继续',exact:true}).click();await page.waitForFunction(()=>window.installed);
   assert(await page.evaluate(()=>window.discarded));
+  await page.goto('http://127.0.0.1:1425/tests/fixtures/updates.html?mac&manual');
+  await page.getByRole('status').filter({hasText:'当前运行环境需要手动更新'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'检查更新',exact:true}).count(),0);
+  await page.getByRole('button',{name:'打开发布页',exact:true}).click();
+  assert(await page.evaluate(()=>window.calls.some(call=>call.command==='plugin:opener|open_url')));
+  assert(!await page.evaluate(()=>window.calls.some(call=>call.command==='updater_check')));
   assert.deepEqual(errors,[]);console.log('PASS light/OLED 100%/200%, check/download, skipped release, running-query install guard, cancellation and network failure');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

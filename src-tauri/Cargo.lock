@@ -1323,7 +1323,7 @@ checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
 name = "dbfolio"
-version = "1.0.0-alpha.82"
+version = "1.0.0-alpha.84"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1334,10 +1334,15 @@ dependencies = [
  "dirs",
  "dm-rust",
  "encoding_rs",
+ "flate2",
  "futures-util",
  "keyring",
+ "libc",
  "minisign-verify",
  "mongodb",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rcgen",
  "redis",
  "reqwest",
@@ -1351,6 +1356,7 @@ dependencies = [
  "sha2 0.10.9",
  "sqlparser",
  "sqlx",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

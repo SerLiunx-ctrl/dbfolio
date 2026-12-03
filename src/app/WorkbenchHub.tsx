@@ -18,6 +18,7 @@ export function WorkbenchHub() {
   const [dialog, setDialog] = useState<"layout" | null>(null), [name, setName] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [aboutOpen, setAboutOpen] = useState(false);
   const aboutReturnFocus = useRestoreFocusTarget();
+  const aboutTarget = useRef<HTMLButtonElement>(null);
   const reopening = useRef(false);
   const actionLock = useRef(false);
   const run = async (action: () => Promise<void>) => { if(actionLock.current)return;actionLock.current=true;setBusy(true); setError(""); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e)); } finally { actionLock.current=false;setBusy(false); } };
@@ -36,11 +37,21 @@ export function WorkbenchHub() {
       } catch (e) { notify.error(e, "恢复页签失败"); } finally { reopening.current = false; }
     };
     const layout = () => { setError(""); setDialog("layout"); void loadLayoutPresets().catch(e => setError(String(e))); };
-    const about = () => { setAboutOpen(true); };
     const restore = () => void reopen();
-    window.addEventListener("dw:layouts", layout); window.addEventListener("dw:about", about); window.addEventListener("dw:reopen-tab", restore);
-    return () => { window.removeEventListener("dw:layouts", layout); window.removeEventListener("dw:about", about); window.removeEventListener("dw:reopen-tab", restore); };
+    window.addEventListener("dw:layouts", layout); window.addEventListener("dw:reopen-tab", restore);
+    return () => { window.removeEventListener("dw:layouts", layout); window.removeEventListener("dw:reopen-tab", restore); };
   }, [notify]);
+  useEffect(() => {
+    const about = (event: Event) => {
+      if (aboutOpen) return;
+      if (event instanceof CustomEvent && event.detail?.nativeMenu === true) {
+        aboutTarget.current?.focus({ preventScroll: true });
+      }
+      setAboutOpen(true);
+    };
+    window.addEventListener("dw:about", about);
+    return () => window.removeEventListener("dw:about", about);
+  }, [aboutOpen]);
   useShortcut('focus',()=>toggleFocusMode());
   useShortcut('reopen',()=>window.dispatchEvent(new Event('dw:reopen-tab')));
   useShortcut('undoLocal',()=>undo());
@@ -49,7 +60,7 @@ export function WorkbenchHub() {
   return <>
     {focus && <Button size="small" appearance="subtle" icon={<FullScreenMaximizeRegular />} onClick={toggleFocusMode} title={`退出专注模式 (${focusKey})`}>退出专注</Button>}
     {entries.length > 0 && <Button size="small" appearance="subtle" icon={<ArrowUndoRegular />} aria-label={"撤销" + entries.slice(-1)[0]!.label} title={"撤销" + entries.slice(-1)[0]!.label + ` (${undoKey})`} disabled={undoBusy} onClick={undo} />}
-    <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} size="small" appearance="subtle" icon={<AppFolderRegular />} title="工作区布局、页签恢复与关于" aria-label="工作区菜单" /></MenuTrigger><MenuPopover><MenuList>
+    <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} ref={aboutTarget} size="small" appearance="subtle" icon={<AppFolderRegular />} title="工作区布局、页签恢复与关于" aria-label="工作区菜单" /></MenuTrigger><MenuPopover><MenuList>
       <MenuItem icon={<DataBarVerticalRegular />} onClick={() => emit("dw:analysis")}>数据分析与图表…</MenuItem>
       <MenuItem icon={<AddRegular />} onClick={() => emit("dw:generation")}>数据生成…</MenuItem>
       <MenuItem icon={<AppFolderRegular />} onClick={() => emit("dw:layouts")}>工作区布局…</MenuItem>

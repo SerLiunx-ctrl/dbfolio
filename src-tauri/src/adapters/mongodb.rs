@@ -27,10 +27,16 @@ pub fn validate_address(address: &str) -> AppResult<()> {
         return Err(AppError::InvalidInput("MongoDB 地址不能为空".into()));
     }
     if address.contains('@') {
-        return Err(AppError::InvalidInput(
-            "请从 URI 中移除账号密码，填入下方账号/密码字段；凭据会保存到 Windows 凭据管理器"
-                .into(),
-        ));
+        let store = if cfg!(target_os = "macos") {
+            "macOS 钥匙串"
+        } else if cfg!(windows) {
+            "Windows 凭据管理器"
+        } else {
+            "系统凭据存储"
+        };
+        return Err(AppError::InvalidInput(format!(
+            "请从 URI 中移除账号密码，填入下方账号/密码字段。保存会话时，密码会写入{store}。"
+        )));
     }
     if address.contains("://")
         && !address.starts_with("mongodb://")

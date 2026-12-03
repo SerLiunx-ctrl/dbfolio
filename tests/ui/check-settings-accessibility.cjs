@@ -100,6 +100,21 @@ async function checkLayout(page, width, zoom) {
   console.log('Layout OK', width, zoom, control.width);
 }
 
+async function checkSystemAccentDraft(page) {
+  await page.goto(url + '/tests/fixtures/settings-preview.html?category=appearance');
+  const color = page.locator('input[type=color]');
+  await color.waitFor();
+  await color.fill('#123456');
+  await page.evaluate(async () => {
+    const { applySystemAccent } = await import('/src/stores/useSettingsStore.ts');
+    applySystemAccent('#654321');
+  });
+  await page.getByText(/#654321（跟随系统设置）/).waitFor();
+  assert.equal(await color.inputValue(), '#123456', '系统色变化后保留尚未应用的自定义配色');
+  await page.getByRole('button', { name: '应用配色', exact: true }).click();
+  await page.waitForFunction(() => window.settings.get('ui_accent') === '#123456');
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: process.env.DBFOLIO_TEST_BROWSER || 'msedge', headless: true });
   try {
@@ -107,6 +122,7 @@ async function checkLayout(page, width, zoom) {
     for (const theme of ['light', 'dark', 'oled']) {
       for (const accent of ['#0f6cbd', '#ffff00']) await checkTheme(page, theme, accent);
     }
+    await checkSystemAccentDraft(page);
     for (const width of [900, 1024, 1280]) {
       for (const zoom of [1, 2]) await checkLayout(page, width, zoom);
     }

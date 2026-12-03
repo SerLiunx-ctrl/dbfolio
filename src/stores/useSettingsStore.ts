@@ -113,6 +113,17 @@ async function resolveAccent(mode: string): Promise<string> {
 // Serialize writes and ignore late system-accent lookups when a newer color was chosen.
 let accentRevision = 0;
 let accentWrites: Promise<void> = Promise.resolve();
+let latestSystemAccent: string | undefined;
+
+export function applySystemAccent(color: string | null) {
+  const resolvedAccent = color && /^#[0-9a-f]{6}$/i.test(color) ? color : DEFAULT_ACCENT;
+  latestSystemAccent = resolvedAccent;
+  const settings = useSettingsStore.getState();
+  if (settings.accent === "system" && settings.resolvedAccent !== resolvedAccent) {
+    useSettingsStore.setState({ resolvedAccent });
+  }
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   queryPageSize: 200,
   setQueryPageSize: async (size) => {
@@ -206,7 +217,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         themeMode: parseMode(theme),
         interfaceStyle: INTERFACE_STYLES.some(item => item.value === interfaceStyle) ? interfaceStyle as InterfaceStyle : "aurora",
         accent,
-        resolvedAccent,
+        resolvedAccent: accent === "system" ? latestSystemAccent ?? resolvedAccent : resolvedAccent,
         sidebarWidth: parseNumber(sidebar, DEFAULT_SIDEBAR_WIDTH, 200, 460),
         rightSidebarWidth: parseNumber(rightSidebar ?? sidebar, DEFAULT_SIDEBAR_WIDTH, 200, 460),
         sidebarSplit: parseNumber(split, DEFAULT_SIDEBAR_SPLIT, 0.2, 0.8),
@@ -235,7 +246,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const write = accentWrites.catch(()=>undefined).then(async()=>{
       await api.settingsSet(ACCENT_KEY, value);
       // Reflect each successful serialized commit, including when a later request fails.
-      set({ accent: value, resolvedAccent });
+      set({ accent: value, resolvedAccent: value === "system" ? latestSystemAccent ?? resolvedAccent : resolvedAccent });
     });
     accentWrites = write;
     await write;

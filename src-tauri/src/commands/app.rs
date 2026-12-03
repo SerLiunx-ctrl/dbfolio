@@ -43,7 +43,7 @@ pub fn clipboard_write_text(text: String) -> AppResult<()> {
         .map_err(|error| AppError::Internal(format!("写入剪贴板失败: {error}")))
 }
 
-/// 读取 Windows 系统强调色（十六进制 #rrggbb），失败时返回 None。
+/// 读取系统强调色（十六进制 #rrggbb），不可用时返回 None。
 #[tauri::command]
 pub fn system_accent_color() -> Option<String> {
     #[cfg(windows)]
@@ -72,7 +72,11 @@ pub fn system_accent_color() -> Option<String> {
         }
         None
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        crate::macos_desktop::system_accent_color()
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         None
     }

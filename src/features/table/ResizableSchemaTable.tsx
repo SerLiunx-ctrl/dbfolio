@@ -16,6 +16,8 @@ const columns: Record<string, { key: string; width: number; min: number }> = {
   "自动增长": { key: "identity", width: 80, min: 44 }, "ON UPDATE": { key: "onUpdate", width: 150, min: 44 },
   "键": { key: "key", width: 76, min: 44 }, "主键": { key: "primary", width: 60, min: 44 },
   "注释": { key: "comment", width: 280, min: 44 }, "操作": { key: "actions", width: 80, min: 80 },
+  "字段名": { key: "name", width: 160, min: 44 }, "键 / 属性": { key: "key", width: 160, min: 44 },
+  "数据库注释": { key: "comment", width: 180, min: 44 }, "本地说明（双击编辑）": { key: "localNote", width: 220, min: 44 },
   "列": { key: "columns", width: 400, min: 44 }, "方法": { key: "method", width: 100, min: 44 },
   "引用": { key: "reference", width: 420, min: 44 }, "引用表": { key: "referenceTable", width: 220, min: 44 },
   "引用列": { key: "referenceColumns", width: 240, min: 44 },

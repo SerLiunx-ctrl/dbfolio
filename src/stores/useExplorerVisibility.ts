@@ -7,14 +7,14 @@ const HIDDEN_DATABASES_KEY = 'explorer_hidden_databases_v1';
 interface ExplorerVisibility {
   hiddenViews: Record<string, boolean>;
   hiddenDatabases: Record<string, readonly string[]>;
-  busy: boolean;
+  savingViews: Record<string, true>;
 }
 
 export const visibilityKey = (sessionId: string, database: string) => JSON.stringify([sessionId, database]);
 export const useExplorerVisibility = create<ExplorerVisibility>(() => ({
   hiddenViews: {},
   hiddenDatabases: {},
-  busy: false,
+  savingViews: {},
 }));
 
 let loaded: Promise<void> | undefined;
@@ -38,15 +38,22 @@ export function loadExplorerVisibility() {
 }
 
 export function toggleExplorerViews(sessionId: string, database: string) {
+  const key = visibilityKey(sessionId, database);
+  const { savingViews } = useExplorerVisibility.getState();
+  if (savingViews[key]) return Promise.resolve();
+  useExplorerVisibility.setState({ savingViews: { ...savingViews, [key]: true } });
+
+  // All databases share one settings value, so writes must remain ordered.
   const job = queue.catch(() => {}).then(async () => {
-    useExplorerVisibility.setState({ busy: true });
-    try {
-      await loadExplorerVisibility();
-      const key = visibilityKey(sessionId, database), next = { ...useExplorerVisibility.getState().hiddenViews };
-      if (next[key]) delete next[key]; else next[key] = true;
-      await api.settingsSet(KEY, JSON.stringify(next));
-      useExplorerVisibility.setState({ hiddenViews: next });
-    } finally { useExplorerVisibility.setState({ busy: false }); }
+    await loadExplorerVisibility();
+    const next = { ...useExplorerVisibility.getState().hiddenViews };
+    if (next[key]) delete next[key]; else next[key] = true;
+    await api.settingsSet(KEY, JSON.stringify(next));
+    useExplorerVisibility.setState({ hiddenViews: next });
+  }).finally(() => {
+    const remaining = { ...useExplorerVisibility.getState().savingViews };
+    delete remaining[key];
+    useExplorerVisibility.setState({ savingViews: remaining });
   });
   queue = job;
   return job;

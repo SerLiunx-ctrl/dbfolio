@@ -5,6 +5,7 @@ import {useExplorerStore} from '../../src/stores/useExplorerStore';import {useSe
 import {connectionBridge} from '../../src/ipc/connectionBridge';import {objectCapabilities} from '../../src/features/table/objectCapabilities';
 import {APP_RELEASE} from '../../src/app/releaseInfo';import '../../src/styles.css';import '../../src/compact.css';import '../../src/motion.css';
 const w=window as any,p=new URLSearchParams(location.search),engine=(p.get('engine')??'mysql') as 'mysql'|'postgres'|'sqlite',theme=p.get('theme')??'light',zoom=p.get('zoom')??'1',materialized=p.has('materialized'),table=p.has('table'),schema=engine==='postgres'?'public':null;
+w.deferViewWrites=p.has('deferViewWrites');w.pendingViewWrites=[];
 w.calls=[];w.tabs=useTabStore;w.explorer=useExplorerStore;w.capabilities=objectCapabilities;let serial=0;
 const records:any[]=[{id:'s',name:'界面验收',engine,host:'127.0.0.1',port:3306,readOnly:p.has('readonly')},{id:'other',name:'另一会话',engine,readOnly:false}];
 const columns:any[]=[{ordinal:1,name:'host',rawType:'varchar(255)',canonical:{kind:'string',len:255},nullable:true,unsigned:false,autoIncrement:false,defaultValue:null,comment:null},{ordinal:2,name:'used_bytes',rawType:'bigint',canonical:{kind:'int',bits:64,unsigned:false},nullable:false,unsigned:false,autoIncrement:false,defaultValue:null,comment:null}];
@@ -15,7 +16,13 @@ w.__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'},currentWebview:{la
  w.calls.push({command,args});
  if(command==='session_list')return records;if(command==='session_statuses')return records.map(s=>({sessionId:s.id,connected:true,serverVersion:'fixture'}));
  if(command==='settings_get'){const cached=localStorage.getItem('fixture.'+args.key);if(cached!==null)return cached;if(args.key==='ui_theme')return theme;if(args.key==='ui_zoom')return zoom;if(args.key==='ui_motion_mode')return 'off';if(args.key==='workspace_v1')return JSON.stringify({version:1,tabs:[initialTab],activeId:initialTab.id,activeSessionId:'s'});return null;}
- if(command==='settings_set'){localStorage.setItem('fixture.'+args.key,args.value);return;}if(command==='settings_set_many'||command.startsWith('task_')||command==='updater_ready')return null;
+ if(command==='settings_set'){
+  if(args.key==='explorer_hidden_views_v1'&&w.deferViewWrites){
+   const saved=await new Promise<boolean>(resolve=>w.pendingViewWrites.push(resolve));
+   if(!saved)throw Error('模拟视图显隐保存失败');
+  }
+  localStorage.setItem('fixture.'+args.key,args.value);return;
+ }if(command==='settings_set_many'||command.startsWith('task_')||command==='updater_ready')return null;
  if(command==='system_accent_color')return '#0078d4';if(command==='ui_inactive')return false;
  if(command==='meta_databases')return [{name:'dbA'},{name:'dbB'}];if(command==='meta_tables')return catalog;
  if(command==='meta_table_detail')return detail(args.table);if(command==='meta_table_info'){const d=detail(args.table);return {name:args.table,database:args.database,schema,kind:d.kind,columnCount:2,indexCount:d.indexes.length,foreignKeyCount:0,primaryKey:d.primaryKey,autoIncrementColumn:null,extra:{engine:'InnoDB',charset:'utf8mb4',collation:'utf8mb4_bin'},rowEstimate:null};}

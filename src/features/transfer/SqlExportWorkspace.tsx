@@ -34,11 +34,11 @@ export function SqlExportWorkspace({tab}:{tab:SqlExportTab}) {
   <TaskActivity kind="导出" tabId={tab.id}/>
   <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
    <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
-    <Field label="MySQL 会话" style={{minWidth:220,flex:1}}><Select value={draft.sessionId} onChange={(_,d)=>change({sessionId:d.value,database:'',tables:[],filters:{}})}><option value="">选择会话</option>{sessions.filter(s=>s.engine==='mysql').map(s=><option key={s.id} value={s.id}>{s.name}{statuses[s.id]?.connected?'':'（未连接）'}</option>)}</Select></Field>
-    <Field label="数据库" style={{minWidth:220,flex:1}}><Select value={draft.database} disabled={!connected} onChange={(_,d)=>change({database:d.value,tables:[],filters:{}})}><option value="">选择数据库</option>{databases.map(n=><option key={n}>{n}</option>)}</Select></Field>
+    <Field label="MySQL 会话" style={{minWidth:'min(220px, 100%)',flex:1}}><Select value={draft.sessionId} onChange={(_,d)=>change({sessionId:d.value,database:'',tables:[],filters:{}})}><option value="">选择会话</option>{sessions.filter(s=>s.engine==='mysql').map(s=><option key={s.id} value={s.id}>{s.name}{statuses[s.id]?.connected?'':'（未连接）'}</option>)}</Select></Field>
+    <Field label="数据库" style={{minWidth:'min(220px, 100%)',flex:1}}><Select value={draft.database} disabled={!connected} onChange={(_,d)=>change({database:d.value,tables:[],filters:{}})}><option value="">选择数据库</option>{databases.map(n=><option key={n}>{n}</option>)}</Select></Field>
     {session&&!connected&&<Button onClick={()=>void useSessionStore.getState().connect(session.id).catch(e=>setError(normalizeError(e).message))}>连接</Button>}
    </div>
-   <div style={{display:'grid',gridTemplateColumns:'minmax(240px,1fr) minmax(280px,1fr)',gap:12,marginTop:8}}>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',alignItems:'start',gap:12,marginTop:8}}>
     <section><div style={{display:'flex',alignItems:'center',gap:8}}><strong>导出范围</strong><span style={{color:tokens.colorNeutralForeground3}}>已选 {chosen.length} 张表</span></div>
      <Checkbox label="整个数据库（全部表及对象）" checked={draft.allTables} onChange={(_,d)=>change({allTables:Boolean(d.checked),objectKinds:d.checked?Object.keys(OBJECT_LABELS) as ObjectKind[]:[]})}/>
      <Input aria-label="搜索导出表" placeholder="搜索表名或备注" value={search} onChange={(_,d)=>setSearch(d.value)} style={{width:'100%'}}/>
@@ -47,6 +47,11 @@ export function SqlExportWorkspace({tab}:{tab:SqlExportTab}) {
       {loading?<Spinner size="tiny" label="读取数据表…"/>:filtered.map(t=><div key={t.name}><Checkbox disabled={draft.allTables} checked={draft.allTables||draft.tables.includes(t.name)} label={t.name+(t.comment?` · ${t.comment}`:'')} onChange={(_,d)=>change({tables:d.checked?[...draft.tables,t.name]:draft.tables.filter(n=>n!==t.name)})}/></div>)}
       {!loading&&!filtered.length&&<span style={{color:tokens.colorNeutralForeground3}}>暂无数据表</span>}
      </div>
+     {draft.mode !== 'structure' && chosen.length > 0 && (
+      <div style={{marginTop:12}}>
+       <SourceFilters purpose="export" sessionId={draft.sessionId} database={draft.database} tables={chosen} filters={draft.filters} disabled={busy} onChange={filters=>change({filters})}/>
+      </div>
+     )}
     </section>
     <section style={{display:'flex',flexDirection:'column',gap:6}}>
      <div style={{display:'flex',flexWrap:'wrap'}}>{Object.entries(OBJECT_LABELS).map(([kind,label])=><Checkbox key={kind} disabled={draft.mode==='data'} checked={draft.objectKinds.includes(kind as ObjectKind)} label={label} onChange={(_,d)=>change({objectKinds:d.checked?[...draft.objectKinds,kind as ObjectKind]:draft.objectKinds.filter(k=>k!==kind)})}/>)}</div>
@@ -58,10 +63,16 @@ export function SqlExportWorkspace({tab}:{tab:SqlExportTab}) {
      <Checkbox checked={draft.includeDatabase} label="包含建库语句和 USE" onChange={(_,d)=>change({includeDatabase:Boolean(d.checked)})}/>
      <Checkbox disabled={draft.mode==='data'} checked={draft.dropTables} label="包含 DROP TABLE（恢复时删除同名表）" onChange={(_,d)=>change({dropTables:Boolean(d.checked)})}/>
      <div><Checkbox disabled={draft.mode==='structure'} checked={draft.consistentSnapshot} label="使用 InnoDB 一致性快照" onChange={(_,d)=>change({consistentSnapshot:Boolean(d.checked)})}/><InfoHint label="快照说明">同一次导出的 InnoDB 数据使用同一快照；不锁定其他客户端的结构操作。关闭后各表可能来自不同时间。非 InnoDB 表需关闭此项；导出期间结构变化会阻止发布文件。</InfoHint></div>
-     <details><summary>高级选项</summary><Field label="每条 INSERT 最多行数"><Input type="number" min={1} max={10000} value={String(draft.batchRows)} onChange={(_,d)=>change({batchRows:Number(d.value)})}/></Field><Field label="每条 INSERT 目标大小（KiB）"><Input type="number" min={1} max={16384} value={String(draft.batchBytes/1024)} onChange={(_,d)=>change({batchBytes:Number(d.value)*1024})}/></Field><InfoHint label="批次大小说明">按行数和字节数分批；单行较大时独占一条 INSERT，最大 64 MiB。恢复服务器需允许相应的 max_allowed_packet。</InfoHint></details>
+     <details>
+      <summary>高级选项</summary>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',gap:8,marginTop:6}}>
+       <Field label="每条 INSERT 最多行数"><Input type="number" min={1} max={10000} value={String(draft.batchRows)} onChange={(_,d)=>change({batchRows:Number(d.value)})}/></Field>
+       <Field label="每条 INSERT 目标大小（KiB）"><Input type="number" min={1} max={16384} value={String(draft.batchBytes/1024)} onChange={(_,d)=>change({batchBytes:Number(d.value)*1024})}/></Field>
+      </div>
+      <InfoHint label="批次大小说明">按行数和字节数分批；单行较大时独占一条 INSERT，最大 64 MiB。恢复服务器需允许相应的 max_allowed_packet。</InfoHint>
+     </details>
     </section>
    </div>
-   {draft.mode!=='structure'&&chosen.length>0&&<div style={{marginTop:16}}><SourceFilters purpose="export" sessionId={draft.sessionId} database={draft.database} tables={chosen} filters={draft.filters} disabled={busy} onChange={filters=>change({filters})}/></div>}
    {draft.dropTables&&<Checkbox checked={confirmed} onChange={(_,d)=>setConfirmed(Boolean(d.checked))} label="我已确认：执行导出文件时，将删除目标库的同名表及其数据。"/>}
    {draft.tables.some(t=>!tables.some(v=>v.name===t))&&!draft.allTables&&<p role="alert">方案中的部分表已不存在或不可见，请重新选择范围后导出。</p>}
    <Button size="small" appearance="primary" style={{marginTop:8}} disabled={!connected||!draft.database||(!chosen.length&&(draft.mode==='data'||!draft.objectKinds.length))||(!draft.allTables&&draft.tables.some(t=>!tables.some(v=>v.name===t)))||loading||busy||(draft.dropTables&&!confirmed)||!Number.isInteger(draft.batchRows)||draft.batchRows<1||draft.batchRows>10000||draft.batchBytes<1024||draft.batchBytes>16777216} onClick={()=>void run()}>{busy?'导出中…':'选择路径并导出'}</Button>

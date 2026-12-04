@@ -56,7 +56,6 @@ import { InfoDialog } from "../info/InfoDialog";
 import { CONNECTION_ENGINE_LABELS, ENGINE_COLORS, serverEngineLabel } from "./engine";
 import { EngineIcon } from "./EngineIcon";
 import { folderLabel, folderName, folderParent } from "./sessionFolders";
-import { useSessionFolderDrop } from "./useSessionFolderDrop";
 
 const UNGROUPED = "__ungrouped__";
 
@@ -71,7 +70,7 @@ function createGroup(key: string | null): SessionGroup {
   return { key, children: [], sessions: [], count: 0 };
 }
 
-function buildSessionGroups(folders: string[], sessions: SessionRecord[], showUngrouped: boolean) {
+function buildSessionGroups(folders: string[], sessions: SessionRecord[]) {
   const root = createGroup(null);
   const nodes = new Map(folders.map((key) => [key, createGroup(key)]));
   for (const [key, node] of nodes) {
@@ -90,7 +89,7 @@ function buildSessionGroups(folders: string[], sessions: SessionRecord[], showUn
     return node.count;
   }
   root.children.forEach(countSessions);
-  if (showUngrouped || root.sessions.length || !root.children.length) {
+  if (root.sessions.length || !root.children.length) {
     const ungrouped = { ...root, children: [], count: root.sessions.length };
     return [...root.children, ungrouped];
   }
@@ -168,12 +167,6 @@ const useStyles = makeStyles({
     marginBottom: "3px",
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
   },
-  folderDrop: {
-    boxShadow: `inset 0 0 0 1px ${tokens.colorBrandStroke1}`,
-    backgroundColor: tokens.colorBrandBackground2,
-    ":hover": { backgroundColor: tokens.colorBrandBackground2 },
-  },
-  rowDragging: { opacity: 0.55 },
   menuOverlay: {
     position: "fixed",
     inset: 0,
@@ -283,7 +276,7 @@ const useStyles = makeStyles({
     backgroundColor: "transparent",
     color: "inherit",
     textAlign: "start",
-    cursor: "grab",
+    cursor: "default",
     ":focus-visible": { outline: `2px solid ${tokens.colorStrokeFocus2}` },
     "& > svg": { flexShrink: 0 },
   },
@@ -543,19 +536,10 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     );
   };
 
-  const folderDrop = useSessionFolderDrop(scrollList, (id, target) => {
-    const session = useSessionStore.getState().sessions.find(item => item.id === id);
-    if (!session || (session.groupName ?? null) === target) return;
-    void moveToGroup(id, target).then(() => {
-      revealFolder(target);
-      notify.success("会话已移动", target ? folderLabel(target) : "未分组");
-    }).catch(error => notify.error(error, "移动会话失败"));
-  });
-  const isDragging = folderDrop.draggedId !== null;
   const groups = useMemo(() => {
-    const tree = buildSessionGroups(folders, visibleSessions, isDragging);
-    return terms.length && !isDragging ? matchingBranches(tree, terms) : tree;
-  }, [folders, visibleSessions, isDragging, terms]);
+    const tree = buildSessionGroups(folders, visibleSessions);
+    return terms.length ? matchingBranches(tree, terms) : tree;
+  }, [folders, visibleSessions, terms]);
 
   const startFolder = (parent: string | null) => {
     setFolderDraft("");
@@ -623,7 +607,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     return (
       <div
         key={session.id}
-        className={mergeClasses(styles.row, active && styles.rowActive, folderDrop.draggedId === session.id && styles.rowDragging, "session-row")}
+        className={mergeClasses(styles.row, active && styles.rowActive, "session-row")}
         style={{ marginInlineStart: groupIndent(depth) }}
         data-session-id={session.id}
         onClick={() => setActiveSession(session.id)}
@@ -638,7 +622,6 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
           className={styles.rowMain}
           aria-label={session.name}
           aria-pressed={active}
-          onPointerDown={event => folderDrop.start(event, session.id)}
           onKeyDown={event => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -702,14 +685,12 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     const label = key === null ? "未分组" : folderName(key);
     const fullLabel = key === null ? label : folderLabel(key);
     const collapseKey = key ?? ungroupedKey;
-    const dropKey = JSON.stringify(key);
-    const isCollapsed = !terms.length && !folderDrop.expanded.has(dropKey) && collapsedFolders.includes(collapseKey);
+    const isCollapsed = !terms.length && collapsedFolders.includes(collapseKey);
     return (
       <div key={JSON.stringify(key)} style={{ flexShrink: 0 }}>
         <div
-          className={mergeClasses(styles.folderHeader, folderDrop.target === dropKey && styles.folderDrop, "session-folder")}
+          className={mergeClasses(styles.folderHeader, "session-folder")}
           style={{ marginInlineStart: groupIndent(depth) }}
-          data-session-folder-drop={dropKey}
         >
           <button
             className={styles.folderToggle}
@@ -814,14 +795,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
           <Button size="small" appearance="subtle" icon={<DismissRegular />} aria-label="关闭会话搜索" onClick={closeSearch}/>
         </div>
       )}
-      <div className={styles.list} ref={scrollList}
-        onPointerDownCapture={folderDrop.resetClick}
-        onClickCapture={event => {
-          if (folderDrop.consumeClick()) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}>
+      <div className={styles.list} ref={scrollList}>
         {visiblePinned.length > 0 && (
           <section className={styles.pinnedSection} aria-label="固定会话">
             <div className={styles.pinnedHeading}><PinRegular fontSize={14} className={styles.folderIcon}/>固定会话</div>

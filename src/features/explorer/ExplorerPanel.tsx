@@ -183,7 +183,8 @@ function SqlExplorerPanel() {
   const openQuery = useTabStore((s) => s.openQuery);
   const openRedis = useTabStore((s) => s.openRedis);
   const tabs = useTabStore((s) => s.tabs);
-  const hiddenViews=useExplorerVisibility(s=>s.hiddenViews),visibilityBusy=useExplorerVisibility(s=>s.busy);
+  const hiddenViews = useExplorerVisibility(s => s.hiddenViews);
+  const savingViews = useExplorerVisibility(s => s.savingViews);
   useEffect(()=>{void loadExplorerVisibility().catch(error=>notify.error(error,"读取视图显隐设置失败"));},[notify]);
   const activeTab = useTabStore((s) => s.tabs.find((tab) => tab.id === s.activeId));
 
@@ -564,8 +565,11 @@ function SqlExplorerPanel() {
               const key = tablesKey(session.id, database.name);
               const tableList = tables[key];
               const tablesLoading = Boolean(loading[key]);
+              const databaseVisibilityKey = visibilityKey(session.id, database.name);
+              const viewsHidden = hiddenViews[databaseVisibilityKey] === true;
+              const viewAction = viewsHidden ? "显示" : "隐藏";
               const visibleTables = (tableList ?? []).filter(table => table.kind !== "view" ||
-                !hiddenViews[visibilityKey(session.id, database.name)] ||
+                !viewsHidden ||
                 (reveal?.database === database.name && reveal.table === table.name &&
                   (reveal.schema ?? null) === (table.schema ?? null)));
               const locateMotion = reveal?.database === database.name ? {
@@ -667,7 +671,16 @@ function SqlExplorerPanel() {
                   <TreeItemLayout
                     className={mergeClasses(styles.treeItem,"dw-database-row")}
                     actions={{visible:true,children:<span className="dw-database-actions" role="group" aria-label={`${database.name} 快捷操作`} onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
-                      <Button size="small" appearance="subtle" icon={hiddenViews[visibilityKey(session.id,database.name)]?<EyeOffRegular/>:<EyeRegular/>} aria-label={`${hiddenViews[visibilityKey(session.id,database.name)]?'显示':'隐藏'}视图 ${database.name}`} title={`${hiddenViews[visibilityKey(session.id,database.name)]?'显示':'隐藏'}本库视图（不关闭已打开页签）`} aria-pressed={!hiddenViews[visibilityKey(session.id,database.name)]} disabled={visibilityBusy} onClick={()=>toggleViews(database.name)}/>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        icon={viewsHidden ? <EyeOffRegular /> : <EyeRegular />}
+                        aria-label={viewAction + "视图 " + database.name}
+                        title={viewAction + "本库视图（不关闭已打开页签）"}
+                        aria-pressed={!viewsHidden}
+                        aria-busy={savingViews[databaseVisibilityKey]}
+                        onClick={() => toggleViews(database.name)}
+                      />
                       <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular/>} aria-label={`刷新对象 ${database.name}`} title="刷新对象" disabled={tablesLoading} onClick={()=>refreshTables(database.name)}/>
                       <Button size="small" appearance="subtle" icon={<CodeRegular/>} aria-label={`新建查询 ${database.name}`} title="新建查询" onClick={()=>openQuery(session.id,database.name)}/>
                     </span>}}

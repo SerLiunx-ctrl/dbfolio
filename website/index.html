@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="DBFolio 是开源的桌面数据库工作台，支持 SQL 查询、表格编辑、数据分析、ER 图和数据同步。">
+  <meta name="description" content="DBFolio 是支持 Apple 芯片 Mac 和 Windows 的开源数据库工作台，提供 SQL 查询、表格编辑、数据分析、ER 图和数据同步。">
   <meta name="theme-color" content="#ffffff">
   <title>DBFolio · 桌面数据库工作台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23368CFA' stroke-width='1.6'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0'/%3E%3C/svg%3E">
@@ -157,10 +157,17 @@
     .gallery-item p { margin-top: 4px; }
     .gallery-item .hint { font-size: .8rem; }
     .download-band { margin-block: 32px; }
-    .download-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 26px 30px; border: 1px solid #e1deed; border-radius: 18px; background: linear-gradient(115deg, #eae8ff, #f9f8fe 58%, #f8e6f0); }
-    .download-inner h2 { font-size: 1.5rem; line-height: 1.4; }
-    .download-inner p { margin-top: 3px; color: var(--muted); font-size: .9rem; }
-    .download-inner a { flex: none; }
+    .download-inner { padding: 26px 30px; border: 1px solid #e1deed; border-radius: 18px; background: linear-gradient(115deg, #eae8ff, #f9f8fe 58%, #f8e6f0); }
+    .download-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 15px; }
+    .download-heading h2 { font-size: 1.5rem; line-height: 1.4; }
+    .release-link { color: var(--accent); font-size: .85rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+    .download-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .download-platform { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+    .download-platform h3 { font-size: 1.05rem; }
+    .download-platform p, .download-note { color: var(--muted); font-size: .85rem; }
+    .platform-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .platform-actions a { padding-inline: 14px; }
+    .download-note { margin-top: 12px; }
     footer { background: #ffffff80; border-top: 1px solid var(--line); }
     .footer-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-block: 18px; }
     .footer-inner .brand { font-size: 1.04rem; }
@@ -218,7 +225,8 @@
       .capability dd { grid-column: 2; }
       .workflow-grid, .gallery { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .workflow { padding: 14px; }
-      .download-inner { flex-wrap: wrap; padding: 20px; }
+      .download-inner { padding: 20px; }
+      .download-platforms { grid-template-columns: minmax(0, 1fr); }
       .footer-inner { gap: 8px 12px; }
     }
     @media (max-width: 390px) {
@@ -331,10 +339,11 @@
           <h1 id="product-name">跨引擎的<wbr><span>数据库工作台</span></h1>
           <p class="product-description">查询和编辑数据，梳理表关系，把查询结果变成图表。在同一套桌面工作台里管理数据库、缓存和消息队列。</p>
           <div class="download-actions">
-            <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载 Windows 版</a>
+            <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载 Mac 版</a>
+            <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载 Windows 版</a>
             <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手</a>
           </div>
-          <p class="platform-note"><span>Windows 10 / 11</span><span>x64</span><span>MIT 开源</span></p>
+          <p class="platform-note"><span>macOS · Apple 芯片（M 系列）</span><span>Windows 10 / 11 · x64</span><span>MIT 开源</span></p>
       </div>
     </section>
 
@@ -487,11 +496,29 @@
 
     <section class="download-band" id="download" aria-labelledby="download-title">
       <div class="wrap download-inner">
-        <div>
+        <div class="download-heading">
           <h2 id="download-title">下载 DBFolio</h2>
-          <p>Windows 10 / 11 · x64 · 安装版与便携版</p>
+          <a class="release-link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.84">v1.0.0-alpha.84 预发布说明与校验文件</a>
         </div>
-        <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>查看发行版</a>
+        <div class="download-platforms">
+          <div class="download-platform">
+            <h3>macOS</h3>
+            <p>Apple 芯片（M 系列） · arm64</p>
+            <div class="platform-actions">
+              <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg" aria-label="下载 macOS DMG 安装包"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>DMG 安装包</a>
+              <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_app.zip" aria-label="下载 macOS App ZIP">App ZIP</a>
+            </div>
+          </div>
+          <div class="download-platform">
+            <h3>Windows</h3>
+            <p>Windows 10 / 11 · x64</p>
+            <div class="platform-actions">
+              <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_windows_x64_setup.exe" aria-label="下载 Windows EXE 安装包"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE 安装包</a>
+              <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_windows_x64_portable.zip" aria-label="下载 Windows 便携 ZIP">便携 ZIP</a>
+            </div>
+          </div>
+        </div>
+        <p class="download-note">Mac 预发布包尚未通过 Apple 公证，macOS 可能拦截首次打开。</p>
       </div>
     </section>
   </main>

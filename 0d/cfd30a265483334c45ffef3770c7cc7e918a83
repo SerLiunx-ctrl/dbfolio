@@ -1,0 +1,24 @@
+website/index.html
+  s_f823aea5f80980::t_e476a193160e1f 6
+  s_f823aea5f80980::t_c3805e0b53fd89 160-170,228-229,342-343,346,499,501,503-521
+docs/design.md
+  s_f823aea5f80980::t_a0da906d94767b 941-945,3347
+docs/roadmap.md
+  s_f823aea5f80980::t_c2d126d4758f7f 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "0dcfd30a265483334c45ffef3770c7cc7e918a83",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

@@ -35,6 +35,7 @@ import {
   FolderAddRegular,
   FolderRegular,
   InfoRegular,
+  LockClosedRegular,
   MoreHorizontalRegular,
   PinRegular,
   PinOffRegular,
@@ -291,9 +292,23 @@ const useStyles = makeStyles({
     minWidth: 0,
     display: "flex",
     flexDirection: "column",
+    containerType: "inline-size",
   },
-  nameRow: { display: "flex", alignItems: "center", minWidth: 0 },
-  readOnly: { flexShrink: 0, fontSize: "10px", color: tokens.colorNeutralForeground3 },
+  nameRow: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden" },
+  readOnly: {
+    flexShrink: 0,
+    fontSize: "10px",
+    color: tokens.colorNeutralForeground3,
+    "@container (max-width: 68px)": { display: "none" },
+  },
+  metaRow: { display: "flex", alignItems: "center", minWidth: 0 },
+  readOnlyIcon: {
+    display: "none",
+    flexShrink: 0,
+    marginInlineEnd: "3px",
+    color: tokens.colorNeutralForeground3,
+    "@container (max-width: 68px)": { display: "block" },
+  },
   name: {
     flex: "0 1 auto",
     minWidth: 0,
@@ -330,16 +345,17 @@ const useStyles = makeStyles({
     transition: "opacity 140ms cubic-bezier(0.33, 0, 0.67, 1)",
   },
   actions: {
-    flex: "0 0 34px",
+    flex: "0 0 50px",
     display: "flex",
     justifyContent: "flex-end",
     alignItems: "center",
+    gap: "2px",
     opacity: 0,
     pointerEvents: "none",
     transition: "opacity 120ms cubic-bezier(0.33, 0, 0.67, 1)",
     ":focus-within": { opacity: 1, pointerEvents: "auto" },
   },
-  actionsRetry: { opacity: 1, pointerEvents: "auto" },
+  actionsRetry: { flexBasis: "60px", opacity: 1, pointerEvents: "auto" },
   bottomBar: {
     flexShrink: 0,
     display: "flex",
@@ -594,7 +610,13 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     }
   };
 
+  const toggleSessionPin = (id: string) => {
+    void setSessionPinned(id, !pinnedSessionIds.includes(id))
+      .catch(error => notify.error(error, "保存固定会话失败"));
+  };
+
   const phases = useSessionStore(s => s.phases);
+  const menuSessionPinned = menu !== null && pinnedSessionIds.includes(menu.session.id);
   const renderSession = (session: SessionRecord, depth: number, pinnedRow = false) => {
     const connected = Boolean(statuses[session.id]);
     const active = activeSessionId === session.id;
@@ -604,6 +626,8 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     const stateLabel = busy ? (connected ? "正在断开" : "连接中") :
       failed ? (phase?.lost ? "连接已断开" : "连接失败") : connected ? "在线" : "未连接";
     const actionLabel = connected ? "断开连接" : failed ? "重试连接" : "连接";
+    const pinned = pinnedSessionIds.includes(session.id);
+    const pinLabel = pinned ? "取消固定会话" : "固定会话";
     return (
       <div
         key={session.id}
@@ -641,12 +665,17 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               <EnvironmentBadge sessionId={session.id} compact />
               {session.readOnly && <span className={styles.readOnly}>（只读）</span>}
             </span>
-            <span className={styles.meta} title={[
-              serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
-              session.filePath ?? endpointLabel(session),
-              pinnedRow ? (session.groupName ? folderLabel(session.groupName) : "未分组") : "",
-            ].filter(Boolean).join(" · ")}>
-              {endpointLabel(session)}
+            <span className={styles.metaRow}>
+              {session.readOnly && (
+                <LockClosedRegular className={styles.readOnlyIcon} fontSize={12} aria-label="只读模式" title="只读模式" />
+              )}
+              <span className={styles.meta} title={[
+                serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
+                session.filePath ?? endpointLabel(session),
+                pinnedRow ? (session.groupName ? folderLabel(session.groupName) : "未分组") : "",
+              ].filter(Boolean).join(" · ")}>
+                {endpointLabel(session)}
+              </span>
             </span>
           </span>
         </button>
@@ -662,6 +691,16 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
           onClick={event => event.stopPropagation()}
           onDoubleClick={event => event.stopPropagation()}
         >
+          <Tooltip content={pinLabel} relationship="description">
+            <Button
+              appearance="subtle"
+              size="small"
+              icon={pinned ? <PinOffRegular /> : <PinRegular />}
+              style={{ minWidth: 0, width: 24, padding: 0 }}
+              aria-label={pinLabel}
+              onClick={() => toggleSessionPin(session.id)}
+            />
+          </Tooltip>
           <Tooltip content={failed ? (phase?.error ?? actionLabel) : actionLabel} relationship="description">
             <Button
               appearance="subtle"
@@ -894,14 +933,14 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                 编辑会话
               </MenuItem>
               {onCopy && <MenuItem icon={<CopyRegular />} onClick={()=>{const source=menu.session;setMenu(null);onCopy(source);}}>复制会话</MenuItem>}
-              <MenuItem icon={pinnedSessionIds.includes(menu.session.id) ? <PinOffRegular/> : <PinRegular/>}
+              <MenuItem
+                icon={menuSessionPinned ? <PinOffRegular /> : <PinRegular />}
                 onClick={() => {
-                  const id = menu.session.id;
-                  const pinned = !pinnedSessionIds.includes(id);
                   setMenu(null);
-                  void setSessionPinned(id, pinned).catch(error => notify.error(error, "保存固定会话失败"));
-                }}>
-                {pinnedSessionIds.includes(menu.session.id) ? "取消固定会话" : "固定到顶部"}
+                  toggleSessionPin(menu.session.id);
+                }}
+              >
+                {menuSessionPinned ? "取消固定会话" : "固定到顶部"}
               </MenuItem>
               <MenuItem
                 icon={<FolderRegular />}

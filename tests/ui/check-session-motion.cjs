@@ -46,6 +46,60 @@ const assert = require('node:assert/strict');
     await page.mouse.up();
     assert.equal(await body.getByRole('button', { name: '演示会话 0', exact: true }).count(), 1);
 
+    // 固定操作复用右键菜单的设置，并保留原分组和当前选中的会话。
+    const originalRow = body.locator('[data-session-id="0"]');
+    const pinned = page.getByRole('region', { name: '固定会话', exact: true });
+    const pinButton = originalRow.getByRole('button', { name: '固定会话', exact: true });
+    const disconnect = originalRow.getByRole('button', { name: '断开连接', exact: true });
+    const connect = body.locator('[data-session-id="2"]').getByRole('button', { name: '连接', exact: true });
+    const activeSession = body.getByRole('button', { name: '演示会话 1', exact: true });
+    await page.locator('#session-test-panel').evaluate(panel => { panel.style.width = '200px'; });
+    await originalRow.hover();
+    for (const [pin, connection] of [
+      [pinButton, disconnect],
+      [body.locator('[data-session-id="2"]').getByRole('button', { name: '固定会话', exact: true }), connect],
+    ]) {
+      const pinBox = await pin.boundingBox();
+      const connectionBox = await connection.boundingBox();
+      assert(pinBox && connectionBox);
+      assert(pinBox.x + pinBox.width <= connectionBox.x);
+      assert.equal(pinBox.y, connectionBox.y);
+      const panelBox = await page.locator('#session-test-panel').boundingBox();
+      assert(panelBox && connectionBox.x + connectionBox.width <= panelBox.x + panelBox.width);
+    }
+    await page.locator('#session-test-panel').hover({ position: { x: 0, y: 0 } });
+    await pinButton.focus();
+    await pinButton.press('Enter');
+    await pinned.getByRole('button', { name: '演示会话 0', exact: true }).waitFor();
+    assert.equal(await session.count(), 1);
+    await originalRow.getByRole('button', { name: '取消固定会话', exact: true }).waitFor();
+    await session.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: '取消固定会话', exact: true }).waitFor();
+    await page.mouse.click(400, 10);
+    const pinnedRow = pinned.locator('[data-session-id="0"]');
+    await pinnedRow.hover();
+    await pinnedRow.getByRole('button', { name: '取消固定会话', exact: true }).click();
+    await pinned.waitFor({ state: 'detached' });
+    await pinButton.waitFor();
+    await session.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: '固定到顶部', exact: true }).click();
+    await originalRow.hover();
+    await originalRow.getByRole('button', { name: '取消固定会话', exact: true }).click();
+    await pinned.waitFor({ state: 'detached' });
+    assert.equal(await activeSession.getAttribute('aria-pressed'), 'true');
+    assert.equal(await session.getAttribute('aria-pressed'), 'false');
+    assert.equal(await originalRow.getByRole('img', { name: '在线', exact: true }).count(), 1);
+    const { pinWrites, connectionCalls } = await page.evaluate(() => ({
+      pinWrites: window.sessionCalls
+        .filter(call => call.command === 'settings_set' && call.args?.key === 'ui_pinned_sessions')
+        .map(call => JSON.parse(call.args.value)),
+      connectionCalls: window.sessionCalls.filter(call => ['session_connect', 'session_disconnect'].includes(call.command)),
+    }));
+    assert.deepEqual(pinWrites, [['0'], [], ['0'], []]);
+    assert.deepEqual(connectionCalls, []);
+    await page.locator('#session-test-panel').evaluate(panel => { panel.style.width = '300px'; });
+    console.log('PASS 会话行快捷固定/取消固定、分组和固定区更新、右键互通、键盘操作、窄栏位置和原连接状态。');
+
     await session.click({ button: 'right' });
     await page.getByRole('menuitem', { name: '移动到文件夹…' }).click();
     const dialog = page.getByRole('dialog', { name: '移动会话「演示会话 0」' });

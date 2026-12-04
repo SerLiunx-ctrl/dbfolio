@@ -1,0 +1,67 @@
+tests/ui/check-sql-export.cjs
+  s_f823aea5f80980::t_1ce2abe48bb037 1-35
+src/features/dictionary/dictionary.css
+  s_f823aea5f80980::t_a82211fc1f9e3c 3,5-25
+src/stores/useExplorerVisibility.ts
+  s_f823aea5f80980::t_1ce2abe48bb037 10,17,41-46,48-56
+tests/fixtures/view-adaptation.tsx
+  s_f823aea5f80980::t_0fffc5a028b8d2 8
+  s_f823aea5f80980::t_e8bfb488b363a5 19-25
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_39d4de3cecd02d 3
+tests/ui/check-view-adaptation.cjs
+  s_f823aea5f80980::t_0fffc5a028b8d2 2-29,31-46,58-60
+  s_f823aea5f80980::t_6ca0dc06eddb47 30
+src/app/ResizeHandle.tsx
+  s_f823aea5f80980::t_a82211fc1f9e3c 36,41,47,56,69,79,89-93,99,106,121
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_502eae095d0e24 186-187,568-570,572,674-683
+src/features/dictionary/DictionaryWorkspace.tsx
+  s_f823aea5f80980::t_a82211fc1f9e3c 12,20-23,31-47
+  s_f823aea5f80980::t_98f28655cca6eb 86-88,95-125
+tests/ui/check-session-motion.cjs
+  s_f823aea5f80980::t_ac559db9e0af93 49
+  s_f823aea5f80980::t_9594208928b8b3 1-48,50-65
+docs/design.md
+  s_f823aea5f80980::t_7e8f0db29c90c2 941-947,3355
+docs/roadmap.md
+  s_f823aea5f80980::t_e7c067a1b5f7d9 3-4
+package-lock.json
+  s_f823aea5f80980::t_8f60a596e09f97 3,9
+package.json
+  s_f823aea5f80980::t_a031acb54656db 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_e11f40a5896f36 1326
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_41f78ae8807abe 4
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_8be2a716197ddd 73,92,279,540-542,610,688,692,798
+src/features/sync/SourceFilters.tsx
+  s_f823aea5f80980::t_8e3596008ad910 15-16,23
+src/features/table/ResizableSchemaTable.tsx
+  s_f823aea5f80980::t_923dd72116d366 19-20
+src/features/transfer/SqlExportWorkspace.tsx
+  s_f823aea5f80980::t_415c24b3ac9a61 37-38,41,50-54,66-73
+tests/fixtures/dictionary.tsx
+  s_f823aea5f80980::t_d6049fd3c54f96 19
+tests/fixtures/sync-ui.tsx
+  s_f823aea5f80980::t_0b2408c5efd8d2 1
+tests/ui/check-dictionary.cjs
+  s_f823aea5f80980::t_fb3c1d4078ae27 7-41,58,62-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "92284ab2fb540549a7d38d0728e28309da5f70c9",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

@@ -27,6 +27,7 @@ import {
   type SortSpec,
 } from "../../ipc/types";
 import { useGridTheme } from "./register";
+import { GRID_HEADER_HEIGHT } from "./gridAppearance";
 import { TypeHeader } from "./TypeHeader";
 import { initialColumnSizing } from "./columnSizing";
 import { useNotify } from "../../app/toast";
@@ -190,7 +191,7 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
         rowData={rowData}
         columnDefs={columnDefs}
         defaultColDef={defaultColDef}
-        headerHeight={38}
+        headerHeight={GRID_HEADER_HEIGHT}
         getRowId={(params) => params.data.key}
         rowSelection={rowSelection}
         onCellFocused={(event) => {

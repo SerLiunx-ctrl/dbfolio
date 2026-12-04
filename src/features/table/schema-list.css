@@ -1,0 +1,103 @@
+/* 表格样式复用数据页配色和尺寸，原生表格保留拖动列宽及行内编辑。 */
+.dw-schema-scroll.dw-data-surface {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--dw-schema-border-fill);
+  border-radius: var(--dw-schema-radius);
+  background: var(--dw-schema-base);
+  color: var(--dw-schema-foreground);
+  --dw-schema-base: var(--dw-schema-background);
+  --dw-schema-header-fill: var(--dw-schema-header);
+  --dw-schema-row-fill: var(--dw-schema-alternate);
+  --dw-schema-border-fill: var(--dw-schema-border);
+}
+
+:root[data-density="compact"] [data-style] .dw-schema-scroll.dw-data-surface {
+  border-radius: var(--dw-schema-radius);
+}
+
+:root[data-surface-theme="custom"] .dw-schema-scroll.dw-data-surface {
+  --dw-schema-base: var(--dw-palette-surface);
+  --dw-schema-header-fill: var(--dw-tint);
+  --dw-schema-row-fill: var(--dw-tint);
+  color: var(--dw-palette-ink);
+  --dw-schema-border-fill: var(--dw-palette-border);
+}
+
+.dw-schema-scroll .dw-schema-list {
+  color: inherit;
+}
+
+.dw-schema-scroll .dw-schema-list > :is(thead, tbody) > tr {
+  border: 0;
+}
+
+.dw-schema-scroll .dw-schema-list > thead > tr.fui-TableRow {
+  height: var(--dw-schema-header-height);
+}
+
+.dw-schema-scroll .dw-schema-list > tbody > tr.fui-TableRow {
+  height: var(--dw-schema-row-height);
+  background: var(--dw-schema-base);
+}
+
+.dw-schema-scroll .dw-schema-list > tbody > tr:nth-child(even) {
+  background-image: linear-gradient(var(--dw-schema-row-fill), var(--dw-schema-row-fill));
+}
+
+.dw-schema-scroll .dw-schema-list > tbody > tr:hover {
+  background-image: linear-gradient(var(--dw-schema-hover), var(--dw-schema-hover));
+}
+
+.dw-schema-scroll .dw-schema-list :is(th, td) {
+  padding: 0 var(--dw-schema-cell-padding) !important;
+  border-block-end: 1px solid var(--dw-schema-border-fill);
+}
+
+.dw-schema-scroll .dw-schema-list .fui-TableHeaderCell {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  height: var(--dw-schema-header-height);
+  background-color: var(--dw-schema-base);
+  background-image: linear-gradient(var(--dw-schema-header-fill), var(--dw-schema-header-fill));
+  color: var(--dw-schema-header-ink);
+  font-size: var(--dw-schema-header-font-size) !important;
+}
+
+:root[data-surface-theme="custom"] .dw-schema-scroll .dw-schema-list .fui-TableHeaderCell {
+  color: var(--dw-palette-ink);
+}
+
+.dw-schema-scroll .dw-schema-list .fui-TableHeaderCell__button {
+  color: inherit;
+}
+
+.dw-schema-scroll .dw-schema-list .dw-schema-header-text {
+  font-weight: 500 !important;
+}
+
+.dw-schema-scroll .dw-schema-list .fui-TableCell {
+  color: inherit;
+  height: var(--dw-schema-row-height);
+  font-size: var(--dw-schema-font-size) !important;
+}
+
+.dw-schema-scroll[data-column-borders="true"] .dw-schema-list .fui-TableCell:not(:last-child) {
+  border-inline-end: 1px solid var(--dw-schema-border-fill);
+}
+
+.dw-schema-scroll .dw-schema-list .dw-schema-resizer::after {
+  inset-inline-end: 3px;
+  top: 35%;
+  height: 30%;
+  width: 2px;
+  background: var(--dw-schema-border-fill);
+}
+
+.dw-schema-scroll .dw-schema-list .dw-schema-resizer:is(:hover, :focus-visible)::after {
+  background: var(--colorBrandStroke1);
+}

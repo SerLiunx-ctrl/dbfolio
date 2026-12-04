@@ -1,4 +1,6 @@
 import {ViewColumnsPanel} from './ViewColumnsPanel';
+import { TableListToolbar } from "./TableListToolbar";
+import { SchemaListSurface } from "./SchemaListSurface";
 import {ResizableSchemaTable as Table,ResizableHeaderCell as TableHeaderCell} from './ResizableSchemaTable';
 import Editor from "@monaco-editor/react";
 import { useEditorTheme } from "../../useEditorTheme";
@@ -23,16 +25,19 @@ import {
   TableHeader,
   TableRow,
   makeStyles,
+  mergeClasses,
   tokens,
 } from "@fluentui/react-components";
 import {
   AddRegular,
+  ArrowClockwiseRegular,
   ArrowDownRegular,
-  ArrowSortRegular,
   ArrowUpRegular,
+  CheckmarkRegular,
   CodeRegular,
   CopyRegular,
   DeleteRegular,
+  DismissRegular,
   EditRegular,
   InfoRegular,
   LinkRegular,
@@ -73,6 +78,16 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: "8px",
     marginBottom: "10px",
+  },
+  schemaPanel: {
+    display: "flex",
+    flexDirection: "column",
+    flex: 1,
+    width: "100%",
+    minWidth: 0,
+    minHeight: 0,
+    boxSizing: "border-box",
+    overflow: "hidden",
   },
   spacer: { flex: 1 },
   sectionTitle: {
@@ -252,52 +267,51 @@ function TableColumnsPanel({
   if (draft && addIndex >= detail.columns.length) rows.push(renderAddRow());
 
   return (
-    <div className={styles.wrap} ref={rootRef}>
+    <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
       {canEdit && (
-        <div className={styles.toolbar}>
-          <Button
-            size="small"
-            icon={<AddRegular />}
-            disabled={draft !== null||dirtyFlags||flagsBusy}
-            onClick={() =>
-              startAdd({
-                first: false,
-                after: detail.columns[detail.columns.length - 1]?.name ?? null,
-              })
-            }
-          >
-            添加列
-          </Button>
-          <Button size="small" appearance="primary" disabled={flagsBusy||(!dirtyFlags&&!draft)||!!draft&&!draft.column.name.trim()} onClick={()=>setFlagsOpen(true)}>保存</Button>
-          <Button size="small" disabled={(!dirtyFlags&&!draft)||flagsBusy} onClick={()=>{setFlags({});setDraft(null);}}>废弃</Button>
+        <TableListToolbar className="dw-schema-toolbar" actions={
+          <>
+            <Button size="small" icon={<DismissRegular />} disabled={(!dirtyFlags && !draft) || flagsBusy} onClick={() => {
+              setFlags({});
+              setDraft(null);
+            }}>废弃</Button>
+            <Button size="small" appearance="primary" icon={<CheckmarkRegular />}
+              disabled={flagsBusy || (!dirtyFlags && !draft) || (draft !== null && !draft.column.name.trim())}
+              onClick={() => setFlagsOpen(true)}>保存</Button>
+            <Button size="small" icon={<DeleteRegular />} disabled={dirtyFlags || flagsBusy || draft !== null}
+              onClick={() => setDropTable(true)}>删除表</Button>
+          </>
+        }>
+          <Button size="small" icon={<AddRegular />} disabled={draft !== null || dirtyFlags || flagsBusy}
+            onClick={() => startAdd({ first: false, after: detail.columns[detail.columns.length - 1]?.name ?? null })}>添加列</Button>
+          <Button size="small" icon={<ArrowClockwiseRegular />} disabled={typeCatalog.loading}
+            title={typeCatalog.error ?? `服务器类型：${typeCatalog.catalog?.serverVersion ?? "未读取"}`}
+            onClick={typeCatalog.refresh}>刷新类型</Button>
           <span className={styles.addHint}>双击单元格编辑，保存后生效</span>
-          <Button size="small" disabled={typeCatalog.loading} title={typeCatalog.error??`服务器类型：${typeCatalog.catalog?.serverVersion??'未读取'}`} onClick={typeCatalog.refresh}>刷新类型</Button>
-          {typeCatalog.error&&<span className={styles.addHint} title={typeCatalog.error}>类型未核验</span>}
-          <div className={styles.spacer} />
-          <Button size="small" icon={<DeleteRegular />} disabled={dirtyFlags||flagsBusy||!!draft} onClick={() => setDropTable(true)}>
-            删除表
-          </Button>
-        </div>
+          {typeCatalog.error && <span className={styles.addHint} title={typeCatalog.error}>类型未核验</span>}
+        </TableListToolbar>
       )}
-      {engine === "sqlite" && <InfoHint label="SQLite 类型说明">声明类型直接来自 SQLite 元数据；varchar(256) 等声明按类型亲和性处理，不自动限制文本长度。</InfoHint>}
-      <Table kind="structure" engine={engine} className={"dw-schema-list dw-inline-columns"+(engine!=="mysql"?" dw-inline-columns-standard":"")} size="extra-small" aria-label="列信息">
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell style={{ width: 36 }}>#</TableHeaderCell>
-            <TableHeaderCell>名称</TableHeaderCell>
-            <TableHeaderCell>{engine === "sqlite" ? "声明类型" : "类型"}</TableHeaderCell>
-            <TableHeaderCell>长度/集合</TableHeaderCell>
-            <TableHeaderCell style={{ width: 60 }}>可空</TableHeaderCell>
-            {caps.unsigned&&<TableHeaderCell style={{width:76}}>无符号</TableHeaderCell>}
-            <TableHeaderCell>默认值</TableHeaderCell>
-            <TableHeaderCell style={{width:76}}>自动增长</TableHeaderCell>{caps.onUpdate&&<TableHeaderCell>ON UPDATE</TableHeaderCell>}
-            <TableHeaderCell style={{width:76}}>键</TableHeaderCell>
-            <TableHeaderCell>注释</TableHeaderCell>
-            <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>{rows}</TableBody>
-      </Table>
+      <SchemaListSurface ref={rootRef}>
+        {engine === "sqlite" && <InfoHint label="SQLite 类型说明">声明类型直接来自 SQLite 元数据；varchar(256) 等声明按类型亲和性处理，不自动限制文本长度。</InfoHint>}
+        <Table kind="structure" engine={engine} className={"dw-schema-list dw-inline-columns"+(engine!=="mysql"?" dw-inline-columns-standard":"")} size="extra-small" aria-label="列信息">
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell style={{ width: 36 }}>#</TableHeaderCell>
+              <TableHeaderCell>名称</TableHeaderCell>
+              <TableHeaderCell>{engine === "sqlite" ? "声明类型" : "类型"}</TableHeaderCell>
+              <TableHeaderCell>长度/集合</TableHeaderCell>
+              <TableHeaderCell style={{ width: 60 }}>可空</TableHeaderCell>
+              {caps.unsigned&&<TableHeaderCell style={{width:76}}>无符号</TableHeaderCell>}
+              <TableHeaderCell>默认值</TableHeaderCell>
+              <TableHeaderCell style={{width:76}}>自动增长</TableHeaderCell>{caps.onUpdate&&<TableHeaderCell>ON UPDATE</TableHeaderCell>}
+              <TableHeaderCell style={{width:76}}>键</TableHeaderCell>
+              <TableHeaderCell>注释</TableHeaderCell>
+              <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>{rows}</TableBody>
+        </Table>
+      </SchemaListSurface>
 
       <ConfirmSqlDialog open={flagsOpen} title={draft?"添加列":"保存列属性"} sessionId={tab.sessionId} tabId={tab.id} warning={engine==="sqlite"?"SQLite 修改类型、默认值或可空性时会在事务内重建表；保留原约束、索引和触发器，数据不兼容时整批回滚。":engine==="dameng"?"达梦 DDL 可能隐式提交；多条变更中途失败时，已执行部分可能保留，请刷新核对。":"类型或可空性变更可能因现有数据不兼容而失败，并可能重建或锁定表。"} loadPreview={()=>api.ddlPreview(tab.sessionId,tab.database,draft?addSpec():flagSpec)} onApply={draft?saveAdd:saveFlags} onClose={()=>setFlagsOpen(false)} onDone={()=>setFlagsOpen(false)}/>
       {rowMenu && (
@@ -484,84 +498,81 @@ export function IndexesPanel({
   const canEdit = !readOnly && detail.kind === "table";
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.toolbar}>
-        <div className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-          <ArrowSortRegular fontSize={16} />
-          索引
-        </div>
-        <div className={styles.spacer} />
-        {detail.kind === "table" && <span title={readOnly ? "当前会话为只读模式" : undefined}>
+    <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
+      {detail.kind === "table" && <TableListToolbar className="dw-schema-toolbar">
+        <span title={readOnly ? "当前会话为只读模式" : undefined}>
           <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setIndexDialog({})}>
             新建索引
           </Button>
-        </span>}
-      </div>
-      {detail.indexes.length === 0 ? (
-        <div className={styles.empty}>无索引</div>
-      ) : (
-        <Table kind="indexes" engine={engine} className="dw-schema-list" size="extra-small" aria-label="索引信息">
-          <TableHeader>
-            <TableRow>
-              <TableHeaderCell>名称</TableHeaderCell>
-              <TableHeaderCell>类型</TableHeaderCell>
-              <TableHeaderCell>列</TableHeaderCell>
-              <TableHeaderCell>方法</TableHeaderCell>
-              {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {detail.indexes.map((index: IndexMeta) => (
-              <TableRow key={index.name} onContextMenu={event => { event.preventDefault(); setIndexMenu({index, x: event.clientX, y: event.clientY}); }}>
-                <TableCell>
-                  {index.definition
-                    ? <button type="button" className="dw-metadata-column-link" title="查看索引定义"
-                        onClick={() => setIndexDefinition(index)}>{index.name}</button>
-                    : <span className={styles.mono}>{index.name}</span>}
-                </TableCell>
-                <TableCell>
-                  <MetadataTag category="index" value={index.primary ? "主键" : index.unique ? "唯一" : "普通"} />
-                </TableCell>
-                <TableCell className="dw-index-columns">
-                  <span className={styles.mono}>
-                    <TypedColumns
-                      onColumnClick={onColumnClick}
-                      names={index.columns.map(c => c.name)}
-                      columns={detail.columns}
-                      suffixes={index.columns.map(c => `${c.prefixLen ? `(${c.prefixLen})` : ""}${c.desc ? " DESC" : ""}`)}
-                    />
-                  </span>
-                </TableCell>
-                <TableCell><MetadataTag category="method" value={index.method ?? ""} /></TableCell>
-                {canEdit && (
-                  <TableCell className="dw-schema-actions">
-                    {!index.primary && (
-                      <span className="dw-schema-action-row">
-                        <Button
-                          appearance="subtle"
-                          size="small"
-                          icon={<EditRegular />}
-                          aria-label="编辑索引"
-                          disabled={Boolean(index.editUnsupportedReason)}
-                          title={index.editUnsupportedReason ?? undefined}
-                          onClick={() => setIndexDialog({ initial: index })}
-                        />
-                        <Button
-                          appearance="subtle"
-                          size="small"
-                          icon={<DeleteRegular />}
-                          aria-label="删除索引"
-                          onClick={() => setDropIndex(index)}
-                        />
-                      </span>
-                    )}
-                  </TableCell>
-                )}
+        </span>
+      </TableListToolbar>}
+      <SchemaListSurface>
+        {detail.indexes.length === 0 ? (
+          <div className={styles.empty}>无索引</div>
+        ) : (
+          <Table kind="indexes" engine={engine} className="dw-schema-list" size="extra-small" aria-label="索引信息">
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>名称</TableHeaderCell>
+                <TableHeaderCell>类型</TableHeaderCell>
+                <TableHeaderCell>列</TableHeaderCell>
+                <TableHeaderCell>方法</TableHeaderCell>
+                {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+            </TableHeader>
+            <TableBody>
+              {detail.indexes.map((index: IndexMeta) => (
+                <TableRow key={index.name} onContextMenu={event => { event.preventDefault(); setIndexMenu({index, x: event.clientX, y: event.clientY}); }}>
+                  <TableCell>
+                    {index.definition
+                      ? <button type="button" className="dw-metadata-column-link" title="查看索引定义"
+                          onClick={() => setIndexDefinition(index)}>{index.name}</button>
+                      : <span className={styles.mono}>{index.name}</span>}
+                  </TableCell>
+                  <TableCell>
+                    <MetadataTag category="index" value={index.primary ? "主键" : index.unique ? "唯一" : "普通"} />
+                  </TableCell>
+                  <TableCell className="dw-index-columns">
+                    <span className={styles.mono}>
+                      <TypedColumns
+                        onColumnClick={onColumnClick}
+                        names={index.columns.map(c => c.name)}
+                        columns={detail.columns}
+                        suffixes={index.columns.map(c => `${c.prefixLen ? `(${c.prefixLen})` : ""}${c.desc ? " DESC" : ""}`)}
+                      />
+                    </span>
+                  </TableCell>
+                  <TableCell><MetadataTag category="method" value={index.method ?? ""} /></TableCell>
+                  {canEdit && (
+                    <TableCell className="dw-schema-actions">
+                      {!index.primary && (
+                        <span className="dw-schema-action-row">
+                          <Button
+                            appearance="subtle"
+                            size="small"
+                            icon={<EditRegular />}
+                            aria-label="编辑索引"
+                            disabled={Boolean(index.editUnsupportedReason)}
+                            title={index.editUnsupportedReason ?? undefined}
+                            onClick={() => setIndexDialog({ initial: index })}
+                          />
+                          <Button
+                            appearance="subtle"
+                            size="small"
+                            icon={<DeleteRegular />}
+                            aria-label="删除索引"
+                            onClick={() => setDropIndex(index)}
+                          />
+                        </span>
+                      )}
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </SchemaListSurface>
 
       {indexMenu && <ContextMenuPortal>
         <div className={styles.menuOverlay} onClick={() => setIndexMenu(null)} onContextMenu={event => { event.preventDefault(); setIndexMenu(null); }} />
@@ -647,77 +658,74 @@ export function ForeignKeysPanel({
   };
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.toolbar}>
-        <div className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-          <LinkRegular fontSize={16} />
-          外键
-        </div>
-        <div className={styles.spacer} />
-        {!readOnly && detail.kind === "table" && engine === "sqlite" && (
-          <span className={styles.muted}>SQLite 不支持 ALTER 外键，需重建表</span>
-        )}
+    <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
+      <TableListToolbar className="dw-schema-toolbar">
         <span title={readOnly ? "当前会话为只读模式" : engine === "sqlite" ? "SQLite 修改外键需要重建表" : detail.kind !== "table" ? "视图不支持添加外键" : undefined}>
           <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setFkDialog({})}>
             添加外键
           </Button>
         </span>
-      </div>
-      {detail.foreignKeys.length === 0 ? (
-        <div className={styles.empty}>无外键</div>
-      ) : (
-        <Table kind="foreignKeys" engine={engine} className="dw-schema-list" size="extra-small" aria-label="外键信息">
-          <TableHeader>
-            <TableRow>
-              <TableHeaderCell>名称</TableHeaderCell>
-              <TableHeaderCell>列</TableHeaderCell>
-              <TableHeaderCell>引用</TableHeaderCell>
-              <TableHeaderCell>删除规则</TableHeaderCell>
-              <TableHeaderCell>更新规则</TableHeaderCell>
-              {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {detail.foreignKeys.map((fk: ForeignKeyMeta) => (
-              <TableRow key={fk.name}>
-                <TableCell>
-                  <span className={styles.mono}>{fk.name}</span>
-                </TableCell>
-                <TableCell>
-                  <span className={styles.mono}><TypedColumns names={fk.columns} columns={detail.columns} onColumnClick={onColumnClick}/></span>
-                </TableCell>
-                <TableCell>
-                  <span className={styles.mono}>
-                    <button type="button" className="dw-metadata-column-link" aria-label={`打开引用表 ${fk.refTable} 的结构`} title={`打开引用表 ${fk.refTable} 的结构`} onClick={()=>navigateReference(fk,fk.refColumns[0]??"")}>{fk.refSchema ?? fk.refDatabase ? `${fk.refSchema ?? fk.refDatabase}.` : ""}{fk.refTable}</button>(<TypedColumns names={fk.refColumns} columns={referenceColumns(fk)} onColumnClick={name=>navigateReference(fk,name)} linkLabel={name=>`在引用表 ${fk.refTable} 的结构中定位字段 ${name}`}/>)
-                  </span>
-                </TableCell>
-                <TableCell><MetadataTag category="rule" value={fk.onDelete} /></TableCell>
-                <TableCell><MetadataTag category="rule" value={fk.onUpdate} /></TableCell>
-                {canEdit && (
-                  <TableCell className="dw-schema-actions">
-                    <span className="dw-schema-action-row">
-                    <Button
-                      appearance="subtle"
-                      size="small"
-                      icon={<EditRegular />}
-                      aria-label="编辑外键"
-                      onClick={() => setFkDialog({ initial: fk })}
-                    />
-                    <Button
-                      appearance="subtle"
-                      size="small"
-                      icon={<DeleteRegular />}
-                      aria-label="删除外键"
-                      onClick={() => setDropFk(fk)}
-                    />
+        {!readOnly && detail.kind === "table" && engine === "sqlite" && (
+          <span className={styles.muted}>SQLite 不支持 ALTER 外键，需重建表</span>
+        )}
+      </TableListToolbar>
+      <SchemaListSurface>
+        {detail.foreignKeys.length === 0 ? (
+          <div className={styles.empty}>无外键</div>
+        ) : (
+          <Table kind="foreignKeys" engine={engine} className="dw-schema-list" size="extra-small" aria-label="外键信息">
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>名称</TableHeaderCell>
+                <TableHeaderCell>列</TableHeaderCell>
+                <TableHeaderCell>引用</TableHeaderCell>
+                <TableHeaderCell>删除规则</TableHeaderCell>
+                <TableHeaderCell>更新规则</TableHeaderCell>
+                {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {detail.foreignKeys.map((fk: ForeignKeyMeta) => (
+                <TableRow key={fk.name}>
+                  <TableCell>
+                    <span className={styles.mono}>{fk.name}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={styles.mono}><TypedColumns names={fk.columns} columns={detail.columns} onColumnClick={onColumnClick}/></span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={styles.mono}>
+                      <button type="button" className="dw-metadata-column-link" aria-label={`打开引用表 ${fk.refTable} 的结构`} title={`打开引用表 ${fk.refTable} 的结构`} onClick={()=>navigateReference(fk,fk.refColumns[0]??"")}>{fk.refSchema ?? fk.refDatabase ? `${fk.refSchema ?? fk.refDatabase}.` : ""}{fk.refTable}</button>(<TypedColumns names={fk.refColumns} columns={referenceColumns(fk)} onColumnClick={name=>navigateReference(fk,name)} linkLabel={name=>`在引用表 ${fk.refTable} 的结构中定位字段 ${name}`}/>)
                     </span>
                   </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+                  <TableCell><MetadataTag category="rule" value={fk.onDelete} /></TableCell>
+                  <TableCell><MetadataTag category="rule" value={fk.onUpdate} /></TableCell>
+                  {canEdit && (
+                    <TableCell className="dw-schema-actions">
+                      <span className="dw-schema-action-row">
+                      <Button
+                        appearance="subtle"
+                        size="small"
+                        icon={<EditRegular />}
+                        aria-label="编辑外键"
+                        onClick={() => setFkDialog({ initial: fk })}
+                      />
+                      <Button
+                        appearance="subtle"
+                        size="small"
+                        icon={<DeleteRegular />}
+                        aria-label="删除外键"
+                        onClick={() => setDropFk(fk)}
+                      />
+                      </span>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </SchemaListSurface>
 
       {fkDialog && (
         <ForeignKeyDialog

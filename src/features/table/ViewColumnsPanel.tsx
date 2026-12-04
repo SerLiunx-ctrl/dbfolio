@@ -3,6 +3,7 @@ import type { Engine, TableMeta } from '../../ipc/types';
 import { fieldTypeStyle } from '../grid/valueColor';
 import { splitColumnType } from './columnCapabilities';
 import { ResizableSchemaTable, ResizableHeaderCell } from './ResizableSchemaTable';
+import { SchemaListSurface } from './SchemaListSurface';
 import { useColumnFocus, type ColumnFocusRequest } from './useColumnFocus';
 
 export function ViewColumnsPanel({ detail, engine, active, columnFocus }: {
@@ -10,7 +11,7 @@ export function ViewColumnsPanel({ detail, engine, active, columnFocus }: {
 }) {
   const { rootRef, highlightedColumn } = useColumnFocus(columnFocus, active, detail.columns);
   const comments = detail.columns.some(column => Boolean(column.comment));
-  return <div ref={rootRef} className="dw-view-columns" style={{ overflow: 'auto', minHeight: 0, flex: 1, padding: '10px 16px' }}>
+  return <SchemaListSurface ref={rootRef} className="dw-view-columns">
     <ResizableSchemaTable kind="structure" engine={engine} scopeId="view-columns" size="extra-small" aria-label="视图列信息" className="dw-schema-list">
       <TableHeader><TableRow>
         <ResizableHeaderCell>#</ResizableHeaderCell><ResizableHeaderCell>名称</ResizableHeaderCell>
@@ -28,5 +29,5 @@ export function ViewColumnsPanel({ detail, engine, active, columnFocus }: {
         </TableRow>;
       })}</TableBody>
     </ResizableSchemaTable>
-  </div>;
+  </SchemaListSurface>;
 }

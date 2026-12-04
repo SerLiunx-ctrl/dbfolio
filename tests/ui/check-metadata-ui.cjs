@@ -63,7 +63,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.evaluate(z => { document.body.style.zoom = String(z); }, zoom);
         await horizontal();
         const row = await page.getByRole('row').nth(1).boundingBox();
-        assert(row.height <= 30 * zoom, '不因按钮堆叠撑高行');
+        // 折叠边框和缩放取整会增加约半个视口像素。
+        assert(row.height <= 30 * zoom + 1, '不因按钮堆叠撑高行');
       }
       await page.getByRole('button', { name: '添加列', exact: true }).click();
       await horizontal();

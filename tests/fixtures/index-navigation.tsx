@@ -22,7 +22,7 @@ document.documentElement.dataset.density = 'compact';
 connectionBridge.isOffline = () => false;
 useSessionStore.setState({sessions:[{id:'s',name:'隔离测试',engine,readOnly:params.has('readonly')} as any]});
 const longName = 'column_with_a_very_long_business_identifier_for_composite_index_layout';
-const columns = Array.from({length:70},(_,i)=>({name:i===0?'id':i===35?longName:i===65?target:`column_${i}`,ordinal:i+1,rawType:'varchar(80)',nullable:true,autoIncrement:false,unsigned:false}));
+const columns = Array.from({length:70},(_,i)=>({name:i===0?'id':i===35?longName:i===65?target:`column_${i}`,ordinal:i+1,rawType:'varchar(80)',canonical:{kind:'string',len:80},nullable:true,autoIncrement:false,unsigned:false}));
 const indexColumnNames = ['id','column_2','column_3','column_4','column_5','column_6','column_7','column_8','column_9',longName,target];
 const detail = {name:'items',kind:'table',columns,primaryKey:[],indexes:[
   {name:'idx_target',unique:false,columns:indexColumnNames.map((name,i)=>({name,...(i===indexColumnNames.length-1?{prefixLen:10,desc:true}:{})})),method:'BTREE'},
@@ -39,6 +39,7 @@ w.calls=[];w.target=target;w.longName=longName;w.indexColumnNames=indexColumnNam
 w.__TAURI_INTERNALS__={invoke:async(command:string,args:any)=>{
   w.calls.push({command,args});
   if(command==='meta_table_detail')return {...detail,name:args.table};
+  if(command==='query_execute')return {columns,rows:[columns.map(()=>['text','第一行']),columns.map(()=>['text','第二行'])],affected:null};
   if(command==='meta_column_types')return {engine,serverVersion:'fixture',types:[]};
   if(command==='meta_storage_engines')return ['InnoDB'];
   if(command==='meta_charsets')return [{charset:'utf8mb4',defaultCollation:'utf8mb4_bin'}];
@@ -52,7 +53,7 @@ w.__TAURI_INTERNALS__={invoke:async(command:string,args:any)=>{
 function Draft(){const tab=useTabStore(s=>s.tabs[0]);return <CreateTableWorkspace tab={tab as any}/>;}
 function App(){
   const [table,setTable]=useState('items');w.switchTable=()=>setTable('other');
-  return <FluentProvider theme={buildTheme(mode!=='light','#2ca83b',mode==='oled'?'oled':'aurora')} data-color-mode={mode==='light'?'light':'dark'} style={{height:'100vh',display:'flex',flexDirection:'column'}}>
+  return <FluentProvider theme={buildTheme(mode!=='light','#2ca83b',mode==='oled'?'oled':'aurora')} data-style={params.has('tableStyles')?(mode==='oled'?'oled':'aurora'):undefined} data-color-mode={mode==='light'?'light':'dark'} style={{height:'100vh',display:'flex',flexDirection:'column'}}>
     {params.has('draft')?<Draft/>:<TableWorkspace active tab={{id:table,kind:'table',sessionId:'s',database:'db',schema:engine==='postgres'?'public':null,table,view:params.has('structure')?'structure':'indexes',title:table}}/>}
   </FluentProvider>;
 }

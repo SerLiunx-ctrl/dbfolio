@@ -33,6 +33,7 @@ import { ImageValueDialog, type ImageValueTarget } from './ImageValueDialog';
 import { isNullValue, isReadOnlyValue } from "../../ipc/types";
 import { parseCell } from "./value";
 import { useGridTheme } from "./register";
+import { GRID_HEADER_HEIGHT } from "./gridAppearance";
 import { TypeHeader } from "./TypeHeader";
 import { initialColumnSizing } from "./columnSizing";
 import { useNotify } from "../../app/toast";
@@ -661,7 +662,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
           getRowId={(params) => params.data.id}
           rowSelection={rowSelection}
           rowClassRules={rowClassRules}
-          headerHeight={38}
+          headerHeight={GRID_HEADER_HEIGHT}
           onCellFocused={(event) => {
             const colId =
               event.column && typeof event.column === "object"

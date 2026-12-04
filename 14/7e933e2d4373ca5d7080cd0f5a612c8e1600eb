@@ -1,0 +1,39 @@
+tests/ui/check-session-motion.cjs
+  s_f823aea5f80980::t_ac559db9e0af93 49-102
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_bf05c477688cc7 38
+  s_f823aea5f80980::t_75b6797d2f7a6a 295-310,348,352,358,613-617,619,629-630,668-678,694-703,936-937,940-943
+tests/fixtures/session-motion.tsx
+  s_f823aea5f80980::t_ac559db9e0af93 2-40
+  s_f823aea5f80980::t_57c47f72e440bf 1
+docs/design.md
+  s_f823aea5f80980::t_fe2749d9d5e918 941-944,1017,3377
+docs/roadmap.md
+  s_f823aea5f80980::t_12c8db88150617 3-4
+package-lock.json
+  s_f823aea5f80980::t_06a68fd96ded68 3,9
+package.json
+  s_f823aea5f80980::t_80a7fde3daab41 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_e5886bd11ed63c 1326
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_27eb24e34dbe21 3
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_6c28be88ed4530 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "147e933e2d4373ca5d7080cd0f5a612c8e1600eb",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

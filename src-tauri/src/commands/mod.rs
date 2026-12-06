@@ -5,6 +5,7 @@ pub mod updater;
 pub mod image;
 pub mod mysql_tools;
 pub mod ddl;
+pub mod database_design;
 pub mod meta;
 pub mod query;
 pub mod redis;

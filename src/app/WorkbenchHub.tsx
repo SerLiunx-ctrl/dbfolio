@@ -2,12 +2,12 @@ import {useShortcut,useShortcutLabel} from './shortcuts';
 import {InfoHint} from '../common/InfoHint';
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, DialogActions, Input, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, tokens, useRestoreFocusTarget } from "@fluentui/react-components";
-import { DataBarVerticalRegular, AddRegular, AppFolderRegular, ArrowUndoRegular, ArrowResetRegular, FullScreenMaximizeRegular, InfoRegular, DeleteRegular, SaveRegular, DismissRegular, SettingsRegular, TabDesktopRegular, ChevronDownRegular } from "@fluentui/react-icons";
+import { DataBarVerticalRegular, AddRegular, AppFolderRegular, ArrowUndoRegular, ArrowResetRegular, FullScreenMaximizeRegular, InfoRegular, DeleteRegular, SaveRegular, DismissRegular, SettingsRegular, TabDesktopRegular, ChevronDownRegular, SparkleRegular } from "@fluentui/react-icons";
 import { useFocusMode, toggleFocusMode } from "../stores/useFocusMode";
 import { useLocalUndo, undoLocal } from "../stores/useLocalUndo";
 import { applyLayout, BUILTIN_LAYOUTS, deleteLayoutPreset, loadLayoutPresets, saveLayoutPreset, useLayoutPresets } from "../stores/useLayoutPresets";
 import { useSessionStore } from "../stores/useSessionStore";
-import { useTabStore } from "../stores/useTabStore";
+import { isGlobalWorkspaceTab, useTabStore } from "../stores/useTabStore";
 import { useNotify } from "./toast";
 import { AboutDialog } from "../features/settings/AboutContent";
 
@@ -27,13 +27,13 @@ export function WorkbenchHub() {
     const reopen = async () => {
       if (reopening.current) return;
       const sessions = useSessionStore.getState(), ids = sessions.sessions.map(s => s.id);
-      const candidate = useTabStore.getState().recentlyClosed.filter(t => (t.kind==="sync"||t.kind==="sqlExport")||ids.includes(t.sessionId)).slice(-1)[0];
+      const candidate = useTabStore.getState().recentlyClosed.filter(t => isGlobalWorkspaceTab(t) || ids.includes(t.sessionId)).slice(-1)[0];
       if (!candidate) return;
       reopening.current = true;
       try {
-        if (candidate.kind!=="sync"&&candidate.kind!=="sqlExport"&&!sessions.statuses[candidate.sessionId]) await sessions.connect(candidate.sessionId);
+        if (!isGlobalWorkspaceTab(candidate) && !sessions.statuses[candidate.sessionId]) await sessions.connect(candidate.sessionId);
         const tab = useTabStore.getState().reopenClosed(ids,candidate.id);
-        if (tab) { if(tab.kind!=="sync"&&tab.kind!=="sqlExport")sessions.setActiveSession(tab.sessionId); window.dispatchEvent(new Event("dw:show-workspace")); }
+        if (tab) { if (!isGlobalWorkspaceTab(tab)) sessions.setActiveSession(tab.sessionId); window.dispatchEvent(new Event("dw:show-workspace")); }
       } catch (e) { notify.error(e, "恢复页签失败"); } finally { reopening.current = false; }
     };
     const layout = () => { setError(""); setDialog("layout"); void loadLayoutPresets().catch(e => setError(String(e))); };
@@ -61,6 +61,7 @@ export function WorkbenchHub() {
     {focus && <Button size="small" appearance="subtle" icon={<FullScreenMaximizeRegular />} onClick={toggleFocusMode} title={`退出专注模式 (${focusKey})`}>退出专注</Button>}
     {entries.length > 0 && <Button size="small" appearance="subtle" icon={<ArrowUndoRegular />} aria-label={"撤销" + entries.slice(-1)[0]!.label} title={"撤销" + entries.slice(-1)[0]!.label + ` (${undoKey})`} disabled={undoBusy} onClick={undo} />}
     <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} ref={aboutTarget} size="small" appearance="subtle" icon={<AppFolderRegular />} title="工作区布局、页签恢复与关于" aria-label="工作区菜单" /></MenuTrigger><MenuPopover><MenuList>
+      <MenuItem icon={<SparkleRegular />} onClick={() => emit("dw:database-design")}>AI 数据库设计</MenuItem>
       <MenuItem icon={<DataBarVerticalRegular />} onClick={() => emit("dw:analysis")}>数据分析与图表…</MenuItem>
       <MenuItem icon={<AddRegular />} onClick={() => emit("dw:generation")}>数据生成…</MenuItem>
       <MenuItem icon={<AppFolderRegular />} onClick={() => emit("dw:layouts")}>工作区布局…</MenuItem>

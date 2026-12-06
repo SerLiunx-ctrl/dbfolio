@@ -2,6 +2,7 @@ import {isMessageQueue,ENGINE_LABELS} from './features/sessions/engine';
 import {MqWorkspace} from './features/message-queue/MqWorkspace';
 import {PgExtensionsWorkspace} from './features/postgres/PgExtensionsWorkspace';
 import {DictionaryWorkspace} from './features/dictionary/DictionaryWorkspace';
+import { DatabaseDesignWorkspace } from "./features/databaseDesign/DatabaseDesignWorkspace";
 import {useSettingsShortcut,useShortcut,useShortcutLabel} from './app/shortcuts';
 import { isMacDesktopApp } from "./app/platform";
 import {useShortcutStore} from './stores/useShortcutStore';
@@ -63,6 +64,7 @@ import {
   DismissCircleRegular,
   PinOffRegular,
   PinRegular,
+  SparkleRegular,
   TableRegular,
 } from "@fluentui/react-icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -85,8 +87,7 @@ import { TableWorkspace } from "./features/table/TableWorkspace";
 import type { SessionRecord } from "./ipc/types";
 import { useSessionStore } from "./stores/useSessionStore";
 import { useSettingsStore } from "./stores/useSettingsStore";
-import { useTabStore } from "./stores/useTabStore";
-import { type WorkspaceTab } from "./stores/useTabStore";
+import { isGlobalWorkspaceTab, useTabStore, type WorkspaceTab } from "./stores/useTabStore";
 import { useAppTheme, useIsDark } from "./theme";
 
 const useStyles = makeStyles({
@@ -292,6 +293,12 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase300,
   },
+  welcomeActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: "6px",
+  },
   welcomeIcon: {
     color: "var(--dw-accent)",
     opacity: 0.85,
@@ -336,6 +343,7 @@ const WorkspaceContent = memo(function WorkspaceContent({tab,active}:{tab:Worksp
   const session=useSessionStore(s=>s.sessions.find(v=>v.id===tab.sessionId));
   if(session?.allowedDatabases && tab.database && !session.allowedDatabases.includes(tab.database)) return <div role="alert" style={{padding:24}}>数据库「{tab.database}」不在本会话允许范围内。请在会话设置中调整数据库范围。</div>;
   if(tab.kind==="sqlExport")return <SqlExportWorkspace tab={tab}/>;
+  if(tab.kind==="databaseDesign")return <DatabaseDesignWorkspace tabId={tab.id}/>;
   if(tab.kind==="mysqlTool")return <MysqlToolsWorkspace tab={tab}/>;
   if(tab.kind==="sync")return <SyncWorkspace tab={tab} active={active}/>;
   if(tab.kind==='messageQueue')return <MqWorkspace tab={tab} active={active&&!uiInactive}/>;
@@ -391,6 +399,7 @@ function AppShell() {
   const closeOthers = useTabStore((s) => s.closeOthers);
   const closeAllUnpinned = useTabStore((s) => s.closeAllUnpinned);
   const togglePin = useTabStore((s) => s.togglePin);
+  const openDatabaseDesign = useTabStore((s) => s.openDatabaseDesign);
 
   const [copyingSession,setCopyingSession]=useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -433,6 +442,10 @@ function AppShell() {
   }, [notify]);
 
   useEffect(() => { const show=()=>{setSettingsOpen(false);}; window.addEventListener("dw:show-workspace",show);return()=>window.removeEventListener("dw:show-workspace",show); }, []);
+  useEffect(() => {
+    window.addEventListener("dw:database-design", openDatabaseDesign);
+    return () => window.removeEventListener("dw:database-design", openDatabaseDesign);
+  }, [openDatabaseDesign]);
 
   useEffect(() => {
     const show=(event:Event)=>{setSettingsCategory((event as CustomEvent<{category?:string}>).detail?.category??"appearance");setSettingsOpen(true);};
@@ -475,14 +488,9 @@ function AppShell() {
     return () => element.removeEventListener("wheel", handler);
   }, [mac]);
 
-  const sessionTabs = tabs.filter(
-    (tab) =>
-      (tab.kind==="sync"||tab.kind==="sqlExport") || (Boolean(activeSessionId) &&
-      tab.sessionId === activeSessionId &&
-      mountedSessions.current.has(activeSessionId!)),
-  );
-
-  const visibleTabs: WorkspaceTab[] = sessionTabs;
+  const isTabVisible = (tab: WorkspaceTab) =>
+    isGlobalWorkspaceTab(tab) || (tab.sessionId === activeSessionId && mountedSessions.current.has(tab.sessionId));
+  const visibleTabs = tabs.filter(isTabVisible);
 
   useActiveTabScroll(tabStripRef,
     JSON.stringify([activeSessionId, activeId, zoom, wrapTabs, visibleTabs.map(tab => [tab.id, tab.title])]),
@@ -491,7 +499,7 @@ function AppShell() {
   // 切换会话或连接状态变化时，自动激活可见页签
   useEffect(() => {
     const activeTab = tabs.find((tab) => tab.id === activeId);
-    if(activeTab?.kind==="sync"||activeTab?.kind==="sqlExport")return;
+    if (isGlobalWorkspaceTab(activeTab)) return;
     if (!activeSessionId || !mountedSessions.current.has(activeSessionId)) {
       if (activeId && activeTab) {
         setActiveTab(null);
@@ -499,7 +507,7 @@ function AppShell() {
       return;
     }
     if(!activeId&&selectedDatabase?.sessionId===activeSessionId)return;
-    const visible = tabs.filter((tab) => (tab.kind==="sync"||tab.kind==="sqlExport") || tab.sessionId === activeSessionId);
+    const visible = tabs.filter((tab) => isGlobalWorkspaceTab(tab) || tab.sessionId === activeSessionId);
     if (activeId && visible.some((tab) => tab.id === activeId)) return;
     setActiveTab(visible.length > 0 ? visible[visible.length - 1].id : null);
   }, [activeSessionId, statuses, tabs, activeId, setActiveTab, selectedDatabase]);
@@ -548,10 +556,7 @@ function AppShell() {
     ? Boolean(statuses[activeSessionId])
     : false;
 
-  const isTabVisible = (tab: WorkspaceTab) =>
-    (tab.kind==="sync"||tab.kind==="sqlExport") || (Boolean(activeSessionId) &&
-    tab.sessionId === activeSessionId &&
-    mountedSessions.current.has(tab.sessionId));
+  const canOpenAnalysis = !activeSession || (activeSessionConnected && !isMessageQueue(activeSession.engine));
 
 
 
@@ -612,7 +617,7 @@ function AppShell() {
               data-wrap={wrapTabs}
               style={{ flex:1,minWidth:0, flexWrap: wrapTabs ? "wrap" : "nowrap", overflowX: wrapTabs ? "hidden" : "auto", overflowY: wrapTabs ? "auto" : "hidden", maxHeight: wrapTabs ? 78 : undefined }}
             >
-              {["sync","sqlExport"].includes(tabs.find(t=>t.id===activeId)?.kind??"")?<span className={styles.tabSessionLabel}>全局工具</span>:activeSession && (
+              {isGlobalWorkspaceTab(tabs.find(t=>t.id===activeId))?<span className={styles.tabSessionLabel}>全局工具</span>:activeSession && (
                 <span className={styles.tabSessionLabel}>{activeSession.name}<EnvironmentBadge sessionId={activeSession.id} /></span>
               )}
               {visibleTabs.map((tab) => (
@@ -622,7 +627,7 @@ function AppShell() {
                   onPointerDown={event=>tabSort.start(event,tab.id)}
                   style={{flexShrink: 0, maxWidth: "min(340px,100%)", minWidth:0, boxSizing:"border-box", boxShadow: tabDrop?.id === tab.id ? `inset ${tabDrop.after ? "-2" : "2"}px 0 ${tokens.colorBrandStroke1}` : undefined}}
                   data-active-tab={tab.id === activeId}
-                  title={(tab.kind==="sync"||tab.kind==="sqlExport")?"全局 · "+tab.title:tab.database+" / "+tab.title}
+                  title={isGlobalWorkspaceTab(tab)?"全局 · "+tab.title:tab.database+" / "+tab.title}
                   role="tab" aria-selected={tab.id===activeId} tabIndex={0}
                   onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();setActiveTab(tab.id);}}}
                   className={mergeClasses(
@@ -636,7 +641,7 @@ function AppShell() {
                     setTabMenu({ x: event.clientX, y: event.clientY, tabId: tab.id });
                   }}
                 >
-                {tab.kind === "pgExtensions" ? (<DatabaseRegular aria-label="数据库扩展" fontSize={14}/>) : tab.kind === "triggers" ? (<FlashRegular aria-label="触发器" fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
+                {tab.kind === "databaseDesign" ? (<SparkleRegular fontSize={14}/>) : tab.kind === "pgExtensions" ? (<DatabaseRegular aria-label="数据库扩展" fontSize={14}/>) : tab.kind === "triggers" ? (<FlashRegular aria-label="触发器" fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
                     <CodeRegular fontSize={14} />
                   ) : tab.kind === "redis" ? (
                     <DatabaseRegular fontSize={14} />
@@ -678,12 +683,16 @@ function AppShell() {
                   <>
                     <DatabaseRegular fontSize={44} className={styles.welcomeIcon} />
                     <div className={styles.welcomeTitle}>DBFolio</div>
-                    {activeSession&&isMessageQueue(activeSession.engine)?<><div>{ENGINE_LABELS[activeSession.engine]} 已连接</div><div>从左侧消息概览或 Topic、队列、交换机列表打开工作区</div></>:<><div>双击左侧会话连接，展开数据库并双击数据表开始浏览</div><div>或在数据库右键菜单中选择「新建查询」</div><Button icon={<DataBarVerticalRegular/>} onClick={()=>window.dispatchEvent(new Event("dw:analysis"))}>数据分析：新建 / 打开方案</Button></>}
+                    {activeSession&&isMessageQueue(activeSession.engine)?<><div>{ENGINE_LABELS[activeSession.engine]} 已连接</div><div>从左侧消息概览或 Topic、队列、交换机列表打开工作区</div></>:<><div>双击左侧会话连接，展开数据库并双击数据表开始浏览</div><div>或在数据库右键菜单中选择「新建查询」</div></>}
                   </>
                 )}
+                <div className={styles.welcomeActions}>
+                  <Button size="small" appearance="primary" icon={<SparkleRegular />} onClick={openDatabaseDesign}>AI 数据库设计</Button>
+                  {canOpenAnalysis && <Button size="small" icon={<DataBarVerticalRegular/>} onClick={()=>window.dispatchEvent(new Event("dw:analysis"))}>数据分析：新建 / 打开方案</Button>}
+                </div>
               </div>
             )}
-            {tabs.filter(tab => (tab.kind==="sync"||tab.kind==="sqlExport") || mountedSessions.current.has(tab.sessionId)).map((tab) => (
+            {tabs.filter(tab => isGlobalWorkspaceTab(tab) || mountedSessions.current.has(tab.sessionId)).map((tab) => (
               <div
                 key={tab.id}
                 className={`${styles.workspace} dw-workspace-content`}

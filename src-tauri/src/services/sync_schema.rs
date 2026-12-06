@@ -1,5 +1,6 @@
 use super::*;
 use crate::meta::{ForeignKeyMeta, IndexMeta, TableKind};
+use crate::services::mysql_schema::mysql_column_definitions;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
@@ -108,36 +109,7 @@ pub(super) fn mysql_columns(meta: &TableMeta) -> AppResult<HashMap<String, Strin
             meta.name
         ))
     })?;
-    let mut out = HashMap::new();
-    for line in ddl.lines() {
-        let line = line.trim();
-        if !line.starts_with('`') {
-            continue;
-        }
-        let mut chars = line.char_indices().peekable();
-        chars.next();
-        let mut name = String::new();
-        let mut end = None;
-        while let Some((i, c)) = chars.next() {
-            if c == '`' {
-                if chars.peek().map(|(_, c)| *c == '`').unwrap_or(false) {
-                    chars.next();
-                    name.push('`');
-                } else {
-                    end = Some(i + 1);
-                    break;
-                }
-            } else {
-                name.push(c);
-            }
-        }
-        if let Some(end) = end {
-            let rest = line[end..].trim().trim_end_matches(',').trim();
-            if !rest.is_empty() {
-                out.insert(name, rest.to_string());
-            }
-        }
-    }
+    let out = mysql_column_definitions(ddl);
     if meta.columns.iter().any(|c| !out.contains_key(&c.name)) {
         return Err(AppError::InvalidInput(format!(
             "无法完整解析 {} 的字段定义，请手动处理",
@@ -146,6 +118,7 @@ pub(super) fn mysql_columns(meta: &TableMeta) -> AppResult<HashMap<String, Strin
     }
     Ok(out)
 }
+
 fn primary_sql(adapter: &dyn DbAdapter, meta: &TableMeta) -> String {
     if let Some(index) = meta.indexes.iter().find(|i| i.primary) {
         format!(

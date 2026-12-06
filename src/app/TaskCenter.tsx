@@ -1,4 +1,4 @@
-import { useTabStore } from "../stores/useTabStore";
+import { isGlobalWorkspaceTab, useTabStore } from "../stores/useTabStore";
 import { api } from "../ipc";
 import { useNotify } from "./toast";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -80,7 +80,7 @@ export function TaskCenter() {
                 {task.error && <div className={task.status === "cancelled" ? "" : "dw-task-card-error"}>{task.error}</div>}
                 {task.cancelError && <div className="dw-task-card-error">取消请求失败：{task.cancelError}，任务仍在运行。</div>}
               </div>}
-              {(task.tabId||task.error||running)&&<div className="dw-task-card-actions">{task.tabId && <Button size="small" icon={<ArrowLeftRegular/>} disabled={!tabs.some(t=>t.id===task.tabId)} onClick={()=>{const tab=tabs.find(t=>t.id===task.tabId);if(tab){if(tab.kind!=="sync"&&tab.kind!=="sqlExport")useSessionStore.getState().setActiveSession(tab.sessionId);useTabStore.getState().setActive(tab.id);window.dispatchEvent(new Event("dw:show-workspace"));setOpen(false);}}}>返回发起时页签</Button>}<div className="dw-task-card-controls">{task.error && <Button size="small" icon={<CopyRegular/>} onClick={()=>void api.clipboardWriteText(task.label+"\n"+task.error).then(()=>notify.success("已复制失败详情")).catch(e=>notify.error(e))}>复制失败详情</Button>} {isTaskActive(task) && <Button size="small" icon={<StopRegular />} disabled={task.status === "cancelling"} onClick={() => void cancelTask(task.id)}>{task.status === "cancelling" ? "等待停止" : "取消"}</Button>}</div></div>}
+              {(task.tabId||task.error||running)&&<div className="dw-task-card-actions">{task.tabId && <Button size="small" icon={<ArrowLeftRegular/>} disabled={!tabs.some(t=>t.id===task.tabId)} onClick={()=>{const tab=tabs.find(t=>t.id===task.tabId);if(tab){if(!isGlobalWorkspaceTab(tab))useSessionStore.getState().setActiveSession(tab.sessionId);useTabStore.getState().setActive(tab.id);window.dispatchEvent(new Event("dw:show-workspace"));setOpen(false);}}}>返回发起时页签</Button>}<div className="dw-task-card-controls">{task.error && <Button size="small" icon={<CopyRegular/>} onClick={()=>void api.clipboardWriteText(task.label+"\n"+task.error).then(()=>notify.success("已复制失败详情")).catch(e=>notify.error(e))}>复制失败详情</Button>} {isTaskActive(task) && <Button size="small" icon={<StopRegular />} disabled={task.status === "cancelling"} onClick={() => void cancelTask(task.id)}>{task.status === "cancelling" ? "等待停止" : "取消"}</Button>}</div></div>}
             </section>;})}
           </DialogContent>
           <DialogActions className="dw-task-center-actions">

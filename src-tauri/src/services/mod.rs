@@ -1,6 +1,9 @@
 pub mod ddl;
 pub mod pg_vector_index;
 pub mod create_table;
+pub mod database_design;
+pub mod database_design_import;
+pub mod database_design_migration;
 pub mod add_column;
 pub mod column_edit;
 #[cfg(test)] mod column_edit_tests;

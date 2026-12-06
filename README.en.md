@@ -125,6 +125,8 @@ Choose **New Table** from a database's context menu to open a dedicated **New Ta
 
 ### AI assistance and test data
 
+- Open **AI Database Design** from the workbench or Quick Open. Turn requirements into an editable schema, save the design, inspect its relationships, and export DDL. A MySQL development connection can verify the design in an isolated new database.
+- Import the structure of an existing MySQL database to start a design. Review proposed AI changes against the imported snapshot, then adopt them and export migration SQL from the migration view.
 - Describe a query in natural language and use `@` to reference tables or columns. Generated SQL is placed in the editor; it is **never executed automatically**.
 - AI formatting and optimization can work on a SQL selection, with syntax checks before and after generation. Review every suggestion before use.
 - Generate test data using local rules/templates or a configured AI service; preview before export or database insertion.

@@ -200,6 +200,16 @@ pub fn render_column(
 }
 
 pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<String>> {
+    render_statements(engine, database, d, false).map(|(statements, _)| statements)
+}
+
+/// A database design creates every table before adding its cross-table relationships.
+pub(super) fn render_statements(
+    engine: Engine,
+    database: &str,
+    d: &TableDraft,
+    defer_foreign_keys: bool,
+) -> AppResult<(Vec<String>, Vec<String>)> {
     if !matches!(engine, Engine::Mysql | Engine::Postgres | Engine::Sqlite | Engine::Dameng) {
         return Err(fail("仅关系型数据库支持建表"));
     }
@@ -337,6 +347,7 @@ pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<S
         }
     }
     let mut fk_names = std::collections::HashSet::new();
+    let mut deferred = Vec::new();
     for f in &d.foreign_keys {
         identifier(&f.name)?;
         identifier(&f.ref_table)?;
@@ -368,9 +379,9 @@ pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<S
                 return Err(fail("外键规则不受支持"));
             }
             if action == "SET NULL"
-                && d.columns
-                    .iter()
-                    .any(|c| f.columns.contains(&c.name) && (!c.nullable || c.primary_key))
+                && d.columns.iter().any(|c| {
+                    f.columns.contains(&c.name) && (!c.nullable || c.primary_key || c.auto_increment)
+                })
             {
                 return Err(fail("SET NULL 需要可空的本地字段"));
             }
@@ -387,7 +398,7 @@ pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<S
         if f.ref_table == d.table && ref_schema == schema {
             check_columns(&f.ref_columns)?;
         }
-        defs.push(format!(
+        let definition = format!(
             "CONSTRAINT {} FOREIGN KEY ({}) REFERENCES {} ({}) ON DELETE {} ON UPDATE {}",
             q(&f.name),
             f.columns
@@ -407,7 +418,12 @@ pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<S
                 .join(", "),
             f.on_delete,
             f.on_update
-        ));
+        );
+        if defer_foreign_keys && engine != Engine::Sqlite {
+            deferred.push(format!("ALTER TABLE {target} ADD {definition}"));
+        } else {
+            defs.push(definition);
+        }
     }
     let o = &d.options;
     if engine == Engine::Mysql
@@ -482,7 +498,7 @@ pub fn render(engine: Engine, database: &str, d: &TableDraft) -> AppResult<Vec<S
     }
     let mut result = vec![sql];
     result.extend(trailing);
-    Ok(result)
+    Ok((result, deferred))
 }
 
 #[cfg(test)]
@@ -547,6 +563,16 @@ mod tests {
         }
         let mut d = draft();
         assert!(render(Engine::Mysql, "demo", &d).is_err());
+        d.options.engine = Some("InnoDB".into());
+        d.columns[0].auto_increment = false;
+        d.columns[1].auto_increment = true;
+        d.columns[1].default_mode = "none".into();
+        d.indexes[0].columns[0].name = "parent_id".into();
+        assert!(render(Engine::Mysql, "demo", &d)
+            .unwrap_err()
+            .to_string()
+            .contains("SET NULL"));
+        d = draft();
         d.options.engine = Some("MyISAM".into());
         assert!(render(Engine::Mysql, "demo", &d).is_err());
         d.columns[0].data_type = "bigint".into();

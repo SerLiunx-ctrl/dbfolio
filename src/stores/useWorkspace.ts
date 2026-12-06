@@ -3,7 +3,7 @@ import { validatePlan } from "../features/analysis/model";
 import type { Plan } from "../features/generation/model";
 import { create } from "zustand";
 import { api } from "../ipc";
-import { useTabStore, type WorkspaceTab } from "./useTabStore";
+import { isGlobalWorkspaceTab, useTabStore, type WorkspaceTab } from "./useTabStore";
 import { useSessionStore } from "./useSessionStore";
 import type {SessionRecord} from '../ipc/types';
 export interface SqlDraft { sql: string; database: string; sessionId: string; updatedAt: string; name?: string; filePath?: string; fileBaseline?: string }
@@ -27,7 +27,7 @@ export async function initializeWorkspace(onError:(e:unknown)=>void){
  if(raw){try{const data=JSON.parse(raw);if(data.version!==1)throw Error("工作区版本不支持");
  const sessions=useSessionStore.getState().sessions;
  const tabs:WorkspaceTab[]=(Array.isArray(data.tabs)?data.tabs:[]).slice(0,500).filter((t:any)=>{
- if((t?.kind==="sync"||t?.kind==="sqlExport"))return typeof t.id==="string"&&t.sessionId===""&&t.database===""&&typeof t.title==="string";
+ if(isGlobalWorkspaceTab(t))return typeof t.id==="string"&&t.sessionId===""&&t.database===""&&typeof t.title==="string";
  const session=sessions.find(s=>s.id===t?.sessionId);return session && typeof t.id==="string"&&typeof t.database==="string"&&typeof t.title==="string"&&
  ((t.kind==='pgExtensions'&&session.engine==='postgres'&&typeof t.database==='string'&&Boolean(t.database))||(t.kind==='triggers'&&restoreTriggerScope(t,session))||(t.kind==='messageQueue'&&['kafka','rabbitmq','rocketmq'].includes(session.engine)&&typeof t.name==='string'&&['topic','queue','exchange'].includes(t.objectKind))||(t.kind==='dictionary'&&['mysql','postgres','sqlite','dameng'].includes(session.engine))||(t.kind==='mysqlTool'&&supportsSqlTool(session.engine,t.mode))||(t.kind==="analysis"&&(()=>{try{const p=validatePlan(t.plan);return p.sessionId===t.sessionId&&p.database===t.database&&(p.source==="mongo"?session.engine==="mongodb":["mysql","postgres","sqlite","dameng"].includes(session.engine));}catch{return false;}})())||(t.kind==="generation"&&["mysql","postgres","sqlite","redis","mongodb"].includes(session.engine)&&t.target&&t.target.sessionId===t.sessionId)||(t.kind==="redis"&&session.engine==="redis")||(t.kind==="mongo"&&session.engine==="mongodb"&&typeof t.collection==="string")||(["mysql","postgres","sqlite","dameng"].includes(session.engine)&&(t.kind==="query"||(t.kind==="table"&&typeof t.table==="string"&&["data","structure","indexes","foreignKeys","ddl","info"].includes(t.view)))));
  });

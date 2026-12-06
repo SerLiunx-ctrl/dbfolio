@@ -6,6 +6,9 @@ const commands: Record<string, [TaskKind, string]> = {
   mq_catalog:["查询","刷新消息对象"],mq_inspect:["查询","读取消息诊断"],mq_read:["查询","读取消息"],mq_mutate:["修改","消息系统操作"],mq_export:["导出","导出已加载消息"],
   dictionary_collect:['元数据','采集数据字典'], dictionary_export:['导出','导出数据字典'],
   er_ai_suggest:['AI','ER 关联识别'],er_ai_verify:['AI','ER 采用前核对'],
+  database_design_generate: ['AI', '生成数据库设计方案'],
+  database_design_import: ['元数据', '导入 MySQL 表结构'],
+  database_design_trial: ['修改', '试建数据库设计'],
   updater_download:['更新','下载软件更新'],
   sql_import_preview: ['导入','预检 SQL 文件'],sql_import_execute:['导入','导入 SQL 文件'],mysql_procedure_call:['修改','调用存储过程'],
   export_sql: ["导出", "导出 SQL 文件"],
@@ -51,7 +54,7 @@ export async function trackedInvoke<T>(command: string, args?: Record<string, un
     catch (error) { if (networkOperation) connectionBridge.onFailure?.(sessionIds); throw error; }
   }
   const background = isBackgroundTask({ kind: spec[0] }) ||
-    ["generation_write", "mongo_create_index", "mongo_inspect"].includes(command);
+    ["generation_write", "mongo_create_index", "mongo_inspect", "database_design_trial"].includes(command);
   const id = crypto.randomUUID();
   const tab = connectionBridge.currentTab?.();
   const originTabId=args?.originTabId as string|undefined;

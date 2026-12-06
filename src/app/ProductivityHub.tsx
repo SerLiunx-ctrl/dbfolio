@@ -7,7 +7,7 @@ import { Button, Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, 
 import { SearchRegular, HistoryRegular } from "@fluentui/react-icons";
 import { HistoryCenter } from "../features/query/HistoryCenter";
 import { useSessionStore } from "../stores/useSessionStore";
-import { useTabStore } from "../stores/useTabStore";
+import { isGlobalWorkspaceTab, useTabStore } from "../stores/useTabStore";
 import { useWorkspace } from "../stores/useWorkspace";
 import { useObjectPreferences } from "../stores/useObjectPreferences";
 import { loadLibrary, useLibrary } from "../stores/useLibrary";
@@ -45,6 +45,7 @@ export function ProductivityHub(){
   const activate=async(sessionId:string,action:()=>void)=>{const state=useSessionStore.getState();if(!state.statuses[sessionId])await state.connect(sessionId);state.setActiveSession(sessionId);action();window.dispatchEvent(new Event("dw:show-workspace"));};
   const items=useMemo(()=>{
     const commands:Item[]=[
+      ["database-design","AI 数据库设计","设计库表、保存方案与预览 SQL"],
       ["generation","数据生成","批量模板、规则生成与 AI 协助"],
       ["settings","打开首选项","外观、密度、缩放与快捷键"],
       ["layouts","工作区布局","保存当前布局、切换布局预设"],
@@ -56,7 +57,16 @@ export function ProductivityHub(){
     ].map(([id,label,detail])=>({id:"command:"+id,label,detail:"应用命令 · "+detail,command:true,open:()=>{requestAnimationFrame(()=>{if(id==="focus")toggleFocusMode();else window.dispatchEvent(new Event("dw:"+id));});}}));
     if(commandMode){const terms=text.trimStart().slice(1).toLowerCase().trim().split(/\s+/).filter(Boolean);return commands.filter(i=>terms.every(t=>(i.label+" "+i.detail).toLowerCase().includes(t)));}
     const result:Item[]=[];const name=(id:string)=>sessions.find(s=>s.id===id)?.name??"已删除连接";
-    tabs.forEach(t=>result.push({id:`tab:${t.id}`,label:t.title,detail:(t.kind==="sync"||t.kind==="sqlExport")?"全局工具页签":`已打开页签 · ${name(t.sessionId)} / ${t.database}`,open:()=>(t.kind==="sync"||t.kind==="sqlExport")?(useTabStore.getState().setActive(t.id),void window.dispatchEvent(new Event("dw:show-workspace"))):activate(t.sessionId,()=>useTabStore.getState().setActive(t.id))}));
+    tabs.forEach(t => {
+      const global = isGlobalWorkspaceTab(t);
+      result.push({
+        id: `tab:${t.id}`, label: t.title,
+        detail: global ? "全局工具页签" : `已打开页签 · ${name(t.sessionId)} / ${t.database}`,
+        open: () => global
+          ? (useTabStore.getState().setActive(t.id), void window.dispatchEvent(new Event("dw:show-workspace")))
+          : activate(t.sessionId, () => useTabStore.getState().setActive(t.id)),
+      });
+    });
     const files=new Map(library.files.map(f=>[f.path,f]));Object.values(drafts).forEach(d=>{if(d.filePath)files.set(d.filePath,{path:d.filePath,sessionId:d.sessionId,database:d.database});});
     files.forEach(f=>result.push({id:`file:${f.path}`,label:f.path.split(/[\\/]/).pop()!,detail:`SQL 文件 · ${f.path}`,open:async()=>{const existing=tabs.find(t=>drafts[t.id]?.filePath===f.path);if(existing)return activate(existing.sessionId,()=>useTabStore.getState().setActive(existing.id));const sql=await api.sqlFileRead(f.path);if(sql===null)throw Error("SQL 文件已移动或删除");await openSql(f.sessionId,f.database,sql,f.path);}}));
     library.history.forEach(e=>result.push({id:`sql:${e.id}`,label:e.sql.replace(/\s+/g," ").slice(0,150),detail:`收藏 SQL · ${name(e.sessionId)} / ${e.database}`,open:()=>openSql(e.sessionId,e.database??"",e.sql)}));

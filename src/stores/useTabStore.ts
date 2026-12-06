@@ -58,9 +58,15 @@ export interface GenerationTab {id:string;kind:"generation";sessionId:string;dat
 export interface AnalysisTab {id:string;kind:"analysis";sessionId:string;database:string;title:string;plan:AnalysisPlan;}
 export interface SyncTab {id:string;kind:"sync";sessionId:"";database:"";title:string;draft?:SyncDraft}
 export interface SqlExportTab {id:string;kind:"sqlExport";sessionId:"";database:"";title:string;draft?:Partial<SqlExportDraft>}
+export interface DatabaseDesignTab { id: string; kind: "databaseDesign"; sessionId: ""; database: ""; title: string }
 export interface MysqlToolTab {id:string;kind:'mysqlTool';sessionId:string;database:string;title:string;mode:'import'|'objects';table?:string}
 export interface CreateTableTab {id:string;kind:"createTable";sessionId:string;database:string;title:string;draft:CreateTableState}
-export type WorkspaceTab = PgExtensionsTab | TriggerTab | MessageQueueTab | DictionaryTab | ErTab | CreateTableTab | MysqlToolTab | SqlExportTab | SyncTab | AnalysisTab | QueryTab | TableTab | RedisTab | MongoTab | GenerationTab;
+type GlobalWorkspaceTab = SqlExportTab | SyncTab | DatabaseDesignTab;
+export type WorkspaceTab = PgExtensionsTab | TriggerTab | MessageQueueTab | DictionaryTab | ErTab | CreateTableTab | MysqlToolTab | GlobalWorkspaceTab | AnalysisTab | QueryTab | TableTab | RedisTab | MongoTab | GenerationTab;
+
+export function isGlobalWorkspaceTab(tab: WorkspaceTab | undefined): tab is GlobalWorkspaceTab {
+  return tab?.kind === "sync" || tab?.kind === "sqlExport" || tab?.kind === "databaseDesign";
+}
 
 /** 置顶的表页签（按会话持久化，下次连接自动恢复） */
 export interface PinnedTab {
@@ -106,6 +112,7 @@ interface TabState {
   updateSqlExport:(id:string,draft:SqlExportDraft)=>void;
   openSync: ()=>string;
   updateSync:(id:string,draft:SyncDraft)=>void;
+  openDatabaseDesign: () => string;
   openAnalysis: (plan:AnalysisPlan)=>string;
   updateAnalysis: (id:string,plan:AnalysisPlan)=>void;
   openGeneration: (target:Target)=>void;
@@ -153,6 +160,17 @@ export const useTabStore = create<TabState>((set, get) => ({
   updateSqlExport:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sqlExport"?{...t,draft,title:"SQL 导出"+(draft.database?" · "+draft.database:"")}:t)}),
   openSync:()=>{const id=nextId("sync");set({tabs:[...get().tabs,{id,kind:"sync",sessionId:"",database:"",title:"数据同步"}],activeId:id});return id;},
   updateSync:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sync"?{...t,draft,title:"同步 · "+(draft.sourceDb||"源")+" → "+(draft.targetDb||"目标")}:t)}),
+  openDatabaseDesign: () => {
+    const { tabs, activeId } = get();
+    const existing = tabs.find(tab => tab.kind === "databaseDesign");
+    const id = existing?.id ?? nextId("database-design");
+    if (!existing) {
+      const tab: DatabaseDesignTab = { id, kind: "databaseDesign", sessionId: "", database: "", title: "AI 数据库设计" };
+      set({ tabs: [...tabs, tab], activeId: id });
+    } else if (activeId !== id) set({ activeId: id });
+    window.dispatchEvent(new Event("dw:show-workspace"));
+    return id;
+  },
 
   openAnalysis: (plan)=>{const id=nextId("analysis");set({tabs:[...get().tabs,{id,kind:"analysis",sessionId:plan.sessionId,database:plan.database,title:"分析 · "+plan.name,plan}],activeId:id});return id;},
   updateAnalysis: (id,plan)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="analysis"?{...t,plan,database:plan.database,title:"分析 · "+plan.name}:t)}),
@@ -160,11 +178,11 @@ export const useTabStore = create<TabState>((set, get) => ({
   tabs: [],
   recentlyClosed: [],
   reopenClosed: (validSessionIds, id) => {
-    const history = get().recentlyClosed.filter(t => (t.kind==="sync"||t.kind==="sqlExport") || validSessionIds.includes(t.sessionId));
+    const history = get().recentlyClosed.filter(t => isGlobalWorkspaceTab(t) || validSessionIds.includes(t.sessionId));
     const tab = id ? history.find(t => t.id === id) : history.slice(-1)[0];
     if (!tab) { set({ recentlyClosed: history }); return null; }
     const existing = get().tabs.find(t => t.id === tab.id || (t.kind === tab.kind && t.sessionId === tab.sessionId && t.database === tab.database &&
-      ((t.kind === "table" && tab.kind === "table" && tabKey(t) === tabKey(tab)) || (t.kind === "triggers" && tab.kind === "triggers" && t.table === tab.table && (t.schema??null) === (tab.schema??null)) || (t.kind === "mongo" && tab.kind === "mongo" && t.collection === tab.collection) || t.kind === "redis" || t.kind === "pgExtensions")));
+      ((t.kind === "table" && tab.kind === "table" && tabKey(t) === tabKey(tab)) || (t.kind === "triggers" && tab.kind === "triggers" && t.table === tab.table && (t.schema??null) === (tab.schema??null)) || (t.kind === "mongo" && tab.kind === "mongo" && t.collection === tab.collection) || t.kind === "redis" || t.kind === "pgExtensions" || t.kind === "databaseDesign")));
     const restored = existing ?? (tab.kind === "table" ? { ...tab, pinned: (get().pinned[tab.sessionId] ?? []).some(p => tabKey(p) === tabKey(tab)) } : tab);
     set({ tabs: existing ? get().tabs : [...get().tabs, restored], activeId: restored.id, recentlyClosed: history.filter(t=>t.id!==tab.id) });
     return restored;

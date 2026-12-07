@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
   Field, Input, Select, Spinner, Tab, TabList, Textarea,
 } from "@fluentui/react-components";
-import { AddRegular, ArrowImportRegular, CopyRegular, DeleteRegular, DocumentArrowDownRegular, SaveRegular, SparkleRegular } from "@fluentui/react-icons";
+import { AddRegular, ArrowImportRegular, CopyRegular, DeleteRegular, DocumentArrowDownRegular, PanelLeftContractRegular, SaveRegular, SparkleRegular } from "@fluentui/react-icons";
 import { save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { api, normalizeError } from "../../ipc";
 import type { SessionRecord } from "../../ipc/types";
@@ -16,15 +16,16 @@ import { EnvironmentBadge } from "../sessions/EnvironmentBadge";
 import { DesignImportDialog } from "./DesignImportDialog";
 import { DesignMigrationReview, type MigrationTarget } from "./DesignMigrationReview";
 import { DesignRelationDiagram } from "./DesignRelationDiagram";
-import { DesignTableEditor } from "./DesignTableEditor";
+import { DesignTableEditor, type DesignEditorLocation } from "./DesignTableEditor";
 import {
-  designApi, designEngines, importedDocument, newDesignTable, newDocument, persistDesign, readDesigns,
-  type DesignDocument, type DesignEngine, type DesignPlan, type DesignPreview, type DesignTrial, type MigrationPreview,
+  designApi, designEngines, importedDocument, newDesignTable, newDocument, persistDesign, readDesigns, toggleCandidateChange,
+  type CandidateReview, type DesignDocument, type DesignEngine, type DesignPlan, type DesignPreview, type DesignTrial, type MigrationChange, type MigrationPreview,
 } from "./model";
 import "./database-design.css";
 
 type Page = "requirement" | "tables" | "relations" | "sql" | "migration";
 type TrialReview = { session: SessionRecord; design: DesignPlan; sql: string };
+type MigrationEdit = { before: DesignPlan; after: string; undoLabel: string };
 
 export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?: string } = {}) {
   const [document, setDocument] = useState(newDocument);
@@ -38,11 +39,17 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
   const [providerError, setProviderError] = useState("");
   const [page, setPage] = useState<Page>("requirement");
   const [tableIndex, setTableIndex] = useState(0);
+  const [editorTarget, setEditorTarget] = useState<DesignEditorLocation | null>(null);
+  const [navigationCollapsed, setNavigationCollapsed] = useState(false);
+  const navigationId = useId();
   const [sendCurrent, setSendCurrent] = useState(false);
   const [proposal, setProposal] = useState<{ design: DesignPlan; context: string } | null>(null);
   const [preview, setPreview] = useState<{ source: string; value: DesignPreview } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const [migration, setMigration] = useState<{ source: string; value: MigrationPreview } | null>(null);
+  const [finalComparison, setFinalComparison] = useState<{ source: string; value: MigrationPreview } | null>(null);
+  const [candidateComparison, setCandidateComparison] = useState<{ source: string; value: CandidateReview } | null>(null);
+  const [selectedChanges, setSelectedChanges] = useState<Set<string>>(new Set());
+  const [lastMigrationEdit, setLastMigrationEdit] = useState<MigrationEdit | null>(null);
   const [migrationTarget, setMigrationTarget] = useState<MigrationTarget>("draft");
   const [sessionId, setSessionId] = useState("");
   const [trialReview, setTrialReview] = useState<TrialReview | null>(null);
@@ -63,12 +70,17 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
   const proposalKey = JSON.stringify([requirement, design]);
   const candidate = proposal?.context === proposalKey && (proposal.design.tables.length > 0 || imported && !proposal.design.questions?.length) ? proposal.design : null;
   const reviewTarget = migrationTarget === "candidate" && candidate ? "candidate" : "draft";
-  const comparisonKey = (target: MigrationTarget, value: DesignPlan) => JSON.stringify([document.id, target, value]);
-  const currentReviewKey = comparisonKey(reviewTarget, reviewTarget === "candidate" && candidate ? candidate : design);
-  const review = migration?.source === currentReviewKey ? migration.value : null;
+  const finalKey = (value: DesignPlan) => JSON.stringify([document.id, value]);
+  const currentFinalKey = finalKey(design);
+  const candidateKey = candidate ? JSON.stringify([document.id, proposalKey, candidate]) : null;
+  const finalReview = finalComparison?.source === currentFinalKey ? finalComparison.value : null;
+  const candidateReview = candidateComparison?.source === candidateKey ? candidateComparison.value : null;
+  const undoEdit = lastMigrationEdit?.after === draftKey ? lastMigrationEdit : null;
   const sql = preview?.source === draftKey ? preview.value : null;
   const dirty = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const busy = Boolean(action);
+  const generationHint = loadingProviders ? "正在读取 AI 服务…" : !provider ? "选择或配置 AI 服务后可生成。" :
+    !requirement.trim() ? "填写业务需求后可生成。" : imported && !sendCurrent ? "勾选发送当前表结构后可生成修改建议。" : "";
 
   const refreshLibrary = async () => {
     setLibraryError("");
@@ -106,7 +118,11 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     setError("");
     setNotice("");
   };
-  const modifyDesign = (next: DesignPlan) => modify({ design: next });
+  const modifyDesign = (next: DesignPlan) => {
+    if (actionRef.current) return;
+    setLastMigrationEdit(null);
+    modify({ design: next });
+  };
   const perform = async <T,>(label: string, task: () => Promise<T>): Promise<T | undefined> => {
     if (actionRef.current) return;
     actionRef.current = label;
@@ -128,11 +144,18 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     setSavedDocument(result.saved);
     setNotice("方案已保存到本地");
   });
+  const clearCandidate = () => {
+    setProposal(null);
+    setCandidateComparison(null);
+    setSelectedChanges(new Set());
+  };
   const clearDerivedState = () => {
     setPreview(null);
-    setProposal(null);
-    setMigration(null);
+    clearCandidate();
+    setFinalComparison(null);
+    setLastMigrationEdit(null);
     setMigrationTarget("draft");
+    setEditorTarget(null);
     setTrial(null);
     setTrialReview(null);
     setError("");
@@ -160,10 +183,15 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     setImportOpen(false);
     await openDocument(importedDocument(source), true);
   };
+  const openTable = (index: number, location: DesignEditorLocation | null = null) => {
+    if (actionRef.current) return;
+    setTableIndex(index);
+    setEditorTarget(location);
+    setPage("tables");
+  };
   const addTable = () => {
     modifyDesign({ ...design, tables: [...design.tables, newDesignTable(design)] });
-    setTableIndex(design.tables.length);
-    setPage("tables");
+    openTable(design.tables.length);
   };
   const selectedTable = design.tables[tableIndex];
   const tableReferenced = Boolean(selectedTable && design.tables.some((table, index) => index !== tableIndex && table.foreignKeys.some(key => key.refTable === selectedTable.table)));
@@ -171,43 +199,114 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     if (!selectedTable || tableReferenced) return;
     const tables = design.tables.filter((_, index) => index !== tableIndex);
     modifyDesign({ ...design, tables });
-    setTableIndex(Math.max(0, Math.min(tableIndex, tables.length - 1)));
+    openTable(Math.max(0, Math.min(tableIndex, tables.length - 1)));
   };
   const generate = () => run(imported ? "AI 正在生成修改建议" : "AI 正在生成方案", async () => {
     if (imported && !sendCurrent) return;
     const next = await designApi.generate(providerId, design.engine, requirement.trim(), sendCurrent ? design : null, tabId, Boolean(imported));
-    if (alive.current) setProposal({ design: next, context: proposalKey });
+    if (alive.current) {
+      clearCandidate();
+      setProposal({ design: next, context: proposalKey });
+    }
   });
   const adopt = () => {
-    if (!candidate || actionRef.current) return;
-    if (imported) {
-      if (migration?.source !== comparisonKey("candidate", candidate)) return;
-      setMigration({ source: comparisonKey("draft", candidate), value: migration.value });
-      setMigrationTarget("draft");
-    }
+    if (imported || !candidate || actionRef.current) return;
     modifyDesign(candidate);
-    setProposal(null);
-    setTableIndex(0);
-    setPage(imported ? "migration" : "tables");
-    setNotice(imported ? "已采用修改候选" : "已将候选方案加入草案");
+    clearCandidate();
+    openTable(0);
+    setNotice("已将候选方案加入草案");
   };
   const compareMigration = (target: MigrationTarget, refresh = false) => {
-    if (!imported || actionRef.current || (target === "candidate" && !candidate)) return;
-    const value = target === "candidate" && candidate ? candidate : design;
-    const source = comparisonKey(target, value);
+    if (!imported || actionRef.current || (target === "candidate" && (!candidate || !candidateKey))) return;
     setMigrationTarget(target);
-    if (!refresh && migration?.source === source) return;
-    setMigration(null);
-    run("正在比较迁移差异", async () => {
-      const result = await designApi.migration(imported, value);
-      if (alive.current) setMigration({ source, value: result });
+    if (target === "candidate" && candidate && candidateKey) {
+      if (!refresh && candidateReview) return;
+      setCandidateComparison(null);
+      run("正在比较 AI 本轮改动", async () => {
+        const result = await designApi.candidateReview(imported, design, candidate);
+        if (!alive.current) return;
+        const ready = new Set(result.changes.filter(change => change.status === "ready").map(change => change.id));
+        setSelectedChanges(previous => new Set([...previous].filter(id => ready.has(id))));
+        setCandidateComparison({ source: candidateKey, value: result });
+      });
+      return;
+    }
+    if (!refresh && finalReview) return;
+    setFinalComparison(null);
+    run("正在比较最终迁移差异", async () => {
+      const result = await designApi.migration(imported, design);
+      if (alive.current) setFinalComparison({ source: currentFinalKey, value: result });
     });
+  };
+  const replaceMigrationDraft = async (next: DesignPlan, message: string, undoLabel?: string) => {
+    if (!imported || !alive.current) return;
+    setDocument(value => ({ ...value, design: next }));
+    setTableIndex(index => Math.min(index, Math.max(0, next.tables.length - 1)));
+    setEditorTarget(null);
+    clearCandidate();
+    setLastMigrationEdit(undoLabel ? { before: design, after: JSON.stringify(next), undoLabel } : null);
+    setNotice(message);
+    setFinalComparison(null);
+    setMigrationTarget("draft");
+    setPage("migration");
+    try {
+      const result = await designApi.migration(imported, next);
+      if (alive.current) setFinalComparison({ source: finalKey(next), value: result });
+    } catch (e) {
+      if (alive.current) setError(normalizeError(e).message);
+    }
+  };
+  const adoptSelection = () => {
+    if (!imported || !candidate || !candidateReview || !selectedChanges.size) return;
+    const selectedIds = [...selectedChanges];
+    run("正在采用所选改动", async () => {
+      const next = await designApi.adoptCandidate(imported, design, candidate, selectedIds);
+      await replaceMigrationDraft(next, `已采用 ${selectedIds.length} 项改动，跳过 ${candidateReview.changes.length - selectedIds.length} 项。`, "撤销本次采用");
+    });
+  };
+  const tablePosition = (name: string) => {
+    const exact = design.tables.findIndex(table => table.table === name);
+    return exact >= 0 ? exact : design.tables.findIndex(table => table.table.toLowerCase() === name.toLowerCase());
+  };
+  const canLocate = (change: MigrationChange) => change.kind !== "changeDatabase" && tablePosition(change.table) >= 0;
+  const locateChange = (change: MigrationChange) => {
+    const index = tablePosition(change.table);
+    if (index < 0) return;
+    const kind = change.kind.toLowerCase();
+    const location: DesignEditorLocation = {
+      kind: kind.includes("foreignkey") ? "foreignKey" : kind.includes("index") ? "index" : kind.includes("column") ? "column" : "table",
+      name: change.object ?? undefined,
+    };
+    openTable(index, location);
+  };
+  const canRestore = (change: MigrationChange) => {
+    if (!imported || change.status !== "manual") return false;
+    const current = design.tables.find(table => table.table === change.table);
+    const original = imported.design.tables.find(table => table.table === change.table);
+    if (!current || !original) return false;
+    if (change.kind === "changeTableOptions") return true;
+    const name = change.object;
+    if (!name || !original.columns.some(column => column.name === name)) return false;
+    if (change.kind === "modifyColumn") return current.columns.some(column => column.name === name);
+    return change.kind === "dropColumn" && !current.columns.some(column => column.name.toLowerCase() === name.toLowerCase());
+  };
+  const restoreChange = (change: MigrationChange) => {
+    if (!imported || !canRestore(change)) return;
+    run("正在恢复原定义", async () => {
+      const next = await designApi.restoreMigration(imported, design, change);
+      await replaceMigrationDraft(next, "已恢复原定义。", "撤销本次恢复");
+    });
+  };
+  const undoMigrationEdit = () => {
+    if (!undoEdit) return;
+    run("正在撤销草案操作", () => replaceMigrationDraft(undoEdit.before, "已撤销上次草案操作。"));
   };
   const previewSql = () => run("正在校验表结构", async () => {
     const value = await designApi.preview(design);
     if (alive.current) setPreview({ value, source: draftKey });
   });
   const switchPage = (next: Page) => {
+    if (next !== "tables") setEditorTarget(null);
     setPage(next);
     if (next === "sql" && !sql && design.tables.length && !actionRef.current) previewSql();
     if (next === "migration") compareMigration(reviewTarget);
@@ -242,6 +341,9 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
 
   return <section className="dw-database-design" aria-label="AI 数据库设计工作台">
     <header className="design-header">
+      <Button size="small" appearance="subtle" icon={<PanelLeftContractRegular />} aria-label={navigationCollapsed ? "展开方案导航" : "收起方案导航"}
+        title={navigationCollapsed ? "展开方案导航" : "收起方案导航"} aria-expanded={!navigationCollapsed} aria-controls={navigationId}
+        onClick={() => setNavigationCollapsed(collapsed => !collapsed)} />
       <h2><SparkleRegular />AI 数据库设计</h2>
       <span className="design-muted">{designEngines[design.engine]} · {design.tables.length} 张表{imported ? " · 迁移方案" : ""}{dirty ? " · 未保存" : document.savedAt ? " · 已保存" : ""}</span>
       <div className="design-spacer" />
@@ -249,8 +351,8 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
       <Button size="small" icon={<AddRegular />} disabled={busy} onClick={() => void openDocument(newDocument())}>新建方案</Button>
       <Button size="small" appearance="primary" icon={<SaveRegular />} disabled={busy || !libraryReady || !document.name.trim() || (!dirty && Boolean(document.savedAt))} onClick={() => void save().catch(() => {})}>保存方案</Button>
     </header>
-    <div className="design-workspace-body">
-      <aside className="design-sidebar">
+    <div className={`design-workspace-body${navigationCollapsed ? " design-navigation-collapsed" : ""}`}>
+      <aside className="design-sidebar" id={navigationId} hidden={navigationCollapsed}>
         <nav aria-label="已保存方案">
           <h3>已保存方案</h3>
           {items.length === 0 && !libraryError && <p className="design-muted">{libraryReady ? "暂无已保存方案" : "正在读取方案…"}</p>}
@@ -261,7 +363,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
         </nav>
         <nav aria-label="方案中的表">
           <div className="design-sidebar-heading"><h3>方案中的表</h3><Button size="small" icon={<AddRegular />} appearance="subtle" title="添加表" aria-label="添加表" disabled={busy} onClick={addTable} /></div>
-          {design.tables.map((table, index) => <button type="button" className="design-nav-item" aria-current={page === "tables" && tableIndex === index ? "true" : undefined} key={index} disabled={busy} onClick={() => { setTableIndex(index); setPage("tables"); }}>
+          {design.tables.map((table, index) => <button type="button" className="design-nav-item" aria-current={page === "tables" && tableIndex === index ? "true" : undefined} key={index} disabled={busy} onClick={() => openTable(index)}>
             <strong>{table.table || `未命名表 ${index + 1}`}</strong><small>{table.columns.length} 个字段</small>
           </button>)}
         </nav>
@@ -298,11 +400,12 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
             <div className="design-actions">
               <Button size="small" appearance="primary" icon={<SparkleRegular />} disabled={busy || !provider || !requirement.trim() || Boolean(imported && !sendCurrent)} onClick={generate}>{imported ? "生成修改建议" : "生成设计方案"}</Button>
               <Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>手动添加表</Button>
+              {!busy && generationHint && <span className="design-muted">{generationHint}</span>}
             </div>
             {provider && <details className="design-disclosure"><summary>查看 AI 请求范围</summary><p>发送到 {provider.name}。内容为上方需求和 {designEngines[design.engine]} 方言{sendCurrent && (imported || design.tables.length) ? "，以及当前方案结构" : ""}。</p>{sendCurrent && (imported || design.tables.length > 0) && <pre>{JSON.stringify(design, null, 2)}</pre>}</details>}
             {proposal && <section className="design-proposal" aria-label="AI 候选方案">
               <h3>{imported ? "AI 修改候选" : "AI 候选方案"} · {proposal.design.tables.length} 张表</h3>
-              <p className="design-muted">{proposal.context !== proposalKey ? "需求或草案已更新，请重新生成候选。" : imported ? "比较原始结构与修改候选后可采用。" : "采用后可继续编辑表结构。"}</p>
+              <p className="design-muted">{proposal.context !== proposalKey ? "需求或草案已更新，请重新生成候选。" : imported ? "审阅候选相对当前草案的改动，选择要采用的项目。" : "采用后可继续编辑表结构。"}</p>
               {!!proposal.design.questions?.length && <><h4>待确认问题</h4><ul>{proposal.design.questions.map((question, index) => <li key={index}>{question}</li>)}</ul><p className="design-muted">可补充到上方需求后重新生成。</p></>}
               {!!proposal.design.assumptions.length && <><h4>设计假设</h4><ul>{proposal.design.assumptions.map((assumption, index) => <li key={index}>{assumption}</li>)}</ul></>}
               {!!proposal.design.tables.length && <ul className="design-proposal-tables">{proposal.design.tables.map((table, index) => <li key={index}>
@@ -310,18 +413,22 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
                   <ul>{table.columns.map(column => <li key={column.id}>{column.name} · {column.dataType}{column.primaryKey ? " · 主键" : ""}</li>)}</ul>
                 </details>
               </li>)}</ul>}
-              <div className="design-actions"><Button size="small" appearance="primary" disabled={busy || !candidate} onClick={imported ? () => { setPage("migration"); compareMigration("candidate"); } : adopt}>{imported ? "审阅候选差异" : design.tables.length ? "以候选替换草案" : "采用到草案"}</Button><Button size="small" disabled={busy} onClick={() => setProposal(null)}>丢弃候选</Button></div>
+              <div className="design-actions"><Button size="small" appearance="primary" disabled={busy || !candidate} onClick={imported ? () => { setPage("migration"); compareMigration("candidate"); } : adopt}>{imported ? "审阅候选差异" : design.tables.length ? "以候选替换草案" : "采用到草案"}</Button><Button size="small" disabled={busy} onClick={clearCandidate}>丢弃候选</Button></div>
             </section>}
             {!proposal && (!!design.assumptions.length || !!design.questions?.length) && <details className="design-disclosure"><summary>方案假设与待确认问题</summary><ul>{[...design.assumptions, ...(design.questions ?? [])].map((item, index) => <li key={index}>{item}</li>)}</ul></details>}
           </>}
           {page === "tables" && <>
             <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>添加表</Button>{selectedTable && <span title={tableReferenced ? "先移除其他表对本表的引用" : undefined}><Button size="small" icon={<DeleteRegular />} disabled={busy || tableReferenced} onClick={deleteTable}>删除当前表</Button></span>}</div>
-            {selectedTable ? <DesignTableEditor plan={design} index={tableIndex} disabled={busy} onChange={modifyDesign} /> : <p className="design-muted">添加表或采用 AI 生成的方案。</p>}
+            {selectedTable ? <DesignTableEditor plan={design} index={tableIndex} disabled={busy} onChange={modifyDesign} focusTarget={editorTarget} /> : <p className="design-muted">添加表或采用 AI 生成的方案。</p>}
           </>}
-          {page === "relations" && <DesignRelationDiagram plan={design} />}
-          {page === "migration" && imported && <DesignMigrationReview imported={imported} review={review} target={reviewTarget} busy={busy} hasCandidate={Boolean(candidate)}
-            select={compareMigration} compare={() => compareMigration(reviewTarget, true)} adopt={adopt}
-            copy={() => copySql(review?.sql)} exportSql={() => exportSql(review?.sql, true)} />}
+          {page === "relations" && <DesignRelationDiagram plan={design} onOpenTable={busy ? undefined : index => openTable(index, { kind: "table" })} />}
+          {page === "migration" && imported && <DesignMigrationReview imported={imported} finalReview={finalReview} candidateReview={candidateReview} proposal={candidate}
+            target={reviewTarget} busy={busy} selected={selectedChanges} undoLabel={undoEdit?.undoLabel} select={compareMigration}
+            compare={() => compareMigration(reviewTarget, true)} adopt={adoptSelection} undo={undoMigrationEdit}
+            toggle={(id, checked) => {
+              if (candidateReview) setSelectedChanges(previous => toggleCandidateChange(candidateReview.changes, previous, id, checked));
+            }} canLocate={canLocate} locate={locateChange} canRestore={canRestore} restore={restoreChange}
+            copy={() => copySql(finalReview?.sql)} exportSql={() => exportSql(finalReview?.sql, true)} />}
           {page === "sql" && !imported && <>
             <div className="design-actions">
               <Button size="small" disabled={busy || !design.tables.length} onClick={previewSql}>重新预览</Button>

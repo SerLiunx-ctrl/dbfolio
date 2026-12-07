@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Field, Input, Select, Tab, TabList } from "@fluentui/react-components";
 import { AddRegular, DeleteRegular } from "@fluentui/react-icons";
 import type { DraftColumn, DraftForeignKey, TableDraft } from "../../ipc/types";
 import { newColumn } from "../table/createTableDraft";
 import { DraftIndexes } from "../table/DraftRelations";
 import { columnMeta, editColumn, replaceTable, type DesignPlan } from "./model";
+import "./design-editor-navigation.css";
 
 const types = {
   mysql: ["BIGINT", "INT", "VARCHAR(255)", "TEXT", "DECIMAL(12,2)", "DATETIME", "TIMESTAMP", "BOOLEAN", "JSON"],
@@ -17,11 +18,51 @@ interface EditorProps {
   index: number;
   disabled: boolean;
   onChange: (plan: DesignPlan) => void;
+  focusTarget?: DesignEditorLocation | null;
 }
 
-export function DesignTableEditor({ plan, index, disabled, onChange }: EditorProps) {
+export interface DesignEditorLocation {
+  kind: "table" | "column" | "index" | "foreignKey";
+  name?: string;
+}
+
+const sections = {
+  table: "columns",
+  column: "columns",
+  index: "indexes",
+  foreignKey: "relations",
+} as const;
+
+function locateEditorItem(root: HTMLDivElement, table: TableDraft, target: DesignEditorLocation) {
+  if (target.kind === "table") return root.querySelector<HTMLElement>("[data-design-table-name] input:not(:disabled)");
+  const items = { column: table.columns, index: table.indexes, foreignKey: table.foreignKeys }[target.kind];
+  const position = items.findIndex(item => item.name === target.name);
+  if (position < 0) return null;
+  // 用序号找控件，字段和约束名称中可以包含 CSS 选择器特殊字符。
+  const selector = target.kind === "index" ? `[aria-label="索引 ${position + 1} 名称"]` :
+    `[data-design-editor-target="${target.kind}-${position}"]`;
+  return root.querySelector<HTMLElement>(selector);
+}
+
+export function DesignTableEditor({ plan, index, disabled, onChange, focusTarget }: EditorProps) {
   const [section, setSection] = useState<"columns" | "indexes" | "relations">("columns");
+  const editor = useRef<HTMLDivElement>(null);
+  const handled = useRef<DesignEditorLocation | null>(null);
   const table = plan.tables[index];
+  useEffect(() => {
+    const root = editor.current;
+    if (!root || !table || !focusTarget || handled.current === focusTarget) return;
+    const next = sections[focusTarget.kind];
+    if (section !== next) {
+      setSection(next);
+      return;
+    }
+    handled.current = focusTarget;
+    // 对象已删时定位到对应分类，保留字段、索引和外键的编辑入口。
+    const item = locateEditorItem(root, table, focusTarget) ?? root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    item?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    item?.focus({ preventScroll: true });
+  }, [focusTarget, section, table]);
   if (!table) return null;
   const update = (patch: Partial<TableDraft>) => onChange(replaceTable(plan, index, { ...table, ...patch }));
   const changeColumn = (column: number, patch: Partial<DraftColumn>) => onChange(editColumn(plan, index, column, patch));
@@ -35,9 +76,9 @@ export function DesignTableEditor({ plan, index, disabled, onChange }: EditorPro
     !table.foreignKeys.some(key => key.columns.includes(name)) &&
     !plan.tables.some(item => item.foreignKeys.some(key => key.refTable === table.table && key.refColumns.includes(name)));
 
-  return <div className="design-table-editor">
+  return <div className="design-table-editor" ref={editor}>
     <div className="design-field-pair">
-      <Field label="表名" required><Input value={table.table} disabled={disabled} onChange={(_, data) => update({ table: data.value })} /></Field>
+      <Field label="表名" required data-design-table-name><Input value={table.table} disabled={disabled} onChange={(_, data) => update({ table: data.value })} /></Field>
       {plan.engine !== "sqlite" && <Field label="表注释"><Input value={table.options.comment ?? ""} disabled={disabled} onChange={(_, data) => update({ options: { ...table.options, comment: data.value } })} /></Field>}
     </div>
     <TabList size="small" selectedValue={section} onTabSelect={(_, data) => setSection(data.value as typeof section)} aria-label="表结构类别">
@@ -54,7 +95,7 @@ export function DesignTableEditor({ plan, index, disabled, onChange }: EditorPro
           <tbody>{table.columns.map((column, i) => {
             const label = `字段 ${i + 1}`;
             const removable = canRemove(column.name);
-            return <tr key={column.id}>
+            return <tr key={column.id} tabIndex={-1} data-design-editor-target={`column-${i}`}>
               <td><Input size="small" aria-label={`${label} 名称`} value={column.name} disabled={disabled} onChange={(_, data) => changeColumn(i, { name: data.value })} /></td>
               <td><Input size="small" aria-label={`${label} 类型`} list="design-column-types" value={column.dataType} disabled={disabled} onChange={(_, data) => changeColumn(i, { dataType: data.value })} /></td>
               <td><Checkbox aria-label={`${label} 主键`} checked={column.primaryKey} disabled={disabled} onChange={(_, data) => changeColumn(i, { primaryKey: data.checked === true })} /></td>
@@ -101,7 +142,7 @@ function ForeignKeys({ table, plan, tableIndex, disabled, onChange }: {
     {table.foreignKeys.map((key, index) => {
       const target = plan.tables.find(item => item.table === key.refTable);
       const length = Math.max(1, key.columns.length, key.refColumns.length);
-      return <section className="design-relation-edit" aria-label={`外键 ${index + 1}`} key={index}>
+      return <section className="design-relation-edit" aria-label={`外键 ${index + 1}`} key={index} tabIndex={-1} data-design-editor-target={`foreignKey-${index}`}>
         <div className="design-actions">
           <Field label="外键名"><Input size="small" value={key.name} disabled={disabled} onChange={(_, data) => replace(index, { name: data.value })} /></Field>
           <Field label="引用表"><Select size="small" value={key.refTable} disabled={disabled} onChange={(_, data) => replace(index, { refTable: data.value, refSchema: null, refColumns: Array.from({ length }, () => "") })}>

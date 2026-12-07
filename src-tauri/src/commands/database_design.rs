@@ -5,6 +5,7 @@ use crate::{
     services::database_design::{self, DesignPlan, GenerateRequest, Preview, Trial},
     services::database_design_import::{self, ImportBaseline},
     services::database_design_migration::{self, MigrationPreview},
+    services::database_design_selection::{self, CandidateReview},
     state::AppState,
 };
 
@@ -35,6 +36,32 @@ pub async fn database_design_import(
 #[tauri::command]
 pub fn database_design_migration(baseline: ImportBaseline, design: DesignPlan) -> AppResult<MigrationPreview> {
     database_design_migration::preview(&baseline, &design)
+}
+
+#[tauri::command]
+pub fn database_design_candidate_review(baseline: ImportBaseline, draft: DesignPlan, candidate: DesignPlan) -> AppResult<CandidateReview> {
+    database_design_selection::review(&baseline, &draft, &candidate)
+}
+
+#[tauri::command]
+pub fn database_design_candidate_adopt(
+    baseline: ImportBaseline,
+    draft: DesignPlan,
+    candidate: DesignPlan,
+    selected_ids: Vec<String>,
+) -> AppResult<DesignPlan> {
+    database_design_selection::adopt(&baseline, &draft, &candidate, &selected_ids)
+}
+
+#[tauri::command]
+pub fn database_design_migration_restore(
+    baseline: ImportBaseline,
+    draft: DesignPlan,
+    kind: String,
+    table: String,
+    object: Option<String>,
+) -> AppResult<DesignPlan> {
+    database_design_selection::restore(&baseline, &draft, &kind, &table, object.as_deref())
 }
 
 #[tauri::command]

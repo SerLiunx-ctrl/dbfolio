@@ -25,14 +25,27 @@ async function checkMigration(browser, theme) {
   await button('生成修改建议').click();
   await button('审阅候选差异').click();
   await page.getByText('新增配送备注字段', { exact: true }).first().waitFor();
+  await page.getByText('移除字段需要人工处理', { exact: true }).waitFor();
+  assert.equal(await button('本次 AI 改动').getAttribute('aria-pressed'), 'true');
   assert.equal(await button('复制迁移 SQL').count(), 0);
   const submitted = await page.evaluate(() => window.designFixture.calls.find(call => call.command === 'database_design_generate').args.request);
   assert.equal(submitted.revision, true);
   assert.equal(submitted.current.database, 'orders_live');
   assert.equal(submitted.current.tables[1].columns.some(column => column.name === 'delivery_note'), false);
 
-  await button('采用修改候选').click();
+  const note = page.getByRole('checkbox', { name: '选择 orders / delivery_note', exact: true });
+  const index = page.getByRole('checkbox', { name: '选择 orders / idx_orders_delivery_note', exact: true });
+  assert.equal(await button('采用所选改动').isEnabled(), false);
+  await index.check();
+  assert.equal(await note.isChecked(), true);
+  await note.uncheck();
+  assert.equal(await index.isChecked(), false);
+  await note.check();
+  await button('采用所选改动').click();
   await page.getByLabel('迁移 SQL 预览', { exact: true }).waitFor();
+  assert.equal(await button('最终迁移').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.evaluate(() => window.designFixture.calls.find(call =>
+    call.command === 'database_design_candidate_adopt').args.selectedIds), ['orders.delivery_note']);
   await button('复制迁移 SQL').click();
   await page.waitForFunction(() => window.designFixture.calls.some(call =>
     call.command === 'clipboard_write_text' && call.args.text.includes('ADD COLUMN `delivery_note`')));
@@ -45,6 +58,8 @@ async function checkMigration(browser, theme) {
     const stored = JSON.parse(sessionStorage.getItem(key) || 'null');
     return stored?.items?.some(item => item.name === '配送迁移方案'
       && item.design.tables[1].columns.some(column => column.name === 'delivery_note')
+      && item.design.tables[1].columns.some(column => column.name === 'id')
+      && item.design.tables[1].indexes.length === 0
       && item.imported?.sessionId === 'readonly-mysql'
       && !item.imported.design.tables[1].columns.some(column => column.name === 'delivery_note'));
   }, planKey);
@@ -60,8 +75,21 @@ async function checkMigration(browser, theme) {
   await button('生成修改建议').click();
   await button('审阅候选差异').click();
   await page.getByText('移除字段需要人工处理', { exact: true }).waitFor();
+  assert.equal(await page.getByText('新增配送备注字段', { exact: true }).count(), 0);
+  assert.equal(await button('采用所选改动').isEnabled(), false);
   assert.equal(await button('复制迁移 SQL').isVisible(), false);
   assert.equal(await page.getByLabel('迁移 SQL 预览', { exact: true }).count(), 0);
+  await button('定位到结构').click();
+  await page.getByRole('textbox', { name: '字段 1 名称', exact: true }).waitFor();
+  assert.equal(await page.getByRole('textbox', { name: '字段 1 名称', exact: true }).inputValue(), 'id');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-design-editor-target') === 'column-0');
+  await button('删除字段 1').click();
+  await tab('迁移差异').click();
+  await button('最终迁移').click();
+  await page.getByText('移除字段需要人工处理', { exact: true }).waitFor();
+  assert.equal(await button('导出迁移 SQL').isEnabled(), false);
+  await button('恢复原定义').click();
+  await page.getByLabel('迁移 SQL 预览', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => window.designFixture.calls.filter(call => call.command === 'database_design_trial').length), 0);
   assert.deepEqual(errors, []);
   await page.close();
@@ -95,7 +123,7 @@ async function main() {
       await tab('关系图').click();
       await page.getByRole('img', { name: '设计稿 ER 图' }).waitFor();
       await page.getByRole('list', { name: '外键映射' }).getByText('fk_orders_customer').waitFor();
-      await tab('表结构').click();
+      await button('打开表结构 customers').click();
       await page.getByRole('textbox', { name: '字段 2 名称', exact: true }).fill('contact_email');
       await page.evaluate(() => { window.designFixture.failSave = true; });
       await button('保存方案').click();
@@ -134,7 +162,7 @@ async function main() {
       await checkMigration(browser, theme);
     }
     console.log('通过 AI 候选采用、关系图、保存失败保留编辑、重开预览、只读会话过滤及试建确认（亮色 / OLED）');
-    console.log('通过只读 MySQL 导入、AI 结构发送许可、候选差异、复开快照及破坏性变更阻断（亮色 / OLED）');
+    console.log('通过只读 MySQL 导入、本轮与最终差异、跳过误删、索引依赖联动、选择性导出、定位、恢复与重开（亮色 / OLED）');
   } finally {
     await browser.close();
   }

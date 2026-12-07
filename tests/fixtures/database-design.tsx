@@ -44,6 +44,14 @@ const calls: { command: string; args: unknown }[] = [];
 let generations = 0;
 const previousDatabase = 'orders_live';
 const designFixture = { calls, failSave: false, destructiveRevision: false };
+const noteId = 'orders.delivery_note';
+const indexId = 'orders.idx_orders_delivery_note';
+const deletedId = 'orders.id';
+const noteChange = { kind: 'addColumn', table: 'orders', object: 'delivery_note', status: 'ready',
+  description: '新增配送备注字段', before: null, after: 'delivery_note VARCHAR(120) NULL' };
+const deleteChange = { kind: 'dropColumn', table: 'orders', object: 'id', status: 'manual',
+  description: '移除字段需要人工处理', before: 'id BIGINT PRIMARY KEY', after: null };
+const findOrders = (design: { tables: TableDraft[] }) => design.tables.find(table => table.table === 'orders')!;
 Object.assign(window, {
   designFixture,
   __TAURI_INTERNALS__: {
@@ -64,23 +72,53 @@ Object.assign(window, {
         case 'database_design_generate': {
           if (args.request.revision) {
             const revision = structuredClone(args.request.current);
-            const orders = revision.tables.find((table: TableDraft) => table.table === 'orders');
-            if (designFixture.destructiveRevision) orders.columns.shift();
-            else orders.columns.push({ ...column('delivery_note', 'VARCHAR(120)'), nullable: true });
+            const orders = findOrders(revision);
+            orders.columns = orders.columns.filter(field => field.name !== 'id');
+            if (!designFixture.destructiveRevision) {
+              orders.columns.push({ ...column('delivery_note', 'VARCHAR(120)'), nullable: true });
+              orders.indexes.push({ name: 'idx_orders_delivery_note', unique: false, columns: [{ name: 'delivery_note' }] });
+            }
             return revision;
           }
           return { engine: args.request.engine, database: ++generations === 1 ? 'shop' : 'ai_revision',
             tables: structuredClone(tables), assumptions: ['客户邮箱唯一'], questions: [] };
         }
+        case 'database_design_candidate_review': {
+          const current = findOrders(args.draft);
+          const candidate = findOrders(args.candidate);
+          const changes = [];
+          if (!candidate.columns.some(field => field.name === 'id')) changes.push({ ...deleteChange, id: deletedId, dependsOn: [] });
+          if (!current.columns.some(field => field.name === 'delivery_note') && candidate.columns.some(field => field.name === 'delivery_note')) {
+            changes.push({ ...noteChange, id: noteId, dependsOn: [] });
+          }
+          if (candidate.indexes.some(index => index.name === 'idx_orders_delivery_note')) {
+            changes.push({ kind: 'addIndex', table: 'orders', object: 'idx_orders_delivery_note', status: 'ready',
+              description: '为配送备注新增索引', before: null, after: 'INDEX idx_orders_delivery_note (delivery_note)', id: indexId, dependsOn: [noteId] });
+          }
+          return { changes };
+        }
+        case 'database_design_candidate_adopt': {
+          const next = structuredClone(args.draft);
+          const orders = findOrders(next);
+          const candidate = findOrders(args.candidate);
+          if (args.selectedIds.includes(deletedId)) throw new Error('不能采用删除字段');
+          if (args.selectedIds.includes(indexId) && !args.selectedIds.includes(noteId)) throw new Error('索引需要配送备注字段');
+          if (args.selectedIds.includes(noteId)) orders.columns.push(candidate.columns.find(field => field.name === 'delivery_note')!);
+          if (args.selectedIds.includes(indexId)) orders.indexes.push(candidate.indexes.find(index => index.name === 'idx_orders_delivery_note')!);
+          return next;
+        }
+        case 'database_design_migration_restore': {
+          const next = structuredClone(args.draft);
+          const orders = findOrders(next);
+          if (args.kind !== 'dropColumn' || args.table !== 'orders' || args.object !== 'id') throw new Error('该项无法恢复');
+          orders.columns.unshift(findOrders(args.baseline.design).columns[0]);
+          return next;
+        }
         case 'database_design_migration': {
-          const orders = args.design.tables.find((table: TableDraft) => table.table === 'orders');
-          const removesId = !orders.columns.some((field: DraftColumn) => field.name === 'id');
-          const addsNote = orders.columns.some((field: DraftColumn) => field.name === 'delivery_note');
-          if (removesId) return { sql: null, statements: 0, changes: [{ kind: 'dropColumn', table: 'orders', object: 'id', status: 'manual',
-            description: '移除字段需要人工处理', before: 'id BIGINT PRIMARY KEY', after: null }] };
-          if (addsNote) return { sql: 'ALTER TABLE `orders_live`.`orders` ADD COLUMN `delivery_note` VARCHAR(120) NULL;\n', statements: 1,
-            changes: [{ kind: 'addColumn', table: 'orders', object: 'delivery_note', status: 'ready', description: '新增配送备注字段',
-              before: null, after: 'delivery_note VARCHAR(120) NULL' }] };
+          const orders = findOrders(args.design);
+          if (!orders.columns.some(field => field.name === 'id')) return { sql: null, statements: 0, changes: [deleteChange] };
+          if (orders.columns.some(field => field.name === 'delivery_note')) return { sql: 'ALTER TABLE `orders_live`.`orders` ADD COLUMN `delivery_note` VARCHAR(120) NULL;\n',
+            statements: 1, changes: [noteChange] };
           return { sql: null, statements: 0, changes: [] };
         }
         case 'database_design_preview':

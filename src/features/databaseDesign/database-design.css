@@ -23,7 +23,9 @@
 .design-muted { color: var(--colorNeutralForeground3); }
 .dw-database-design p { margin: 0; overflow-wrap: anywhere; }
 .design-workspace-body { display: grid; grid-template-columns: minmax(145px, 196px) minmax(0, 1fr); flex: 1; min-height: 0; }
+.design-workspace-body.design-navigation-collapsed { grid-template-columns: minmax(0, 1fr); }
 .design-sidebar { min-width: 0; min-height: 0; overflow: auto; background: var(--colorNeutralBackground2); border-inline-end: 1px solid var(--colorNeutralStroke2); }
+.design-sidebar[hidden] { display: none; }
 .design-sidebar nav { padding: 7px; }
 .design-sidebar nav + nav { border-top: 1px solid var(--colorNeutralStroke2); }
 .design-sidebar h3, .design-content h3 { margin: 0; font-size: 12px; font-weight: 600; }
@@ -103,9 +105,13 @@
 .design-import-content, .design-migration { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .design-import-content .fui-Select { width: 100%; }
 .design-trial-dialog .design-import-content > p { margin: 0; }
+.design-change-groups { display: grid; gap: 7px; min-width: 0; }
+.design-change-group { display: grid; gap: 4px; min-width: 0; }
+.design-change-group h3 { overflow-wrap: anywhere; }
 .design-change-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .design-change-list > li { padding: 5px 7px; background: var(--colorNeutralBackground2); border: 1px solid var(--colorNeutralStroke2); border-radius: 4px; overflow-wrap: anywhere; }
 .design-change-list > li > p { margin-top: 3px; }
+.design-change-list .fui-Checkbox { align-items: center; margin-inline-start: -3px; }
 .design-change-manual { color: var(--colorPaletteDarkOrangeForeground1); }
 .design-change-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 5px; margin: 4px 0 0; }
 .design-change-values > div { padding: 4px 5px; background: var(--colorNeutralBackground1); min-width: 0; }

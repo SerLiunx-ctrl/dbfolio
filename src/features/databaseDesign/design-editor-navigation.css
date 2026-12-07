@@ -1,0 +1,42 @@
+.design-diagram-canvas {
+  position: relative;
+  width: max-content;
+}
+
+.design-diagram-table-button {
+  position: absolute;
+  appearance: none;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.design-diagram-table-button:hover {
+  border-color: var(--colorBrandStroke1);
+}
+
+.design-diagram-table-card {
+  cursor: pointer;
+}
+
+.design-diagram-table-card:hover .design-diagram-card {
+  stroke: var(--colorBrandStroke1);
+  stroke-width: 2;
+}
+
+.design-diagram-table-button:focus-visible,
+.design-table-editor [data-design-editor-target]:focus,
+.design-table-editor [role="cell"][aria-label]:focus,
+.design-table-editor td[aria-label]:focus {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .design-diagram-table-button { forced-color-adjust: none; }
+  .design-diagram-table-button:hover { border-color: Highlight; }
+  .design-diagram-table-button:focus-visible { outline-color: Highlight; }
+}

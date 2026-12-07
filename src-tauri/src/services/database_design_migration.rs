@@ -158,7 +158,7 @@ fn parsed_column(column: &DraftColumn) -> AppResult<DraftColumn> {
     Ok(checked)
 }
 
-fn column_type(column: &DraftColumn) -> String {
+pub(super) fn column_type(column: &DraftColumn) -> String {
     parsed_column(column).map(|column| column.data_type).unwrap_or_else(|_| column.data_type.trim().to_owned())
 }
 

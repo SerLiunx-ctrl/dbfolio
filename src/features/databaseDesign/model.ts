@@ -48,6 +48,15 @@ export interface MigrationPreview {
   statements: number;
 }
 
+export interface CandidateChange extends MigrationChange {
+  id: string;
+  dependsOn: string[];
+}
+
+export interface CandidateReview {
+  changes: CandidateChange[];
+}
+
 export interface DesignPreview { sql: string; statements: number }
 export interface DesignTrial { database: string; tables: string[]; foreignKeyCount: number }
 
@@ -163,9 +172,52 @@ export const designApi = {
     return imported;
   },
   migration: (baseline: ImportBaseline, design: DesignPlan) => invoke<MigrationPreview>("database_design_migration", { baseline, design }),
+  candidateReview: (baseline: ImportBaseline, draft: DesignPlan, candidate: DesignPlan) =>
+    invoke<CandidateReview>("database_design_candidate_review", { baseline, draft, candidate }),
+  async adoptCandidate(baseline: ImportBaseline, draft: DesignPlan, candidate: DesignPlan, selectedIds: string[]) {
+    const adopted = await invoke<DesignPlan>("database_design_candidate_adopt", { baseline, draft, candidate, selectedIds });
+    return normalizeDesign(adopted);
+  },
+  async restoreMigration(baseline: ImportBaseline, draft: DesignPlan, change: MigrationChange) {
+    const restored = await invoke<DesignPlan>("database_design_migration_restore", {
+      baseline, draft, kind: change.kind, table: change.table, object: change.object,
+    });
+    return normalizeDesign(restored);
+  },
   preview: (design: DesignPlan) => invoke<DesignPreview>("database_design_preview", { design }),
   trial: (sessionId: string, design: DesignPlan, originTabId: string) => trackedInvoke<DesignTrial>("database_design_trial", { sessionId, design, originTabId }),
 };
+
+export function toggleCandidateChange(changes: CandidateChange[], selected: ReadonlySet<string>, id: string, checked: boolean): Set<string> {
+  const byId = new Map(changes.map(change => [change.id, change]));
+  const next = new Set(selected);
+  if (checked) {
+    const pending = [id];
+    while (pending.length) {
+      const current = pending.pop()!;
+      if (next.has(current)) continue;
+      const change = byId.get(current);
+      if (change?.status !== "ready") return new Set(selected);
+      next.add(current);
+      pending.push(...change.dependsOn);
+    }
+  } else {
+    const dependents = new Map<string, string[]>();
+    for (const change of changes) {
+      for (const dependency of change.dependsOn) {
+        const list = dependents.get(dependency) ?? [];
+        list.push(change.id);
+        dependents.set(dependency, list);
+      }
+    }
+    const pending = [id];
+    while (pending.length) {
+      const current = pending.pop()!;
+      if (next.delete(current)) pending.push(...(dependents.get(current) ?? []));
+    }
+  }
+  return next;
+}
 
 export function newDesignTable(design: DesignPlan): TableDraft {
   const existing = new Set(design.tables.map(table => table.table.toLowerCase()));

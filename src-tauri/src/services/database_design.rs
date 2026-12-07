@@ -582,7 +582,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "需要本机测试 MySQL，创建并清理随机迁移验收数据库"]
+    #[ignore = "需要本机测试 MySQL，创建并清理随机逐项迁移验收数据库"]
     async fn mysql_import_revision_and_migration_from_mock_ai() {
         use futures_util::FutureExt;
         use std::panic::AssertUnwindSafe;
@@ -600,7 +600,7 @@ mod tests {
     }
 
     async fn verify_imported_orders(database: String) {
-        use crate::services::{database_design_import, database_design_migration};
+        use crate::services::{database_design_import, database_design_migration, database_design_selection};
 
         let mut conn = local_mysql().await;
         let scope = quote_mysql(&database);
@@ -611,6 +611,7 @@ mod tests {
                 id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
                 customer_id BIGINT UNSIGNED NOT NULL,
                 total DECIMAL(13,2) NOT NULL DEFAULT 0,
+                legacy_code VARCHAR(30) NOT NULL DEFAULT 'legacy-retained',
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 KEY idx_orders_customer (customer_id),
                 CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id)
@@ -631,6 +632,8 @@ mod tests {
         let total = orders.columns.iter_mut().find(|column| column.name == "total").unwrap();
         total.default_mode = "literal".into();
         total.default_value = "1.25".into();
+        // 模拟模型错误删除仍在使用的旧字段。
+        orders.columns.retain(|column| column.name != "legacy_code");
         orders.columns.push(serde_json::from_value(json!({"name":"delivery_note","dataType":"VARCHAR(120)","nullable":true,"primaryKey":false})).unwrap());
         orders.indexes.push(serde_json::from_value(json!({"name":"idx_orders_created","unique":false,"columns":[{"name":"created_at"}]})).unwrap());
         proposal.tables.push(serde_json::from_value(json!({
@@ -662,23 +665,28 @@ mod tests {
         let proposal = generate_with_provider(&provider, Some(String::new()), &request).await.unwrap();
         model.await.unwrap();
 
-        let preview = database_design_migration::preview(&baseline, &proposal).unwrap();
-        let review = serde_json::to_value(&preview).unwrap();
-        let sql = preview.sql.unwrap_or_else(|| panic!("迁移 SQL 被拦截：{review}"));
-        assert_eq!(preview.statements, 5);
-        assert!(sql.contains("delivery_note") && sql.contains("fk_shipments_order"));
+        let blocked = database_design_migration::preview(&baseline, &proposal).unwrap();
+        assert!(blocked.sql.is_none());
+        let review = database_design_selection::review(&baseline, &baseline.design, &proposal).unwrap();
+        let review = serde_json::to_value(review).unwrap();
+        let changes = review["changes"].as_array().unwrap();
+        let note = changes.iter().find(|row| row["kind"] == "addColumn" && row["object"] == "delivery_note").unwrap();
+        let removed = changes.iter().find(|row| row["kind"] == "dropColumn" && row["object"] == "legacy_code").unwrap();
+        assert_eq!(note["status"], "ready");
+        assert_eq!(removed["status"], "manual");
+        let note_only = vec![note["id"].as_str().unwrap().to_owned()];
+        let declined = vec![removed["id"].as_str().unwrap().to_owned()];
+        assert!(database_design_selection::adopt(&baseline, &baseline.design, &proposal, &declined).is_err());
+        let adopted = database_design_selection::adopt(&baseline, &baseline.design, &proposal, &note_only).unwrap();
+        let preview = database_design_migration::preview(&baseline, &adopted).unwrap();
+        assert_eq!(preview.statements, 1);
+        let sql = preview.sql.unwrap();
+        assert!(sql.contains("ADD COLUMN `delivery_note`"));
+        assert!(!sql.contains("legacy_code") && !sql.contains("fk_shipments_order"));
         assert!(!sql.contains("DROP ") && !sql.contains("CREATE DATABASE"));
         let count_column = "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'delivery_note'";
         let before: i64 = sqlx::query_scalar(count_column).bind(&database).fetch_one(&mut conn).await.unwrap();
         assert_eq!(before, 0);
-
-        let mut destructive = proposal.clone();
-        let orders = destructive.tables.iter_mut().find(|table| table.table == "orders").unwrap();
-        orders.columns.retain(|column| column.name != "total");
-        let blocked = database_design_migration::preview(&baseline, &destructive).unwrap();
-        assert!(blocked.sql.is_none());
-        assert!(serde_json::to_value(blocked).unwrap()["changes"].as_array().unwrap().iter()
-            .any(|change| change["status"] == "manual" && change["object"] == "total"));
 
         // Only the acceptance test executes the generated script, inside the temporary database.
         sqlx::raw_sql(&sql).execute(&mut conn).await.unwrap();
@@ -686,6 +694,19 @@ mod tests {
         assert_eq!(after, 1);
         let original: String = sqlx::query_scalar("SELECT email FROM customers WHERE id = 1").fetch_one(&mut conn).await.unwrap();
         assert_eq!(original, "fixture-row-retain");
+        let legacy: String = sqlx::query_scalar("SELECT legacy_code FROM orders WHERE id = 7").fetch_one(&mut conn).await.unwrap();
+        assert_eq!(legacy, "legacy-retained");
+
+        let ready = changes.iter().filter(|row| row["status"] == "ready")
+            .map(|row| row["id"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let all_adopted = database_design_selection::adopt(&baseline, &baseline.design, &proposal, &ready).unwrap();
+        let after_note = database_design_import::read_baseline(&mut conn, "fixture-session", &database).await.unwrap();
+        let remainder = database_design_migration::preview(&after_note, &all_adopted).unwrap();
+        assert_eq!(remainder.statements, 4);
+        let remainder = remainder.sql.unwrap();
+        assert!(remainder.contains("fk_shipments_order"));
+        assert!(!remainder.contains("delivery_note") && !remainder.contains("DROP "));
+        sqlx::raw_sql(&remainder).execute(&mut conn).await.unwrap();
         let final_schema = database_design_import::read_baseline(&mut conn, "fixture-session", &database).await.unwrap();
         let shipments = final_schema.design.tables.iter().find(|table| table.table == "order_shipments").unwrap();
         assert_eq!(shipments.foreign_keys[0].name, "fk_shipments_order");

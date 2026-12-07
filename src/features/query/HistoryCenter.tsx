@@ -247,10 +247,12 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
               {!busy && !error && !rows.length && <p className="dw-history-empty">没有匹配记录</p>}
             </div>
           </DialogContent>
-          <DialogActions>
-            <Button size="small" disabled={!offset || busy} onClick={() => setOffset(offset - PAGE_SIZE)}>上一页</Button>
-            <span className="dw-history-page">第 {offset / PAGE_SIZE + 1} 页</span>
-            <Button size="small" disabled={!more || busy} onClick={() => setOffset(offset + PAGE_SIZE)}>下一页</Button>
+          <DialogActions className="dw-history-footer">
+            <div className="dw-history-pagination" role="group" aria-label="查询历史分页">
+              <Button size="small" disabled={!offset || busy} onClick={() => setOffset(offset - PAGE_SIZE)}>上一页</Button>
+              <span className="dw-history-page" aria-live="polite">第 {offset / PAGE_SIZE + 1} 页</span>
+              <Button size="small" disabled={!more || busy} onClick={() => setOffset(offset + PAGE_SIZE)}>下一页</Button>
+            </div>
             <Button size="small" disabled={opening} onClick={onClose}>关闭</Button>
           </DialogActions>
         </>}

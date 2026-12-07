@@ -38,9 +38,9 @@
 
 .dw-history-table thead {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 1;
-  background: var(--colorNeutralBackground3);
+  background-color: color-mix(in srgb, var(--dw-palette-surface, Canvas), var(--dw-accent, #0f6cbd) 8%);
 }
 
 .dw-history-context { width: 178px; }
@@ -48,6 +48,28 @@
 .dw-history-duration { width: 80px; }
 .dw-history-time { width: 152px; }
 .dw-history-operation { width: 154px; }
+
+.fui-DialogActions.dw-history-footer {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: stretch;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.dw-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dw-history-page {
+  font-size: var(--fontSizeBase200);
+  line-height: var(--lineHeightBase200);
+}
 
 .dw-history-table time,
 .dw-history-page {

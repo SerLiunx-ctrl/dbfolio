@@ -1,0 +1,126 @@
+import { createRoot } from "react-dom/client";
+import App from "../../src/App";
+import { APP_RELEASE } from "../../src/app/releaseInfo";
+import { folderKey } from "../../src/features/sessions/sessionFolders";
+import type { ConnectionStatus, SessionInput, SessionRecord } from "../../src/ipc/types";
+import { useSessionStore } from "../../src/stores/useSessionStore";
+import "../../src/monaco";
+import "../../src/styles.css";
+import "../../src/compact.css";
+import "../../src/motion.css";
+
+const params = new URLSearchParams(location.search);
+const sandboxKey = "dbfolio-fixture-connection-home.";
+const parentFolder = folderKey(["项目"]);
+const nestedFolder = folderKey(["项目", "报表"]);
+const callLog: { command: string; args: Record<string, unknown> }[] = [];
+let serial = 0;
+let failAttempted = false;
+
+function session(id: string, name: string, options: Partial<SessionRecord> = {}): SessionRecord {
+  return {
+    id, name, engine: "mysql", host: "example.test", port: 3306,
+    createdAt: "", updatedAt: "", readOnly: false, hasPassword: false,
+    ...options,
+  };
+}
+
+const records = params.has("empty") ? [] : [
+  session("pin-only", "长期固定", { groupName: parentFolder }),
+  session("pin-recent", "固定且最近", { groupName: parentFolder, readOnly: true }),
+  session("online", "报表实验库", { engine: "postgres", host: "reporting.example.test", port: 5432, groupName: nestedFolder }),
+  ...[3, 4, 5, 6, 7, 8].map(index => session("recent-" + index, "实验会话 " + index)),
+  session("retry", "待连接库", { host: "recovery.example.test" }),
+];
+const connected = new Map<string, ConnectionStatus>();
+if (!params.has("empty")) {
+  connected.set("online", { sessionId: "online", connected: true, serverVersion: "PostgreSQL 16" });
+}
+
+const defaults: Record<string, string> = {
+  ui_theme: params.get("theme") ?? "light",
+  ui_zoom: params.get("zoom") ?? "1",
+  ui_motion_mode: "off",
+  session_folders: JSON.stringify([parentFolder, nestedFolder]),
+  ui_pinned_sessions: JSON.stringify(["pin-only", "pin-recent"]),
+  ui_recent_sessions: JSON.stringify([
+    "stale-session", "pin-recent", "recent-3", "online", "recent-4",
+    "recent-5", "recent-6", "recent-7", "recent-8", "pin-recent",
+  ]),
+  object_preferences_v1: JSON.stringify({ environments: { "pin-recent": "production", online: "testing" } }),
+};
+
+const fixture = window as Window & {
+  __TAURI_INTERNALS__?: unknown;
+  homeFixture?: unknown;
+};
+fixture.homeFixture = {
+  calls: callLog,
+  activeSession: () => useSessionStore.getState().activeSessionId,
+  savedRecent: () => JSON.parse(localStorage.getItem(sandboxKey + "ui_recent_sessions") ?? "[]"),
+};
+fixture.__TAURI_INTERNALS__ = {
+  metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+  transformCallback: () => ++serial,
+  unregisterCallback: () => undefined,
+  invoke: async (command: string, args: Record<string, unknown> = {}) => {
+    callLog.push({ command, args });
+    if (command === "session_list") return [...records];
+    if (command === "session_statuses") return [...connected.values()];
+    if (command === "session_create") {
+      const input = args.input as SessionInput;
+      const saved = session("new-session", input.name, {
+        engine: input.engine, host: input.host, port: input.port, groupName: input.groupName, readOnly: input.readOnly,
+      });
+      records.push(saved);
+      return saved;
+    }
+    if (command === "session_connect") {
+      const id = String(args.id);
+      if (id === "retry" && !failAttempted) {
+        failAttempted = true;
+        throw Error("模拟测试连接失败");
+      }
+      const status = { sessionId: id, connected: true, serverVersion: "fixture" };
+      connected.set(id, status);
+      return status;
+    }
+    if (command === "session_health") return;
+    if (command === "meta_databases") return [{ name: "sandbox_db" }];
+    if (command === "meta_tables") return [{ name: "demo_items", kind: "table" }];
+    if (command === "settings_get") {
+      const key = String(args.key);
+      return localStorage.getItem(sandboxKey + key) ?? defaults[key] ?? null;
+    }
+    if (command === "settings_set") {
+      localStorage.setItem(sandboxKey + String(args.key), String(args.value));
+      return;
+    }
+    if (command === "settings_set_many") {
+      for (const [key, value] of Object.entries(args.values as Record<string, string>)) {
+        localStorage.setItem(sandboxKey + key, value);
+      }
+      return;
+    }
+    if (command === "ai_providers") return [];
+    if (command.startsWith("task_") || command === "updater_ready") return null;
+    if (command === "system_accent_color") return "#0078d4";
+    if (command === "ui_inactive") return false;
+    if (command === "plugin:event|listen") return ++serial;
+    if (command === "plugin:event|unlisten") return;
+    if (command === "plugin:window|available_monitors") return [];
+    if (command === "plugin:window|inner_size") return { width: 1440, height: 960 };
+    if (command === "plugin:window|outer_position") return { x: 0, y: 0 };
+    if (command.startsWith("plugin:window|is_")) return false;
+    if (command.startsWith("plugin:window|")) return;
+    if (command === "updater_status") {
+      return {
+        version: APP_RELEASE, distribution: "portable", readyVersion: null, logPath: "",
+        preferences: { automatic: false, channel: "preview", proxy: null, lastCheck: 0 },
+      };
+    }
+    throw Error("Unexpected fixture IPC " + command);
+  },
+};
+
+createRoot(document.getElementById("root")!).render(<App />);

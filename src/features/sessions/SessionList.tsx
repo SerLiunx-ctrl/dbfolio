@@ -54,9 +54,11 @@ import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useTabStore } from "../../stores/useTabStore";
 import { sectionLabel } from "../redis/info-labels";
 import { InfoDialog } from "../info/InfoDialog";
-import { CONNECTION_ENGINE_LABELS, ENGINE_COLORS, serverEngineLabel } from "./engine";
+import { ENGINE_COLORS, serverEngineLabel } from "./engine";
 import { EngineIcon } from "./EngineIcon";
 import { folderLabel, folderName, folderParent } from "./sessionFolders";
+import { sessionEndpointLabel, sessionSearchText } from "./sessionLabels";
+import { openSessionWorkspace } from "./openSessionWorkspace";
 
 const UNGROUPED = "__ungrouped__";
 
@@ -367,15 +369,6 @@ const useStyles = makeStyles({
   spacer: { flex: 1 },
 });
 
-function endpointLabel(session: SessionRecord): string {
-  if (session.engine === "sqlite") {
-    const file = session.filePath?.split(/[\\/]/).pop();
-    return file ?? "SQLite";
-  }
-  const port = session.port ? `:${session.port}` : "";
-  return `${session.host ?? ""}${port}`;
-}
-
 interface Props {
   toolbarTarget: HTMLElement | null;
   onNew: (group?: string | null) => void;
@@ -403,8 +396,6 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   const loadSessions = useSessionStore((s) => s.load);
   const clearSession = useExplorerStore((s) => s.clearSession);
   const closeSessionTabs = useTabStore((s) => s.closeSession);
-  const loadPinnedTabs = useTabStore((s) => s.loadPinned);
-  const restorePinnedTabs = useTabStore((s) => s.restorePinned);
   const collapsedFolders = useSettingsStore((s) => s.collapsedFolders);
   const setFolderCollapsed = useSettingsStore((s) => s.setFolderCollapsed);
 
@@ -471,19 +462,18 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   };
 
   const openSession = async (session: SessionRecord) => {
-    setActiveSession(session.id);
-    if (useSessionStore.getState().statuses[session.id] || busyId) return;
-    setBusyId(session.id);
+    const needsConnection = !useSessionStore.getState().statuses[session.id];
+    if (needsConnection && busyId) {
+      setActiveSession(session.id);
+      return;
+    }
+    if (needsConnection) setBusyId(session.id);
     try {
-      await connect(session.id);
-      if (["mysql", "postgres", "sqlite", "dameng"].includes(session.engine)) {
-        await loadPinnedTabs(session.id);
-        if (useSessionStore.getState().activeSessionId === session.id) restorePinnedTabs(session.id);
-      }
+      await openSessionWorkspace(session);
     } catch (error) {
       notify.error(error, "连接失败");
     } finally {
-      setBusyId(null);
+      if (needsConnection) setBusyId(null);
     }
   };
 
@@ -521,11 +511,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
   };
 
   const terms = useMemo(() => search.trim().toLowerCase().split(/\s+/).filter(Boolean), [search]);
-  const visibleSessions = useMemo(() => terms.length ? sessions.filter(session => matchesTerms([
-    session.name, endpointLabel(session), session.filePath ?? "",
-    CONNECTION_ENGINE_LABELS[session.engine], serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
-    session.groupName ? folderLabel(session.groupName) : "未分组",
-  ].join(" "), terms)) : sessions, [sessions, statuses, terms]);
+  const visibleSessions = useMemo(() => terms.length ? sessions.filter(session =>
+    matchesTerms(sessionSearchText(session, statuses[session.id]?.serverVersion), terms),
+  ) : sessions, [sessions, statuses, terms]);
   const visiblePinned = useMemo(() => {
     const byId = new Map(visibleSessions.map(session => [session.id, session]));
     return pinnedSessionIds.flatMap(id => {
@@ -634,7 +622,11 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
         className={mergeClasses(styles.row, active && styles.rowActive, "session-row")}
         style={{ marginInlineStart: groupIndent(depth) }}
         data-session-id={session.id}
-        onClick={() => setActiveSession(session.id)}
+        onClick={() => {
+          setActiveSession(session.id);
+          const state = useSessionStore.getState();
+          if (state.statuses[session.id]) state.recordSessionUse(session.id);
+        }}
         onDoubleClick={() => void openSession(session)}
         onContextMenu={event => {
           event.preventDefault();
@@ -671,10 +663,10 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               )}
               <span className={styles.meta} title={[
                 serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
-                session.filePath ?? endpointLabel(session),
+                session.filePath ?? sessionEndpointLabel(session),
                 pinnedRow ? (session.groupName ? folderLabel(session.groupName) : "未分组") : "",
               ].filter(Boolean).join(" · ")}>
-                {endpointLabel(session)}
+                {sessionEndpointLabel(session)}
               </span>
             </span>
           </span>

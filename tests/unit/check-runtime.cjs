@@ -26,7 +26,7 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve
   assert.equal(progressDisplay(-10,100).value,0);assert.equal(progressDisplay(120,100).value,1);
   assert.equal(progressDisplay(NaN,100).value,0);assert.equal(progressDisplay(1,Infinity).value,undefined);
   console.log('通过：任务进度百分比、未知总量和越界值处理。');
-  const {useSessionStore: store}=load('src/stores/useSessionStore.ts');
+  const {useSessionStore: store, flushRecentSessions}=load('src/stores/useSessionStore.ts');
   const {useTaskStore, cancelTask}=load('src/stores/useTaskStore.ts');
   let connection=deferred(), connects=0;
   api.connectSession=()=>{connects++;return connection.promise;};
@@ -54,6 +54,72 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve
   const disconnecting=store.getState().disconnect('s');await assert.rejects(store.getState().connect('s'),/等待/);disconnectGate.resolve();await disconnecting;
   connection=deferred();const back=store.getState().connect('s');connection.resolve({sessionId:'s',connected:true});await back;
   console.log('通过：连接去重、连接中状态、失败重试、断线检测与过期探测隔离。');
+  const recentKey = 'ui_recent_sessions';
+  let savedRecent = '["old","missing","old",42]';
+  let records = ['s', 'new', 'old', 'failed'].map(id => ({ id, name: id }));
+  const delayedSave = deferred();
+  let holdWrite = true, failWrite = false, writes = 0;
+  api.listSessions = async () => records;
+  api.settingsGet = async key => key === recentKey ? savedRecent : null;
+  api.settingsSet = async (key, value) => {
+    assert.equal(key, recentKey);
+    writes++;
+    if (holdWrite) await delayedSave.promise;
+    if (failWrite) throw Error('本地设置不可写');
+    savedRecent = value;
+  };
+  await store.getState().load();
+  assert.deepEqual(store.getState().recentSessionIds, ['old'], '去除重复和失效会话 ID');
+  store.getState().setActiveSession('failed');
+  connection = deferred();
+  const failed = store.getState().connect('failed');
+  connection.reject(Error('连接拒绝'));
+  await assert.rejects(failed);
+  assert.deepEqual(store.getState().recentSessionIds, ['old']);
+  assert.equal(writes, 0, '选择失败会话不写最近使用');
+
+  connection = deferred();
+  const successful = store.getState().connect('new');
+  connection.resolve({ sessionId: 'new', connected: true });
+  const completed = await Promise.race([
+    successful.then(() => true),
+    new Promise(resolve => setImmediate(() => resolve(false))),
+  ]);
+  const flush = flushRecentSessions();
+  const savedBeforeRelease = await Promise.race([
+    flush.then(() => true),
+    new Promise(resolve => setImmediate(() => resolve(false))),
+  ]);
+  holdWrite = false;
+  delayedSave.resolve();
+  assert.equal(completed, true, '连接完成不等待最近使用写盘');
+  assert.equal(savedBeforeRelease, false, '退出等待仍未完成的最近使用写入');
+  await flush;
+  assert.deepEqual(JSON.parse(savedRecent), ['new', 'old']);
+  store.getState().recordSessionUse('s');
+  store.getState().recordSessionUse('s');
+  await store.getState().load();
+  assert.deepEqual(store.getState().recentSessionIds, ['s', 'new', 'old']);
+  assert.equal(writes, 2, '重复打开与健康刷新不重复写入');
+  assert.deepEqual(JSON.parse(savedRecent), ['s', 'new', 'old']);
+  store.setState({ recentSessionIds: [] });
+  await store.getState().load();
+  assert.deepEqual(store.getState().recentSessionIds, ['s', 'new', 'old'], '可从本地设置恢复新鲜度顺序');
+
+  failWrite = true;
+  store.getState().recordSessionUse('old');
+  await store.getState().load();
+  assert.deepEqual(store.getState().recentSessionIds, ['old', 's', 'new'], '写盘失败仍保留本次使用顺序');
+  assert.deepEqual(JSON.parse(savedRecent), ['s', 'new', 'old']);
+  failWrite = false;
+  store.getState().recordSessionUse('old');
+  await store.getState().load();
+  assert.deepEqual(JSON.parse(savedRecent), ['old', 's', 'new'], '重开同一会话也会重试失败的写入');
+  api.deleteSession = async id => { records = records.filter(record => record.id !== id); };
+  await store.getState().deleteSession('new');
+  assert.deepEqual(store.getState().recentSessionIds, ['old', 's']);
+  assert.deepEqual(JSON.parse(savedRecent), ['old', 's'], '删除会话同步清除已保存的记录');
+  console.log('通过：最近使用顺序、持久恢复、失败重试与会话删除清理。');
   const {trackedInvoke}=load('src/ipc/taskInvoke.ts');
   let work=deferred();execute=()=>work.promise;
   let operation=trackedInvoke('import_csv',{request:{sessionId:'s',table:'items'}});

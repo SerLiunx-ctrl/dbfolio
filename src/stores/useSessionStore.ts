@@ -13,6 +13,9 @@ import { useSettingsStore } from "./useSettingsStore";
 
 const FOLDERS_KEY = "session_folders";
 const PINS_KEY = "ui_pinned_sessions";
+const RECENT_SESSIONS_KEY = "ui_recent_sessions";
+let recentSessionsDirty = false;
+let pendingRecentSessions = Promise.resolve();
 
 export interface ConnectionPhase { state: "connecting" | "connected" | "disconnected"; error?: string; lost?: boolean }
 const connecting = new Map<string, Promise<void>>();
@@ -27,6 +30,8 @@ interface SessionState {
   statuses: Record<string, ConnectionStatus>;
   folders: string[];
   pinnedSessionIds: string[];
+  recentSessionIds: string[];
+  recordSessionUse: (id: string) => void;
   loading: boolean;
   activeSessionId: string | null;
   setActiveSession: (id: string | null) => void;
@@ -49,12 +54,22 @@ function sortSessions(sessions: SessionRecord[]): SessionRecord[] {
   return [...sessions].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
 }
 
-function readPins(raw: string | null): string[] {
+function readSessionIds(raw: string | null): string[] {
   try {
     const value: unknown = raw && JSON.parse(raw);
     return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string"))] : [];
   } catch {
     return [];
+  }
+}
+
+async function persistRecentSessions(ids: string[]): Promise<void> {
+  try {
+    await api.settingsSet(RECENT_SESSIONS_KEY, JSON.stringify(ids));
+    recentSessionsDirty = false;
+  } catch {
+    // Keep the current list and retry on the next use if local storage is unavailable.
+    recentSessionsDirty = true;
   }
 }
 
@@ -71,31 +86,50 @@ function knownFolders(folders: readonly string[], sessions: readonly SessionReco
   return expandFolderKeys([...folders, ...sessions.flatMap(session => session.groupName ? [session.groupName] : [])]);
 }
 
+export function flushRecentSessions(): Promise<void> {
+  return pendingRecentSessions;
+}
+
 export const useSessionStore = create<SessionState>((set, get) => ({
   sessions: [],
   statuses: {},
   phases: {},
   folders: [],
   pinnedSessionIds: [],
+  recentSessionIds: [],
   loading: false,
   activeSessionId: null,
 
   setActiveSession: (id) => set({ activeSessionId: id }),
 
+  recordSessionUse: (id) => {
+    pendingRecentSessions = runFolderOperation(async () => {
+      const { sessions, recentSessionIds } = get();
+      if (!sessions.some(session => session.id === id)) return;
+      if (recentSessionIds[0] === id && !recentSessionsDirty) return;
+      const next = [id, ...recentSessionIds.filter(value => value !== id)];
+      if (recentSessionIds[0] !== id) set({ recentSessionIds: next });
+      await persistRecentSessions(next);
+    }).catch(() => {});
+  },
+
   load: () => runFolderOperation(async () => {
     const initialStatuses = get().statuses;
     set({ loading: true });
     try {
-      const [sessions, statuses, pins] = await Promise.all([
+      const [sessions, statuses, pins, recent] = await Promise.all([
         api.listSessions(),
         api.sessionStatuses(),
-        api.settingsGet(PINS_KEY).then(readPins).catch(() => get().pinnedSessionIds),
+        api.settingsGet(PINS_KEY).then(readSessionIds).catch(() => get().pinnedSessionIds),
+        recentSessionsDirty ? get().recentSessionIds
+          : api.settingsGet(RECENT_SESSIONS_KEY).then(readSessionIds).catch(() => get().recentSessionIds),
       ]);
       const sessionIds = new Set(sessions.map(session => session.id));
       set({
         sessions,
         folders: knownFolders(get().folders, sessions),
         pinnedSessionIds: pins.filter(id => sessionIds.has(id)),
+        recentSessionIds: recent.filter(id => sessionIds.has(id)),
         loading: false,
         statuses: get().statuses === initialStatuses && connecting.size === 0 && mutating.size === 0 ? Object.fromEntries(statuses.map((s) => {
           const previous = initialStatuses[s.sessionId];
@@ -227,15 +261,21 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的任务结束后删除连接");
     mutating.add(id);
     try {
-      await api.deleteSession(id);
-      const statuses = { ...get().statuses };
-      delete statuses[id];
-      set({
-        sessions: get().sessions.filter((s) => s.id !== id),
-        pinnedSessionIds: get().pinnedSessionIds.filter(value => value !== id),
-        statuses,
-        phases: { ...get().phases, [id]: { state: "disconnected" } },
-        activeSessionId: get().activeSessionId === id ? null : get().activeSessionId,
+      await runFolderOperation(async () => {
+        await api.deleteSession(id);
+        const state = get();
+        const statuses = { ...state.statuses };
+        delete statuses[id];
+        const recentSessionIds = state.recentSessionIds.filter(value => value !== id);
+        set({
+          sessions: state.sessions.filter(session => session.id !== id),
+          pinnedSessionIds: state.pinnedSessionIds.filter(value => value !== id),
+          recentSessionIds,
+          statuses,
+          phases: { ...state.phases, [id]: { state: "disconnected" } },
+          activeSessionId: state.activeSessionId === id ? null : state.activeSessionId,
+        });
+        if (recentSessionIds.length !== state.recentSessionIds.length) await persistRecentSessions(recentSessionIds);
       });
     } finally { mutating.delete(id); }
   },
@@ -263,6 +303,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       try {
         const status = await api.connectSession(id);
         set({ statuses: { ...get().statuses, [id]: status }, phases: { ...get().phases, [id]: { state: "connected" } } });
+        get().recordSessionUse(id);
       } catch (error) {
         const statuses = { ...get().statuses }; delete statuses[id];
         set({ statuses, phases: { ...get().phases, [id]: { state: "disconnected", lost: get().phases[id]?.lost, error: errorText(error) } } });

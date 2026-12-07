@@ -1,4 +1,4 @@
-import {isMessageQueue,ENGINE_LABELS} from './features/sessions/engine';
+import { isMessageQueue } from './features/sessions/engine';
 import {MqWorkspace} from './features/message-queue/MqWorkspace';
 import {PgExtensionsWorkspace} from './features/postgres/PgExtensionsWorkspace';
 import {DictionaryWorkspace} from './features/dictionary/DictionaryWorkspace';
@@ -81,11 +81,13 @@ import { SessionDialog } from "./features/sessions/SessionDialog";
 import {SqliteFileDrop,type SqliteFileDraft} from './features/sessions/SqliteFileDrop';
 import {useTabPointerSort} from './app/useTabPointerSort';
 import { SessionList } from "./features/sessions/SessionList";
+import { ConnectionHome } from "./features/sessions/ConnectionHome";
+import { openSessionWorkspace } from "./features/sessions/openSessionWorkspace";
 import { SettingsWorkspace } from "./features/settings/SettingsWorkspace";
 import { SyncWorkspace } from "./features/sync/SyncWorkspace";
 import { TableWorkspace } from "./features/table/TableWorkspace";
 import type { SessionRecord } from "./ipc/types";
-import { useSessionStore } from "./stores/useSessionStore";
+import { flushRecentSessions, useSessionStore } from "./stores/useSessionStore";
 import { useSettingsStore } from "./stores/useSettingsStore";
 import { isGlobalWorkspaceTab, useTabStore, type WorkspaceTab } from "./stores/useTabStore";
 import { useAppTheme, useIsDark } from "./theme";
@@ -283,36 +285,6 @@ const useStyles = makeStyles({
     display: "flex",
     flexDirection: "column",
   },
-  welcome: {
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "10px",
-    color: tokens.colorNeutralForeground3,
-    fontSize: tokens.fontSizeBase300,
-  },
-  welcomeActions: {
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: "6px",
-  },
-  welcomeIcon: {
-    color: "var(--dw-accent)",
-    opacity: 0.85,
-    marginBottom: "4px",
-  },
-  welcomeTitle: {
-    fontSize: "20px",
-    fontWeight: 600,
-    background:
-      "linear-gradient(90deg, var(--dw-accent), color-mix(in srgb, var(--dw-accent) 35%, currentColor))",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    color: "transparent",
-  },
 });
 
 export default function App() {
@@ -434,7 +406,7 @@ function AppShell() {
     const appWindow = getCurrentWindow();
     appWindow.onCloseRequested(createCloseHandler({
       confirm: async () => { if (useTaskStore.getState().tasks.some(isTaskActive)) { notify.error(new Error("请在查询页停止查询，或在任务中心取消后台任务，等待结束后再退出"), "仍有任务正在运行"); return false; } return confirmEdits(); },
-      flush: async () => { await flushWorkspace(); await flushWindowState(); await flushLayoutPresets(); await flushDockLayout(); await flushExplorerTreeState(); },
+      flush: async () => { await flushWorkspace(); await flushRecentSessions(); await flushWindowState(); await flushLayoutPresets(); await flushDockLayout(); await flushExplorerTreeState(); },
       destroy: () => appWindow.destroy(),
       onError: error => notify.error(error, "退出失败"),
     })).then(fn=>{if(disposed)fn();else unlisten=fn;}).catch(e=>notify.error(e));
@@ -673,24 +645,12 @@ function AppShell() {
             </div>
             {!settingsOpen && !activeId && activeSessionConnected && selectedDatabase?.sessionId===activeSessionId && <DatabaseOverview sessionId={selectedDatabase.sessionId} database={selectedDatabase.database}/>}
             {!settingsOpen && visibleTabs.length === 0 && !(activeSessionConnected && selectedDatabase?.sessionId===activeSessionId) && (
-              <div className={styles.welcome}>
-                {activeSession && !activeSessionConnected ? (
-                  <>
-                    <div className={styles.welcomeTitle}>{activeSession.name}</div>
-                    <ConnectionNotice sessionId={activeSession.id} standalone />
-                  </>
-                ) : (
-                  <>
-                    <DatabaseRegular fontSize={44} className={styles.welcomeIcon} />
-                    <div className={styles.welcomeTitle}>DBFolio</div>
-                    {activeSession&&isMessageQueue(activeSession.engine)?<><div>{ENGINE_LABELS[activeSession.engine]} 已连接</div><div>从左侧消息概览或 Topic、队列、交换机列表打开工作区</div></>:<><div>双击左侧会话连接，展开数据库并双击数据表开始浏览</div><div>或在数据库右键菜单中选择「新建查询」</div></>}
-                  </>
-                )}
-                <div className={styles.welcomeActions}>
-                  <Button size="small" appearance="primary" icon={<SparkleRegular />} onClick={openDatabaseDesign}>AI 数据库设计</Button>
-                  {canOpenAnalysis && <Button size="small" icon={<DataBarVerticalRegular/>} onClick={()=>window.dispatchEvent(new Event("dw:analysis"))}>数据分析：新建 / 打开方案</Button>}
-                </div>
-              </div>
+              <ConnectionHome
+                onNewConnection={() => handleNew()}
+                onOpenSession={session => openSessionWorkspace(session).catch(error => notify.error(error, "连接失败"))}
+                onOpenDesign={openDatabaseDesign}
+                onOpenAnalysis={canOpenAnalysis ? () => window.dispatchEvent(new Event("dw:analysis")) : undefined}
+              />
             )}
             {tabs.filter(tab => isGlobalWorkspaceTab(tab) || mountedSessions.current.has(tab.sessionId)).map((tab) => (
               <div

@@ -1,0 +1,82 @@
+src/App.tsx
+  s_f823aea5f80980::t_6834dc163f4613 1
+  s_f823aea5f80980::t_4ab621d629e2f7 84-85,90,409,648-653
+src/stores/useSessionStore.ts
+  s_f823aea5f80980::t_c9c9c768c79f8d 17-18
+  s_f823aea5f80980::t_aac6b4a50162d2 16,33-34
+  s_f823aea5f80980::t_fbb7c6e8b25cc5 57,66-75,89-92,99,105-115,120,123-125,132,264-278,306
+src/features/query/HistoryCenter.tsx
+  s_f823aea5f80980::t_17fc18e59cacd3 250-255
+src/features/sessions/sessionLabels.ts
+  s_f823aea5f80980::t_2e5ccb21a4ef04 1-22
+src/features/query/history.css
+  s_f823aea5f80980::t_17fc18e59cacd3 41,43,52,57-72
+  s_f823aea5f80980::t_714b775487b317 53-56
+  s_f823aea5f80980::t_97255507e928b7 73
+tests/ui/check-connection-home.cjs
+  s_f823aea5f80980::t_966420d05ac633 1-4,6-12,14-17,20-25,27-44,46-66,89-94,96-118,122-130,132-141,144-164,166-174
+  s_f823aea5f80980::t_1af6da79e49bb4 5,18-19,67-85,95,119-121,142-143,165
+  s_f823aea5f80980::t_733fdeaea69ee2 86-88
+  s_f823aea5f80980::t_48e83491cd8c8f 13,26,45,131
+tests/ui/check-history-layout.cjs
+  s_f823aea5f80980::t_a3f411163f0579 1-108
+src/app/StatusBar.tsx
+  s_f823aea5f80980::t_9adb6a83fd3dc4 5
+  s_f823aea5f80980::t_d551dab2ec4fb8 77-98
+tests/fixtures/connection-home.tsx
+  s_f823aea5f80980::t_966420d05ac633 1-126
+tests/fixtures/history-layout.html
+  s_f823aea5f80980::t_a3f411163f0579 1-11
+tests/fixtures/history-layout.tsx
+  s_f823aea5f80980::t_a3f411163f0579 1-59
+src/features/sessions/connection-home.css
+  s_f823aea5f80980::t_2e5ccb21a4ef04 226
+  s_f823aea5f80980::t_8d4d4a8614dc09 1-225
+tests/fixtures/connection-home.html
+  s_f823aea5f80980::t_966420d05ac633 1-11
+docs/roadmap.md
+  s_f823aea5f80980::t_99c7f692eae0b9 5
+  s_f823aea5f80980::t_023f0ed6ef3bbc 3
+  s_f823aea5f80980::t_9adb6a83fd3dc4 6
+  s_f823aea5f80980::t_6834dc163f4613 4
+  s_f823aea5f80980::t_e4168538dd98f4 7-8
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_3383a2f9375868 3
+src/features/sessions/ConnectionHome.tsx
+  s_f823aea5f80980::t_8d4d4a8614dc09 1-43,45-277
+  s_f823aea5f80980::t_2e5ccb21a4ef04 278
+  s_f823aea5f80980::t_816bb9df856199 44
+tests/unit/check-runtime.cjs
+  s_f823aea5f80980::t_c9c9c768c79f8d 29,88-92,96-98
+  s_f823aea5f80980::t_e9c640a5b4c13f 57-87,93-95,99-122
+src/features/sessions/openSessionWorkspace.ts
+  s_f823aea5f80980::t_6834dc163f4613 1-18
+docs/design.md
+  s_f823aea5f80980::t_b742e35d77cb0c 941-954,3418-3420
+package-lock.json
+  s_f823aea5f80980::t_bfc4bfaa8804c3 3,9
+package.json
+  s_f823aea5f80980::t_8f7af0e2534c1a 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_fbc8cf26c2ba3f 1326
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_e8ca2a888f4647 4
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_918c4e8f598ddf 57,60-61,465-470,472,476,514-516,625-629,666,669
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "a77a3fb3071986982f48f2455092f106b3c96df5",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

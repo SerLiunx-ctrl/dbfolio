@@ -1,0 +1,44 @@
+src-tauri/src/windows_backdrop.rs
+  s_f823aea5f80980::t_92fed72ba61004 1-72
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_c27a1304a4c9b1 3
+tests/ui/check-window-backdrop.cjs
+  s_f823aea5f80980::t_f41d5373d09caa 1-113
+src-tauri/src/lib.rs
+  s_f823aea5f80980::t_92fed72ba61004 4
+  s_f823aea5f80980::t_92b07bd247304f 5,68-69
+tests/fixtures/connection-home.tsx
+  s_f823aea5f80980::t_f41d5373d09caa 7,61-65,115
+docs/design.md
+  s_f823aea5f80980::t_e14169dbaf5d77 941-944,3425
+docs/roadmap.md
+  s_f823aea5f80980::t_7bf3b9ed086e32 3-4
+package-lock.json
+  s_f823aea5f80980::t_6a8bb6504968b1 3,9
+package.json
+  s_f823aea5f80980::t_ac2e85d401cfb5 4
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_a408eae120c371 1326
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_fd3ca56c224ee5 4
+src/App.tsx
+  s_f823aea5f80980::t_490d2a73c9c0f6 292,294-295,302-303
+src/theme.ts
+  s_f823aea5f80980::t_0314dee20646a3 229,235,248,251-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "43dd059db0958858227afba890d957eabb3a6c17",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

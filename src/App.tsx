@@ -289,15 +289,18 @@ const useStyles = makeStyles({
 
 export default function App() {
   useUiActivityLifecycle();
-  const { theme, dark } = useAppTheme();
+  const { theme, dark, canvasColor } = useAppTheme();
   const interfaceStyle = useSettingsStore((s) => s.interfaceStyle);
+  const solidWindow = (window as Window & { readonly __DBFOLIO_SOLID_WINDOW__?: boolean })
+    .__DBFOLIO_SOLID_WINDOW__ === true;
 
   return (
     <FluentProvider
       theme={theme}
       data-style={interfaceStyle}
       data-color-mode={dark ? "dark" : "light"}
-      style={{ height: "100%", backgroundColor: "transparent" }}
+      data-solid-window={solidWindow ? "true" : undefined}
+      style={{ height: "100%", backgroundColor: solidWindow ? canvasColor : "transparent" }}
     >
       <ErrorBoundary>
         <AppShell />

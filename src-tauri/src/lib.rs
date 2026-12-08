@@ -1,6 +1,8 @@
 #![allow(dead_code)]
 
 mod browser_guards;
+#[cfg(windows)]
+mod windows_backdrop;
 mod ui_activity;
 mod startup_check;
 pub mod update_package;
@@ -63,6 +65,8 @@ pub fn run() {
     let context = tauri::generate_context!();
 
     let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let (context, builder) = windows_backdrop::configure(context, builder);
     #[cfg(target_os = "macos")]
     let builder = builder
         .enable_macos_default_menu(false)

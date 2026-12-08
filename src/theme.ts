@@ -226,12 +226,13 @@ export function useIsDark(): boolean {
   return mode === "oled" || mode === "dark" || (mode === "system" && systemDark);
 }
 
-export function useAppTheme(): { theme: Theme; dark: boolean } {
+export function useAppTheme(): { theme: Theme; dark: boolean; canvasColor: string } {
   const motion = useMotionPreference();
   const dark = useIsDark();
   const accent = useSettingsStore((s) => s.resolvedAccent);
   const style=useSettingsStore(s=>s.themeMode === "oled" ? "oled" : s.interfaceStyle);
   const density=useSettingsStore(s=>s.density);
+  const palette = useMemo(() => surfaceColors(style, dark), [style, dark]);
   const theme = useMemo(()=>({...buildTheme(dark, accent, style, density),
     curveEasyEase:"cubic-bezier(0.16, 1, 0.3, 1)",
     durationUltraFast:motion === "off"?"0ms":"60ms",
@@ -244,10 +245,11 @@ export function useAppTheme(): { theme: Theme; dark: boolean } {
     durationUltraSlow:motion === "off"?"0ms":motion === "reduced"?"90ms":"300ms",
   }),[dark,accent,style,density,motion]);
   useEffect(()=>{document.documentElement.dataset.density=density;},[density]);
-  useEffect(()=>{const p=surfaceColors(style,dark); const root=document.documentElement;
+  useEffect(()=>{const root=document.documentElement;
     root.dataset.surfaceTheme=style === "oled" || SURFACE_PALETTES[style]?"custom":"default";
     root.dataset.oled=String(style === "oled");
-    for (const [key,value] of Object.entries({surface:p.surface,canvas:p.background,ink:p.foreground,muted:p.muted,border:p.border,radius:p.radius+"px"})) root.style.setProperty("--dw-palette-"+key,value);
-  },[style,dark]);
-  return { theme, dark };
+    const { surface, background, foreground, muted, border, radius } = palette;
+    for (const [key,value] of Object.entries({surface,canvas:background,ink:foreground,muted,border,radius:radius+"px"})) root.style.setProperty("--dw-palette-"+key,value);
+  },[style,palette]);
+  return { theme, dark, canvasColor: palette.background };
 }

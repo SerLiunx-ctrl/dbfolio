@@ -4,6 +4,7 @@ import { APP_RELEASE } from "../../src/app/releaseInfo";
 import { folderKey } from "../../src/features/sessions/sessionFolders";
 import type { ConnectionStatus, SessionInput, SessionRecord } from "../../src/ipc/types";
 import { useSessionStore } from "../../src/stores/useSessionStore";
+import { useSettingsStore, type InterfaceStyle, type ThemeMode } from "../../src/stores/useSettingsStore";
 import "../../src/monaco";
 import "../../src/styles.css";
 import "../../src/compact.css";
@@ -57,6 +58,11 @@ const fixture = window as Window & {
 fixture.homeFixture = {
   calls: callLog,
   activeSession: () => useSessionStore.getState().activeSessionId,
+  appearanceLoaded: () => useSettingsStore.getState().loaded,
+  async setAppearance(style: InterfaceStyle, mode: ThemeMode) {
+    await useSettingsStore.getState().setInterfaceStyle(style);
+    await useSettingsStore.getState().setThemeMode(mode);
+  },
   savedRecent: () => JSON.parse(localStorage.getItem(sandboxKey + "ui_recent_sessions") ?? "[]"),
 };
 fixture.__TAURI_INTERNALS__ = {
@@ -106,6 +112,7 @@ fixture.__TAURI_INTERNALS__ = {
     if (command.startsWith("task_") || command === "updater_ready") return null;
     if (command === "system_accent_color") return "#0078d4";
     if (command === "ui_inactive") return false;
+    if (command === "sync_native_app_menu") return;
     if (command === "plugin:event|listen") return ++serial;
     if (command === "plugin:event|unlisten") return;
     if (command === "plugin:window|available_monitors") return [];

@@ -1,0 +1,98 @@
+tests/ui/check-query-explanation.cjs
+  s_f823aea5f80980::t_72e49729fa1e24 17,50
+  s_f823aea5f80980::t_3ffab922f37c06 33,69-71
+  s_f823aea5f80980::t_92b6037ec4ea79 27
+  s_f823aea5f80980::t_3227ffba2d8ea9 72
+  s_f823aea5f80980::t_8d74cacb706d32 1-16,18-26,28-32,34-49,51-68,73-81
+src-tauri/src/adapters/mongodb.rs
+  s_f823aea5f80980::t_033cbb25ae9cf0 54-75,632-634,636
+  s_f823aea5f80980::t_df00d8b0fdc1c3 25-53,620-631,635,637,639
+src/App.tsx
+  s_f823aea5f80980::t_5e864cf737c8de 72,206-210,344-348,623,626,632,634,636,639,648,652
+  s_f823aea5f80980::t_d697b94a796279 54,85,349-350,399,484-495,498,504,515,622,624-625,627-631,633,635,638,640-642,694-698
+  s_f823aea5f80980::t_9c89a3ed7c29d9 637
+src-tauri/src/adapters/redis.rs
+  s_f823aea5f80980::t_df00d8b0fdc1c3 890-911
+src-tauri/src/adapters/mysql.rs
+  s_f823aea5f80980::t_df00d8b0fdc1c3 644-647,649,651-661,663-676,678,681-705,707-711,713,716-737,739
+  s_f823aea5f80980::t_c0e1c2bbf609c9 650,662
+tests/ui/check-session-overview.cjs
+  s_f823aea5f80980::t_97025b666c0f32 28-29
+  s_f823aea5f80980::t_27b8b43213d175 30-76,116
+  s_f823aea5f80980::t_92b6037ec4ea79 23,85
+  s_f823aea5f80980::t_82ca7250d7f10c 1-22,24-27,77-84,86-115,117-125
+tests/unit/check-query-menu.cjs
+  s_f823aea5f80980::t_42a33c85660bae 6,14-16
+src/features/query/QueryWorkspace.tsx
+  s_f823aea5f80980::t_42a33c85660bae 5-6,159-160,394-408,439,735-738
+  s_f823aea5f80980::t_72e49729fa1e24 597-598
+src-tauri/src/commands/meta.rs
+  s_f823aea5f80980::t_df00d8b0fdc1c3 38-41
+src-tauri/src/adapters/postgres.rs
+  s_f823aea5f80980::t_c0e1c2bbf609c9 767,778
+  s_f823aea5f80980::t_df00d8b0fdc1c3 766,768-770,773-777,779-794,797-813
+src-tauri/src/adapters/message_queue/mod.rs
+  s_f823aea5f80980::t_033cbb25ae9cf0 189-191,203-205,208-249
+  s_f823aea5f80980::t_df00d8b0fdc1c3 161-188,192-202,206-207,250-251,326-344,346
+src/compact.css
+  s_f823aea5f80980::t_5e864cf737c8de 73
+src/features/query/sqlExplanationContext.ts
+  s_f823aea5f80980::t_92b6037ec4ea79 23
+  s_f823aea5f80980::t_a20b2cf1d9ecb8 1-22,24-202
+src/features/query/query-menu.css
+  s_f823aea5f80980::t_42a33c85660bae 1-24
+docs/design.md
+  s_f823aea5f80980::t_5e864cf737c8de 941-944,3451
+  s_f823aea5f80980::t_425adaf0955aca 945-950,3450
+docs/roadmap.md
+  s_f823aea5f80980::t_5e864cf737c8de 4
+  s_f823aea5f80980::t_71f37850054a08 5
+  s_f823aea5f80980::t_66eda8836e8fc8 3
+  s_f823aea5f80980::t_16848a91c9d59e 6
+src-tauri/src/adapters/dameng.rs
+  s_f823aea5f80980::t_df00d8b0fdc1c3 642-671,676
+src/features/query/queryActions.ts
+  s_f823aea5f80980::t_42a33c85660bae 9,22
+src-tauri/src/commands/query_ai.rs
+  s_f823aea5f80980::t_42a33c85660bae 9-10,55-62,75-78,89-92,98-99
+package-lock.json
+  s_f823aea5f80980::t_2b4967b00ac7e2 3,9
+package.json
+  s_f823aea5f80980::t_d59a520d518665 4-5
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_ffbb01b960ddee 1326
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_2c99cac4457e49 3
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_d0883e54ee9112 4
+src/features/query/AiSqlExplanation.tsx
+  s_f823aea5f80980::t_cb4930b2a31cef 1-134
+src/features/query/query-ai.css
+  s_f823aea5f80980::t_752180d45a69ab 95-110
+src/features/sessions/SessionOverview.tsx
+  s_f823aea5f80980::t_db752a67e46b03 1-141
+src/features/sessions/session-overview.css
+  s_f823aea5f80980::t_83c9dc5e7c082b 1-94
+tests/fixtures/connection-home.tsx
+  s_f823aea5f80980::t_186d2aff12490d 7,21-22,39-44,50-52,74-77,112-130
+tests/fixtures/query-layout.tsx
+  s_f823aea5f80980::t_9d592887cfdb40 49
+tests/fixtures/query-script.tsx
+  s_f823aea5f80980::t_cf35456d84bbbb 17-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "4fc9d265d4c363d745ee5de97030cb9f7be43f48",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

@@ -641,43 +641,102 @@ impl DbAdapter for MySqlAdapter {
     }
 
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        let pool = self.pool_for("").await?;
-        let mut entries = Vec::new();
-        if let Ok(row) = sqlx::query(
+        let database = self.params.database.as_deref().unwrap_or("");
+        let pool = self.pool_for(database).await?;
+        let mut connection = pool.acquire().await?;
+        let row = sqlx::query(
             "SELECT VERSION() AS version, @@version_comment AS comment, @@hostname AS hostname, \
-             @@port AS port, @@character_set_server AS charset, @@collation_server AS collation, \
-             @@max_connections AS max_connections, CURRENT_USER() AS current_user",
+             CAST(@@port AS CHAR) AS port, @@character_set_server AS charset, @@collation_server AS collation, \
+             CAST(@@max_connections AS CHAR) AS max_connections, CURRENT_USER() AS account_name, \
+             CAST(CONNECTION_ID() AS CHAR) AS connection_id, COALESCE(DATABASE(), '') AS current_db",
         )
-        .fetch_one(&pool)
+        .fetch_one(&mut *connection)
+        .await?;
+        let mut entries: Vec<_> = [
+            ("服务器", "版本", "version"),
+            ("服务器", "版本说明", "comment"),
+            ("服务器", "主机名", "hostname"),
+            ("服务器", "端口", "port"),
+            ("服务器", "字符集", "charset"),
+            ("服务器", "排序规则", "collation"),
+            ("连接", "授权账号", "account_name"),
+            ("连接", "诊断连接 ID", "connection_id"),
+            ("连接", "当前数据库", "current_db"),
+        ]
+        .into_iter()
+        .filter_map(|(section, label, key)| {
+            let value = text(&row, key);
+            (!value.is_empty()).then(|| entry(section, label, value))
+        })
+        .collect();
+
+        // TLS 状态对应同一条诊断连接。白名单会话只读取该连接的状态。
+        let scoped = self.params.allowed_databases.is_some();
+        match sqlx::query(
+            "SHOW SESSION STATUS WHERE Variable_name IN ('Ssl_version','Ssl_cipher','Bytes_received','Bytes_sent')",
+        )
+        .fetch_all(&mut *connection)
         .await
         {
-            entries.push(entry("服务器", "版本", text(&row, "version")));
-            entries.push(entry("服务器", "版本说明", text(&row, "comment")));
-            entries.push(entry("服务器", "主机名", text(&row, "hostname")));
-            entries.push(entry("服务器", "端口", text(&row, "port")));
-            entries.push(entry("服务器", "当前用户", text(&row, "current_user")));
-            entries.push(entry("服务器", "字符集", text(&row, "charset")));
-            entries.push(entry("服务器", "排序规则", text(&row, "collation")));
-            entries.push(entry("服务器", "最大连接数", text(&row, "max_connections")));
-        }
-        if let Ok(rows) = sqlx::query(
-            "SHOW GLOBAL STATUS WHERE Variable_name IN \
-             ('Uptime','Threads_connected','Queries','Slow_queries','Innodb_buffer_pool_size')",
-        )
-        .fetch_all(&pool)
-        .await
-        {
-            for row in &rows {
-                let label = match text(row, "Variable_name").as_str() {
-                    "Uptime" => "运行时间（秒）",
-                    "Threads_connected" => "当前连接数",
-                    "Queries" => "查询总数",
-                    "Slow_queries" => "慢查询数",
-                    "Innodb_buffer_pool_size" => "缓冲池大小（字节）",
-                    _ => continue,
-                };
-                entries.push(entry("运行状态", label, text(row, "Value")));
+            Ok(rows) => {
+                for row in &rows {
+                    let key = text(row, "Variable_name");
+                    let value = text(row, "Value");
+                    let (label, value) = match key.as_str() {
+                        "Ssl_version" if value.is_empty() => ("TLS", "未启用".into()),
+                        "Ssl_version" => ("TLS", value),
+                        "Ssl_cipher" if !value.is_empty() => ("TLS 密码套件", value),
+                        "Bytes_received" if scoped => ("诊断连接接收字节", value),
+                        "Bytes_sent" if scoped => ("诊断连接发送字节", value),
+                        _ => continue,
+                    };
+                    entries.push(entry("连接", label, value));
+                }
             }
+            Err(_) => entries.push(entry("连接", "诊断连接状态", "当前账号或服务器无法读取连接状态".into())),
+        }
+        if scoped {
+            entries.push(entry("运行状态", "实例指标", "此会话仅允许指定数据库，显示诊断连接自身的状态".into()));
+            return Ok(entries);
+        }
+
+        let max_connections = text(&row, "max_connections");
+        if !max_connections.is_empty() {
+            entries.push(entry("连接", "最大连接数", max_connections));
+        }
+        match sqlx::query(
+            "SHOW GLOBAL STATUS WHERE Variable_name IN (\
+             'Threads_connected','Threads_running','Max_used_connections','Connections','Aborted_connects','Aborted_clients',\
+             'Uptime','Queries','Slow_queries','Bytes_received','Bytes_sent','Created_tmp_disk_tables',\
+             'Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Innodb_buffer_pool_pages_dirty')",
+        )
+        .fetch_all(&mut *connection)
+        .await
+        {
+            Ok(rows) if !rows.is_empty() => {
+                for row in &rows {
+                    let (section, label) = match text(row, "Variable_name").as_str() {
+                        "Threads_connected" => ("连接", "当前连接数"),
+                        "Threads_running" => ("连接", "运行线程数"),
+                        "Max_used_connections" => ("连接", "峰值连接数"),
+                        "Connections" => ("连接", "累计连接尝试"),
+                        "Aborted_connects" => ("连接", "失败的连接尝试"),
+                        "Aborted_clients" => ("连接", "异常断开数"),
+                        "Uptime" => ("运行状态", "运行时间（秒）"),
+                        "Queries" => ("性能", "累计查询数"),
+                        "Slow_queries" => ("性能", "累计慢查询数"),
+                        "Bytes_received" => ("性能", "累计接收字节"),
+                        "Bytes_sent" => ("性能", "累计发送字节"),
+                        "Created_tmp_disk_tables" => ("性能", "累计磁盘临时表"),
+                        "Innodb_buffer_pool_read_requests" => ("InnoDB", "缓冲池逻辑读请求"),
+                        "Innodb_buffer_pool_reads" => ("InnoDB", "缓冲池物理读请求"),
+                        "Innodb_buffer_pool_pages_dirty" => ("InnoDB", "缓冲池脏页数"),
+                        _ => continue,
+                    };
+                    entries.push(entry(section, label, text(row, "Value")));
+                }
+            }
+            _ => entries.push(entry("运行状态", "实例指标", "当前账号或服务器无法读取实例状态".into())),
         }
         Ok(entries)
     }

@@ -887,7 +887,28 @@ impl DbAdapter for RedisAdapter {
     }
 
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        KeyValueAdapter::server_info(self).await
+        let info = KeyValueAdapter::server_info(self).await?;
+        Ok([
+            ("服务器", "版本", "redis_version"),
+            ("服务器", "运行模式", "redis_mode"),
+            ("运行状态", "运行时间（秒）", "uptime_in_seconds"),
+            ("运行状态", "复制角色", "role"),
+            ("连接", "当前客户端数", "connected_clients"),
+            ("连接", "最大客户端数", "maxclients"),
+            ("连接", "阻塞客户端数", "blocked_clients"),
+            ("连接", "累计连接数", "total_connections_received"),
+            ("连接", "拒绝连接数", "rejected_connections"),
+            ("内存", "已用内存", "used_memory_human"),
+            ("内存", "峰值内存", "used_memory_peak_human"),
+            ("性能", "每秒操作数", "instantaneous_ops_per_sec"),
+            ("性能", "累计命令数", "total_commands_processed"),
+            ("性能", "累计键命中", "keyspace_hits"),
+            ("性能", "累计键未命中", "keyspace_misses"),
+            ("性能", "累计淘汰键数", "evicted_keys"),
+        ].into_iter().filter_map(|(section, label, key)| {
+            let value = info.iter().find(|entry| entry.key == key)?.value.clone();
+            Some(InfoEntry { section: section.into(), key: label.into(), value })
+        }).collect())
     }
 
     async fn database_info(&self, _database: &str) -> AppResult<Vec<InfoEntry>> {

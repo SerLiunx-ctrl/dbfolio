@@ -2,6 +2,8 @@ import {useShortcut,useShortcutLabel} from '../../app/shortcuts';
 import {ResultPagination, resultRowRange} from "../grid/ResultPagination";
 import {useObjectPreferences} from '../../stores/useObjectPreferences';
 import {AiSqlEdit,type SqlEditRequest} from "./AiSqlEdit";
+import { AiSqlExplanation } from "./AiSqlExplanation";
+import "./query-menu.css";
 import {invoke} from "@tauri-apps/api/core";
 import {useSettingsStore} from "../../stores/useSettingsStore";
 import {ResultCompareActions} from '../compare/ResultCompare';
@@ -154,6 +156,8 @@ export function QueryWorkspace({ tab, active }: Props) {
   const fileIdleRef=useRef<{set:(value:boolean)=>void}|null>(null);
   const menuRef=useRef<{dispose:()=>void}|null>(null);
   const [aiEdit,setAiEdit]=useState<SqlEditRequest|null>(null);
+  const [explanation, setExplanation] = useState<{ sql: string; database: string } | null>(null);
+  const explainSqlRef = useRef<() => void>(() => {});
   const aiEditLock=useRef(false);
   const aiEditRef=useRef<(mode:"format"|"optimize")=>void>(()=>{});
   const formatRef=useRef<()=>void>(()=>{});
@@ -387,6 +391,21 @@ export function QueryWorkspace({ tab, active }: Props) {
       }});
     }catch(e){notify.error(e,'无法处理选中 SQL');}finally{aiEditLock.current=false;}
   };
+  explainSqlRef.current = () => {
+    if (explanation || aiEdit) return;
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    const selection = editor?.getSelection();
+    if (!model || !selection) return;
+    const sql = selection.isEmpty()
+      ? currentStatement(model.getValue(), model.getOffsetAt(selection.getPosition()), targetSession?.engine)
+      : model.getValueInRange(selection);
+    if (!sql.trim()) {
+      notify.error(new Error("请输入 SQL"), "无法解释 SQL");
+      return;
+    }
+    setExplanation({ sql, database });
+  };
   const submitParameters = async () => {
     if(!parameters||parameterBusy)return;setParameterBusy(true);
     try {
@@ -417,7 +436,7 @@ export function QueryWorkspace({ tab, active }: Props) {
     queryIdleRef.current=editor.createContextKey("dwQueryIdle",!running && !parameterBusy && !parameters && !danger);
     fileIdleRef.current=editor.createContextKey("dwQueryFileIdle",!fileBusy);
     menuRef.current?.dispose();
-    menuRef.current=registerQueryActions(editor,{runCurrent:()=>runRef.current(false,"current"),runSelection:()=>runRef.current(false,"selection"),format:()=>formatRef.current(),aiFormat:()=>aiEditRef.current("format"),aiOptimize:()=>aiEditRef.current("optimize"),save:()=>saveFileRef.current(),history:()=>window.dispatchEvent(new Event("dw:history"))});
+    menuRef.current=registerQueryActions(editor,{runCurrent:()=>runRef.current(false,"current"),runSelection:()=>runRef.current(false,"selection"),format:()=>formatRef.current(),aiFormat:()=>aiEditRef.current("format"),aiOptimize:()=>aiEditRef.current("optimize"),aiExplain:()=>explainSqlRef.current(),save:()=>saveFileRef.current(),history:()=>window.dispatchEvent(new Event("dw:history"))});
     editor.addAction({id:"dw-format-sql",label:"格式化 SQL",run:()=>formatRef.current()});
     completionRef.current?.dispose();
     completionRef.current=registerSqlCompletion(editor,monacoInstance,()=>completionContext.current);
@@ -575,6 +594,8 @@ export function QueryWorkspace({ tab, active }: Props) {
           onMount={onMount}
           options={{
             readOnly:fileBusy,
+            // 查询菜单图标共用应用样式，原生菜单放在可应用该样式的浮层。
+            useShadowDOM: false,
             minimap: { enabled: false },
             fontSize: 13,
             lineNumbers: "on",
@@ -711,6 +732,10 @@ export function QueryWorkspace({ tab, active }: Props) {
         onClose={() => setExportOpen(false)}
       />
 
+      {active && explanation && targetSession && (
+        <AiSqlExplanation sql={explanation.sql} session={targetSession} database={explanation.database}
+          tabId={tab.id} onClose={() => setExplanation(null)} />
+      )}
       {aiEdit&&<AiSqlEdit request={aiEdit} sessionId={tab.sessionId} database={database} tabId={tab.id} onClose={()=>setAiEdit(null)}/>}
       <Dialog
         open={explainOpen}

@@ -70,6 +70,7 @@
   line-height: 18px;
   border-radius: 5px;
 }
+:root[data-density="compact"] .dw-workspace-tab { min-height: 34px; }
 :root[data-density="compact"] .fui-Button__icon { font-size: 16px; width: 16px; height: 16px; }
 :root[data-density="compact"] :is(.fui-Input,.fui-Combobox,.fui-Dropdown,.fui-Select) {
   min-height: 28px;

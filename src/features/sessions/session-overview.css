@@ -1,0 +1,94 @@
+.dw-session-overview {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 12px;
+  color: var(--colorNeutralForeground1);
+  font-size: var(--fontSizeBase200);
+}
+
+.dw-session-overview-header,
+.dw-session-overview-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dw-session-overview-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fontSizeBase400);
+  overflow-wrap: anywhere;
+}
+
+.dw-session-overview h3,
+.dw-session-overview h4 {
+  margin: 0;
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightSemibold);
+}
+
+.dw-session-overview-toolbar {
+  margin-bottom: 8px;
+}
+
+.dw-session-overview-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.dw-session-overview-card {
+  min-width: 0;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusMedium);
+  overflow: hidden;
+  background: var(--dw-palette-surface, var(--colorNeutralBackground1));
+}
+
+.dw-session-overview-card > :is(h3, h4) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  background: var(--colorNeutralBackground2);
+}
+
+.dw-session-overview-details {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: baseline;
+  margin: 0;
+  padding: 2px 8px;
+}
+
+.dw-session-overview-details dt,
+.dw-session-overview-details dd {
+  margin: 0;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.dw-session-overview-details dt,
+.dw-session-overview-muted {
+  color: var(--colorNeutralForeground3);
+}
+
+.dw-session-overview-details dd {
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-session-overview-error {
+  color: var(--colorPaletteRedForeground1);
+}
+
+.dw-session-overview [role="status"],
+.dw-session-overview [role="alert"] {
+  margin-block: 6px 10px;
+}

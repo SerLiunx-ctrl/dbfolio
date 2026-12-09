@@ -3,7 +3,7 @@ const source=fs.readFileSync('src/features/query/queryActions.ts','utf8');
 const mod={exports:{}};
 new Function('exports',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(mod.exports);
 const definitions=[],calls=[];let disposed=0;
-const menu=mod.exports.registerQueryActions({addAction(action){definitions.push(action);return {dispose(){disposed++;}};}},{runCurrent:()=>calls.push('current'),runSelection:()=>calls.push('selection'),format:()=>calls.push('format'),aiFormat:()=>calls.push('aiFormat'),aiOptimize:()=>calls.push('aiOptimize'),save:()=>calls.push('save'),history:()=>calls.push('history')});
+const menu=mod.exports.registerQueryActions({addAction(action){definitions.push(action);return {dispose(){disposed++;}};}},{runCurrent:()=>calls.push('current'),runSelection:()=>calls.push('selection'),format:()=>calls.push('format'),aiFormat:()=>calls.push('aiFormat'),aiOptimize:()=>calls.push('aiOptimize'),aiExplain:()=>calls.push('aiExplain'),save:()=>calls.push('save'),history:()=>calls.push('history')});
 definitions.find(a=>a.id==='dw-run-selection').run();
 assert.deepEqual(calls,['selection'],'选中执行不能调用当前语句执行');
 assert.match(definitions.find(a=>a.id==='dw-run-selection').precondition,/editorHasSelection/);
@@ -11,6 +11,9 @@ assert.match(definitions.find(a=>a.id==='dw-run-current').precondition,/dwQueryI
 definitions.find(a=>a.id==='dw-run-current').run();assert.deepEqual(calls,['selection','current']);
 assert.ok(definitions.every(a=>/[\u4e00-\u9fff]/.test(a.label)&&a.contextMenuGroupId));
 for(const [id,expected] of [['dw-ai-format','aiFormat'],['dw-ai-optimize','aiOptimize']]){const action=definitions.find(a=>a.id===id);assert.match(action.precondition,/editorHasSelection/);action.run();assert.equal(calls.at(-1),expected);}
+definitions.find(a=>a.id==='dw-ai-explain').run();
+assert.equal(calls.at(-1),'aiExplain');
+assert.equal(definitions.find(a=>a.id==='dw-ai-explain').precondition,undefined,'未选中时也可以解释当前语句');
 menu.dispose();assert.equal(disposed,definitions.length);
 const locale={};vm.runInNewContext(fs.readFileSync('node_modules/monaco-editor/esm/vs/nls/lang/zh-cn.js','utf8'),locale);
 assert.equal(locale._VSCODE_NLS_LANGUAGE,'zh-cn');

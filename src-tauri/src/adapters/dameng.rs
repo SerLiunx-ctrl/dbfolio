@@ -639,25 +639,41 @@ impl DbAdapter for DamengAdapter {
         })
     }
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        let mut entries = vec![InfoEntry {
-            section: "服务器".into(),
-            key: "版本".into(),
-            value: self.version.clone(),
-        }];
-        let rows = self
-            .query("", "SELECT NAME,INSTANCE_NAME FROM V$INSTANCE", &[])
-            .await?;
-        if let Some(r) = rows.rows.first() {
-            for key in ["NAME", "INSTANCE_NAME"] {
-                entries.push(InfoEntry {
-                    section: "服务器".into(),
-                    key: key.into(),
-                    value: field(r, key).unwrap_or_default(),
-                });
+        let mut entries = vec![
+            InfoEntry {
+                section: "服务器".into(),
+                key: "版本".into(),
+                value: self.version.clone(),
+            },
+            InfoEntry {
+                section: "连接".into(),
+                key: "当前模式".into(),
+                value: self.schema.clone(),
+            },
+        ];
+        let mut connection = self.connection("").await?;
+        for (section, sql, fields) in [
+            ("服务器", "SELECT NAME, INSTANCE_NAME FROM V$INSTANCE", &[("NAME", "数据库名称"), ("INSTANCE_NAME", "实例名")][..]),
+            ("连接", "SELECT N_SESS, N_FREEING, N_WAIT FROM V$SESSION_SYS", &[("N_SESS", "当前会话数"), ("N_FREEING", "正在释放的会话数"), ("N_WAIT", "等待执行的任务数")][..]),
+        ] {
+            match connection.query(sql, &[]).await {
+                Ok(result) if !result.rows.is_empty() => {
+                    for (key, label) in fields {
+                        if let Some(value) = field(&result.rows[0], key) {
+                            entries.push(InfoEntry { section: section.into(), key: (*label).into(), value });
+                        }
+                    }
+                }
+                _ => entries.push(InfoEntry {
+                    section: section.into(),
+                    key: "动态视图".into(),
+                    value: "当前账号或服务器无法读取动态视图".into(),
+                }),
             }
         }
         Ok(entries)
     }
+
     async fn database_info(&self, database: &str) -> AppResult<Vec<InfoEntry>> {
         Ok(vec![
             InfoEntry {

@@ -158,6 +158,97 @@ impl MessageQueueAdapter {
         Duration::from_secs(self.timeout.min(120))
     }
 }
+fn mq_info(section: &str, key: &str, value: String) -> InfoEntry {
+    InfoEntry { section: section.into(), key: key.into(), value }
+}
+
+fn rabbit_overview_metrics(result: &Value) -> Vec<InfoEntry> {
+    let mut entries = vec![mq_info("消息系统", "连接类型", "RabbitMQ · 管理 API".into())];
+    for (key, label) in [("rabbitmq_version", "版本"), ("management_version", "管理插件版本"), ("node", "当前节点"), ("cluster_name", "集群")] {
+        if let Some(value) = result[key].as_str() {
+            entries.push(mq_info("消息系统", label, value.into()));
+        }
+    }
+    for (section, group, key, label) in [
+        ("连接", "object_totals", "connections", "可见连接数"),
+        ("连接", "object_totals", "channels", "可见通道数"),
+        ("连接", "object_totals", "consumers", "可见消费者数"),
+        ("对象统计", "object_totals", "queues", "可见队列数"),
+        ("对象统计", "object_totals", "exchanges", "可见交换机数"),
+        ("消息指标", "queue_totals", "messages", "可见消息总数"),
+        ("消息指标", "queue_totals", "messages_ready", "待投递消息数"),
+        ("消息指标", "queue_totals", "messages_unacknowledged", "未确认消息数"),
+        ("消息指标", "message_stats", "publish", "累计发布消息数"),
+        ("消息指标", "message_stats", "ack", "累计确认消息数"),
+    ] {
+        let value = &result[group][key];
+        if value.is_number() {
+            entries.push(mq_info(section, label, value.to_string()));
+        }
+    }
+    if !entries.iter().any(|entry| matches!(entry.section.as_str(), "连接" | "对象统计" | "消息指标")) {
+        entries.push(mq_info("消息指标", "可见统计", "服务未返回可见统计，请检查统计配置与账号权限".into()));
+    }
+    entries
+}
+
+fn rocket_overview_metrics(result: &Value) -> Vec<InfoEntry> {
+    let cluster = result.get("clusterInfo").unwrap_or(result);
+    let mut entries = vec![mq_info("消息系统", "连接类型", "RocketMQ · Dashboard 2.x".into())];
+    if let Some(clusters) = cluster["clusterAddrTable"].as_object() {
+        entries.push(mq_info("集群", "可见集群数", clusters.len().to_string()));
+    }
+    if let Some(brokers) = cluster["brokerAddrTable"].as_object() {
+        entries.push(mq_info("集群", "可见 Broker 组数", brokers.len().to_string()));
+    }
+    if entries.len() == 1 {
+        entries.push(mq_info("集群", "可见统计", "Dashboard 未返回可见集群统计".into()));
+    }
+    entries
+}
+
+#[cfg(test)]
+mod server_overview_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn server_overview_rabbit_distinguishes_missing_and_zero() {
+        let rows = rabbit_overview_metrics(&json!({
+            "rabbitmq_version": "4.0.8",
+            "object_totals": {"connections": 0, "consumers": 3, "queues": null},
+            "queue_totals": {"messages_ready": 18},
+            "message_stats": {"publish": 9_007_199_254_740_993u64},
+            "token": "private",
+            "listeners": [{"port": 15672}],
+        }));
+        let actual: Vec<_> = rows.iter().skip(1).map(|row| (row.key.as_str(), row.value.as_str())).collect();
+        assert_eq!(actual, [
+            ("版本", "4.0.8"),
+            ("可见连接数", "0"),
+            ("可见消费者数", "3"),
+            ("待投递消息数", "18"),
+            ("累计发布消息数", "9007199254740993"),
+        ]);
+        assert_eq!(rabbit_overview_metrics(&json!({}))[1].key, "可见统计");
+    }
+
+    #[test]
+    fn server_overview_rocket_accepts_nested_and_legacy_cluster_payloads() {
+        let cluster = json!({
+            "clusterAddrTable": {"cluster1": ["broker1"], "cluster2": ["broker2"]},
+            "brokerAddrTable": {"broker1": {"brokerAddrs": {"0": "10.0.0.1:10911"}}},
+        });
+        for input in [&cluster, &json!({"clusterInfo": cluster.clone()})] {
+            let rows = rocket_overview_metrics(input);
+            assert_eq!(rows.len(), 3);
+            assert_eq!(rows[1].value, "2");
+            assert_eq!(rows[2].value, "1");
+        }
+        assert_eq!(rocket_overview_metrics(&json!({}))[1].key, "可见统计");
+    }
+}
+
 fn unsupported() -> AppError {
     invalid("消息队列使用消息工作区，不支持 SQL、表结构或数据库同步操作")
 }
@@ -232,12 +323,27 @@ impl DbAdapter for MessageQueueAdapter {
         Err(unsupported())
     }
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        Ok(vec![InfoEntry {
-            section: "消息系统".into(),
-            key: "连接类型".into(),
-            value: self.server_version().await?,
-        }])
+        match &self.client {
+            Client::Kafka(client) => {
+                let topics = client.list_topics().await.map_err(kafka::error)?;
+                let partitions: usize = topics.iter().map(|topic| topic.partitions.len()).sum();
+                Ok(vec![
+                    mq_info("消息系统", "连接类型", "Kafka · 原生协议".into()),
+                    mq_info("对象统计", "可见 Topic 数", topics.len().to_string()),
+                    mq_info("对象统计", "可见分区数", partitions.to_string()),
+                ])
+            }
+            Client::Http(http) if self.engine == Engine::Rabbitmq => {
+                let result = http.request(reqwest::Method::GET, &["api", "overview"], &[], None).await?;
+                Ok(rabbit_overview_metrics(&result))
+            }
+            Client::Http(http) => {
+                let result = rocket::cluster(http).await?;
+                Ok(rocket_overview_metrics(&result))
+            }
+        }
     }
+
     async fn database_info(&self, database: &str) -> AppResult<Vec<InfoEntry>> {
         self.validate_scope(database).await?;
         self.server_info().await

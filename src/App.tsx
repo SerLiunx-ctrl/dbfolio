@@ -51,6 +51,7 @@ import {
 import {
   DataBarVerticalRegular,
   FlashRegular,
+  InfoRegular,
   ArrowLeftRegular,
   ArrowSyncRegular,
   ArrowExportRegular,
@@ -68,7 +69,7 @@ import {
   TableRegular,
 } from "@fluentui/react-icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { ContextMenuPortal, ContextMenuSurface } from "./app/ContextMenuPortal";
 import { StatusBar } from "./app/StatusBar";
@@ -81,6 +82,7 @@ import { SessionDialog } from "./features/sessions/SessionDialog";
 import {SqliteFileDrop,type SqliteFileDraft} from './features/sessions/SqliteFileDrop';
 import {useTabPointerSort} from './app/useTabPointerSort';
 import { SessionList } from "./features/sessions/SessionList";
+import { SessionOverview } from "./features/sessions/SessionOverview";
 import { ConnectionHome } from "./features/sessions/ConnectionHome";
 import { openSessionWorkspace } from "./features/sessions/openSessionWorkspace";
 import { SettingsWorkspace } from "./features/settings/SettingsWorkspace";
@@ -201,6 +203,11 @@ const useStyles = makeStyles({
   },
   tab: {
     display: "flex",
+    boxSizing: "border-box",
+    flexShrink: 0,
+    minWidth: 0,
+    maxWidth: "min(340px, 100%)",
+    minHeight: "28px",
     alignItems: "center",
     gap: "6px",
     padding: "4px 4px 4px 10px",
@@ -334,6 +341,13 @@ function VisitedWorkspace({tab,active}:{tab:WorkspaceTab;active:boolean}) {
   return visited.current ? <WorkspaceContent tab={tab} active={active}/> : null;
 }
 
+function activateTabOnKey(event: KeyboardEvent<HTMLDivElement>, activate: () => void) {
+  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    activate();
+  }
+}
+
 function AppShell() {
   const sidebarKey=useShortcutLabel('sidebar');
   const mac = isMacDesktopApp();
@@ -382,6 +396,7 @@ function AppShell() {
   const [editing, setEditing] = useState<SessionRecord | null>(null);
   const [defaultGroup, setDefaultGroup] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [overviewSessionId, setOverviewSessionId] = useState<string | null>(null);
   const [settingsCategory,setSettingsCategory]=useState("appearance");
 
   const [tabMenu, setTabMenu] = useState<{ x: number; y: number; tabId: string } | null>(
@@ -466,15 +481,27 @@ function AppShell() {
   const isTabVisible = (tab: WorkspaceTab) =>
     isGlobalWorkspaceTab(tab) || (tab.sessionId === activeSessionId && mountedSessions.current.has(tab.sessionId));
   const visibleTabs = tabs.filter(isTabVisible);
+  const sessionOverviewOpen = overviewSessionId !== null && overviewSessionId === activeSessionId
+    && !activeId && selectedDatabase?.sessionId !== activeSessionId;
+
+  useEffect(() => {
+    if (overviewSessionId && !sessionOverviewOpen) setOverviewSessionId(null);
+  }, [overviewSessionId, sessionOverviewOpen]);
+
+  const openSessionOverview = (sessionId: string) => {
+    setOverviewSessionId(sessionId);
+    useExplorerStore.setState({ selectedDatabase: null });
+    setActiveTab(null);
+  };
 
   useActiveTabScroll(tabStripRef,
-    JSON.stringify([activeSessionId, activeId, zoom, wrapTabs, visibleTabs.map(tab => [tab.id, tab.title])]),
+    JSON.stringify([activeSessionId, activeId, sessionOverviewOpen, zoom, wrapTabs, visibleTabs.map(tab => [tab.id, tab.title])]),
     settingsOpen);
 
   // 切换会话或连接状态变化时，自动激活可见页签
   useEffect(() => {
     const activeTab = tabs.find((tab) => tab.id === activeId);
-    if (isGlobalWorkspaceTab(activeTab)) return;
+    if (sessionOverviewOpen || isGlobalWorkspaceTab(activeTab)) return;
     if (!activeSessionId || !mountedSessions.current.has(activeSessionId)) {
       if (activeId && activeTab) {
         setActiveTab(null);
@@ -485,7 +512,7 @@ function AppShell() {
     const visible = tabs.filter((tab) => isGlobalWorkspaceTab(tab) || tab.sessionId === activeSessionId);
     if (activeId && visible.some((tab) => tab.id === activeId)) return;
     setActiveTab(visible.length > 0 ? visible[visible.length - 1].id : null);
-  }, [activeSessionId, statuses, tabs, activeId, setActiveTab, selectedDatabase]);
+  }, [activeSessionId, statuses, tabs, activeId, setActiveTab, selectedDatabase, sessionOverviewOpen]);
 
   // 页签数量超过上限时关闭最早的未置顶页签
   useEffect(() => {
@@ -592,19 +619,37 @@ function AppShell() {
               data-wrap={wrapTabs}
               style={{ flex:1,minWidth:0, flexWrap: wrapTabs ? "wrap" : "nowrap", overflowX: wrapTabs ? "hidden" : "auto", overflowY: wrapTabs ? "auto" : "hidden", maxHeight: wrapTabs ? 78 : undefined }}
             >
-              {isGlobalWorkspaceTab(tabs.find(t=>t.id===activeId))?<span className={styles.tabSessionLabel}>全局工具</span>:activeSession && (
-                <span className={styles.tabSessionLabel}>{activeSession.name}<EnvironmentBadge sessionId={activeSession.id} /></span>
-              )}
+              {activeSession ? (
+                <div
+                  id="dw-session-overview-tab"
+                  role="tab"
+                  tabIndex={0}
+                  title={"会话信息 · " + activeSession.name}
+                  aria-label={"会话信息 · " + activeSession.name}
+                  aria-selected={sessionOverviewOpen}
+                  aria-controls={sessionOverviewOpen ? "dw-session-overview" : undefined}
+                  data-active-tab={sessionOverviewOpen}
+                  className={mergeClasses(styles.tab, "dw-workspace-tab", sessionOverviewOpen && styles.tabActive)}
+                  onClick={() => openSessionOverview(activeSession.id)}
+                  onKeyDown={event => activateTabOnKey(event, () => openSessionOverview(activeSession.id))}
+                >
+                  <InfoRegular fontSize={14} />
+                  <span className={`${styles.tabTitle} dw-tab-label`} data-tab-label={activeSession.name}><span>{activeSession.name}</span></span>
+                  <EnvironmentBadge sessionId={activeSession.id} compact />
+                </div>
+              ) : isGlobalWorkspaceTab(tabs.find(tab => tab.id === activeId)) ? (
+                <span className={styles.tabSessionLabel}>全局工具</span>
+              ) : null}
               {visibleTabs.map((tab) => (
                 <div
                   key={tab.id}
                   data-sort-tab={tab.id}
                   onPointerDown={event=>tabSort.start(event,tab.id)}
-                  style={{flexShrink: 0, maxWidth: "min(340px,100%)", minWidth:0, boxSizing:"border-box", boxShadow: tabDrop?.id === tab.id ? `inset ${tabDrop.after ? "-2" : "2"}px 0 ${tokens.colorBrandStroke1}` : undefined}}
+                  style={{boxShadow: tabDrop?.id === tab.id ? `inset ${tabDrop.after ? "-2" : "2"}px 0 ${tokens.colorBrandStroke1}` : undefined}}
                   data-active-tab={tab.id === activeId}
                   title={isGlobalWorkspaceTab(tab)?"全局 · "+tab.title:tab.database+" / "+tab.title}
                   role="tab" aria-selected={tab.id===activeId} tabIndex={0}
-                  onKeyDown={event=>{if(event.target!==event.currentTarget)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();setActiveTab(tab.id);}}}
+                  onKeyDown={event => activateTabOnKey(event, () => setActiveTab(tab.id))}
                   className={mergeClasses(
                     styles.tab, "dw-workspace-tab",
                     tab.id === activeId && styles.tabActive,
@@ -646,8 +691,11 @@ function AppShell() {
             </div>
             <TabOverflow tabs={visibleTabs} activeId={activeId}/>
             </div>
-            {!settingsOpen && !activeId && activeSessionConnected && selectedDatabase?.sessionId===activeSessionId && <DatabaseOverview sessionId={selectedDatabase.sessionId} database={selectedDatabase.database}/>}
-            {!settingsOpen && visibleTabs.length === 0 && !(activeSessionConnected && selectedDatabase?.sessionId===activeSessionId) && (
+            {!settingsOpen && sessionOverviewOpen && activeSession && (
+              <SessionOverview key={activeSession.id} session={activeSession} />
+            )}
+            {!settingsOpen && !sessionOverviewOpen && !activeId && activeSessionConnected && selectedDatabase?.sessionId===activeSessionId && <DatabaseOverview sessionId={selectedDatabase.sessionId} database={selectedDatabase.database}/>}
+            {!settingsOpen && !sessionOverviewOpen && visibleTabs.length === 0 && !(activeSessionConnected && selectedDatabase?.sessionId===activeSessionId) && (
               <ConnectionHome
                 onNewConnection={() => handleNew()}
                 onOpenSession={session => openSessionWorkspace(session).catch(error => notify.error(error, "连接失败"))}

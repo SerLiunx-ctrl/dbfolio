@@ -92,3 +92,19 @@
 .dw-smart-side{position:relative}
 .dw-smart-side:focus-within{z-index:10}
 .dw-smart-prompt .monaco-editor,.dw-smart-prompt .monaco-editor .overflow-guard{border-radius:4px}
+
+.dw-sql-explanation { max-height: 64vh; min-height: 0; overflow: auto; }
+.dw-sql-explanation p { margin: 6px 0; }
+.dw-sql-explanation details { margin: 8px 0; }
+.dw-sql-explanation summary { cursor: pointer; font-weight: 600; }
+.dw-sql-explanation pre {
+  max-height: 26vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: 6px;
+  padding: 8px;
+  user-select: text;
+}
+.dw-sql-explanation-text { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

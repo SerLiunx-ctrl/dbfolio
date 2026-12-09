@@ -46,5 +46,5 @@ const tasks=new Map();(window as any).calls=[];(window as any).guard=useEditGuar
 useSessionStore.setState({sessions:[{id:'s',name:'测试',engine:'postgres'}] as any,statuses:{s:{connected:true,serverVersion:'16'}} as any,activeSessionId:'s'});
 useTabStore.setState({tabs:[{id:'q',kind:'query',sessionId:'s',database:'db',title:'测试'}],activeId:'q'});
 connectionBridge.currentTab=()=>useTabStore.getState().tabs[0];
-function App(){return <FluentProvider theme={webLightTheme}><div id="layout-host" style={{height:'100vh',display:'flex',flexDirection:'column'}}><QueryWorkspace tab={{id:'q',kind:'query',sessionId:'s',database:'db',title:'查询'}}/><AppToaster/></div></FluentProvider>}
+function App(){return <FluentProvider theme={webLightTheme}><div id="layout-host" style={{height:'100vh',display:'flex',flexDirection:'column'}}><QueryWorkspace active tab={{id:'q',kind:'query',sessionId:'s',database:'db',title:'查询'}}/><AppToaster/></div></FluentProvider>}
 createRoot(document.getElementById('root')!).render(<App/>);

@@ -1,0 +1,24 @@
+/* Monaco 的公开动作 API 没有图标属性。为查询菜单现有图标槽补上 Codicon，
+   保留菜单原生定位、快捷键和屏幕阅读器标签。 */
+.monaco-menu:has(.action-label[aria-label="打开查询历史中心"])
+  .action-menu-item:has(.action-label[aria-label])::before {
+  content: var(--dw-query-menu-icon, "") / "";
+  position: absolute;
+  inset-inline-start: 8px;
+  font: 14px/1 codicon;
+  pointer-events: none;
+}
+
+.monaco-menu .action-menu-item:has([aria-label="执行当前语句"]) { --dw-query-menu-icon: "\eb2c"; }
+.monaco-menu .action-menu-item:has([aria-label="执行选中 SQL"]) { --dw-query-menu-icon: "\eb85"; }
+.monaco-menu .action-menu-item:has([aria-label="格式化 SQL（选中优先）"]) { --dw-query-menu-icon: "\ea83"; }
+.monaco-menu .action-menu-item:has([aria-label="AI 格式化 SQL"]) { --dw-query-menu-icon: "\ebcf"; }
+.monaco-menu .action-menu-item:has([aria-label="AI 优化 SQL"]) { --dw-query-menu-icon: "\ec10"; }
+.monaco-menu .action-menu-item:has([aria-label="AI 解释 SQL"]) { --dw-query-menu-icon: "\ec4f"; }
+.monaco-menu .action-menu-item:has([aria-label="保存 SQL 文件"]) { --dw-query-menu-icon: "\eb4b"; }
+.monaco-menu .action-menu-item:has([aria-label="打开查询历史中心"]) { --dw-query-menu-icon: "\ea82"; }
+.monaco-menu .action-menu-item:has([aria-label="更改所有匹配项"]) { --dw-query-menu-icon: "\eb3d"; }
+.monaco-menu .action-menu-item:has([aria-label="剪切"]) { --dw-query-menu-icon: "\ec7f"; }
+.monaco-menu .action-menu-item:has([aria-label="复制"]) { --dw-query-menu-icon: "\ebcc"; }
+.monaco-menu .action-menu-item:has([aria-label="粘贴"]) { --dw-query-menu-icon: "\eac0"; }
+.monaco-menu .action-menu-item:has([aria-label="命令面板"]) { --dw-query-menu-icon: "\ea85"; }

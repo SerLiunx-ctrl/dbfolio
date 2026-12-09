@@ -22,6 +22,57 @@ use tokio::sync::Mutex;
 mod tools;
 pub use tools::TransferRequest;
 
+fn mongo_info(section: &str, key: &str, value: String) -> InfoEntry {
+    InfoEntry { section: section.into(), key: key.into(), value }
+}
+
+fn mongo_overview_metrics(status: &Document) -> Vec<InfoEntry> {
+    let numeric_text = |value: &Bson| match value {
+        Bson::Int32(value) => Some(value.to_string()),
+        Bson::Int64(value) => Some(value.to_string()),
+        Bson::Double(value) if value.is_finite() => Some(value.to_string()),
+        _ => None,
+    };
+    [
+        ("运行状态", "运行时间（秒）", "", "uptime"),
+        ("连接", "当前连接数", "connections", "current"),
+        ("连接", "活动连接数", "connections", "active"),
+        ("连接", "可用连接数", "connections", "available"),
+        ("连接", "累计连接数", "connections", "totalCreated"),
+        ("性能", "累计查询操作", "opcounters", "query"),
+        ("性能", "累计插入操作", "opcounters", "insert"),
+        ("性能", "累计更新操作", "opcounters", "update"),
+        ("性能", "累计删除操作", "opcounters", "delete"),
+        ("性能", "累计接收字节", "network", "bytesIn"),
+        ("性能", "累计发送字节", "network", "bytesOut"),
+    ].into_iter().filter_map(|(section, label, group, key)| {
+        let values = if group.is_empty() { status } else { status.get_document(group).ok()? };
+        Some(mongo_info(section, label, numeric_text(values.get(key)?)?))
+    }).collect()
+}
+
+#[cfg(test)]
+mod server_overview_tests {
+    use super::*;
+
+    #[test]
+    fn server_overview_mongo_only_projects_allowed_exact_counters() {
+        let result = mongo_overview_metrics(&doc! {
+            "uptime": 0,
+            "connections": {"current": 3, "active": "unavailable", "totalCreated": 9_007_199_254_740_993i64},
+            "metrics": {"sensitivePayload": "example"},
+            "network": {"bytesIn": 404, "bytesOut": Bson::Null}
+        });
+        let actual: Vec<_> = result.iter().map(|entry| (entry.key.as_str(), entry.value.as_str())).collect();
+        assert_eq!(actual, vec![
+            ("运行时间（秒）", "0"),
+            ("当前连接数", "3"),
+            ("累计连接数", "9007199254740993"),
+            ("累计接收字节", "404"),
+        ]);
+    }
+}
+
 pub fn validate_address(address: &str) -> AppResult<()> {
     if address.is_empty() {
         return Err(AppError::InvalidInput("MongoDB 地址不能为空".into()));
@@ -566,19 +617,26 @@ impl DbAdapter for MongoAdapter {
         Ok(d.get_str("version").unwrap_or("unknown").into())
     }
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        Ok(vec![
-            InfoEntry {
-                section: "MongoDB".into(),
-                key: "版本".into(),
-                value: self.server_version().await.unwrap_or("无权限读取".into()),
-            },
-            InfoEntry {
-                section: "MongoDB".into(),
-                key: "连接池上限（每台服务器）".into(),
-                value: "8".into(),
-            },
-        ])
+        let version = self.server_version().await.unwrap_or_else(|_| "当前账号或服务器无法读取版本".into());
+        let mut entries = vec![
+            mongo_info("服务器", "版本", version),
+            mongo_info("连接", "应用连接池上限（每台服务器）", "8".into()),
+        ];
+        let result = self.client.database("admin").run_command(doc! {
+            "serverStatus": 1,
+            "metrics": 0,
+            "locks": 0,
+            "wiredTiger": 0,
+            "tcmalloc": 0,
+        }).await;
+        let metrics = result.as_ref().map(mongo_overview_metrics).unwrap_or_default();
+        if metrics.is_empty() {
+            entries.push(mongo_info("运行状态", "实例指标", "当前账号或服务器无法读取 serverStatus 指标".into()));
+        }
+        entries.extend(metrics);
+        Ok(entries)
     }
+
     async fn database_info(&self, _: &str) -> AppResult<Vec<InfoEntry>> {
         Ok(vec![])
     }

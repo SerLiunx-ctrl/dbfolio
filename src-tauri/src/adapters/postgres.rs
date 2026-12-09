@@ -763,37 +763,54 @@ impl DbAdapter for PostgresAdapter {
 
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
         let pool = self.pool_for(&self.default_db).await?;
-        let mut entries = Vec::new();
-        if let Ok(row) = sqlx::query(
-            "SELECT version() AS version, current_database() AS database, current_user AS current_user, \
-             COALESCE(inet_server_addr()::text, '-') AS host, inet_server_port() AS port, \
-             pg_size_pretty(pg_database_size(current_database())) AS db_size, \
-             (SELECT count(*) FROM pg_stat_activity) AS connections, \
-             (SELECT setting FROM pg_settings WHERE name = 'max_connections') AS max_connections, \
-             (now() - pg_postmaster_start_time())::text AS uptime",
+        let row = sqlx::query(
+            "SELECT version() AS version, current_database()::text AS database, current_user::text AS account_name, \
+             inet_server_addr()::text AS host, inet_server_port()::text AS port, \
+             current_setting('max_connections') AS max_connections, pg_backend_pid()::text AS backend_pid, \
+             EXTRACT(EPOCH FROM now() - pg_postmaster_start_time())::bigint::text AS uptime",
         )
         .fetch_one(&pool)
+        .await?;
+        let mut entries: Vec<_> = [
+            ("服务器", "版本", "version"),
+            ("服务器", "主机", "host"),
+            ("服务器", "端口", "port"),
+            ("连接", "当前用户", "account_name"),
+            ("连接", "诊断连接进程 ID", "backend_pid"),
+            ("连接", "实例最大连接数", "max_connections"),
+            ("运行状态", "运行时间（秒）", "uptime"),
+            ("数据库", "当前数据库", "database"),
+        ]
+        .into_iter()
+        .filter_map(|(section, label, key)| text_opt(&row, key).map(|value| entry(section, label, value)))
+        .collect();
+
+        match sqlx::query(
+            "SELECT numbackends::text AS connections, xact_commit::text AS commits, xact_rollback::text AS rollbacks, \
+             blks_read::text AS blocks_read, blks_hit::text AS cache_hits, deadlocks::text AS deadlocks, \
+             temp_bytes::text AS temp_bytes, pg_size_pretty(pg_database_size(current_database())) AS db_size \
+             FROM pg_stat_database WHERE datname = current_database()",
+        )
+        .fetch_optional(&pool)
         .await
         {
-            entries.push(entry("服务器", "版本", text(&row, "version")));
-            entries.push(entry("服务器", "主机", text(&row, "host")));
-            entries.push(entry(
-                "服务器",
-                "端口",
-                i64_opt(&row, "port").map(|v| v.to_string()).unwrap_or_default(),
-            ));
-            entries.push(entry("服务器", "当前用户", text(&row, "current_user")));
-            entries.push(entry("服务器", "最大连接数", text(&row, "max_connections")));
-            entries.push(entry(
-                "运行状态",
-                "当前连接数",
-                i64_opt(&row, "connections")
-                    .map(|v| v.to_string())
-                    .unwrap_or_default(),
-            ));
-            entries.push(entry("运行状态", "运行时间", text(&row, "uptime")));
-            entries.push(entry("数据库", "当前数据库", text(&row, "database")));
-            entries.push(entry("数据库", "数据库大小", text(&row, "db_size")));
+            Ok(Some(row)) => {
+                for (section, label, key) in [
+                    ("连接", "当前数据库连接数", "connections"),
+                    ("数据库", "数据库大小", "db_size"),
+                    ("数据库性能", "累计事务提交", "commits"),
+                    ("数据库性能", "累计事务回滚", "rollbacks"),
+                    ("数据库性能", "累计读取块数", "blocks_read"),
+                    ("数据库性能", "累计缓存命中块数", "cache_hits"),
+                    ("数据库性能", "累计死锁", "deadlocks"),
+                    ("数据库性能", "累计临时文件字节", "temp_bytes"),
+                ] {
+                    if let Some(value) = text_opt(&row, key) {
+                        entries.push(entry(section, label, value));
+                    }
+                }
+            }
+            _ => entries.push(entry("数据库性能", "数据库统计", "当前账号或服务器无法读取数据库统计".into())),
         }
         Ok(entries)
     }

@@ -4,6 +4,7 @@ import { APP_RELEASE } from "../../src/app/releaseInfo";
 import { folderKey } from "../../src/features/sessions/sessionFolders";
 import type { ConnectionStatus, SessionInput, SessionRecord } from "../../src/ipc/types";
 import { useSessionStore } from "../../src/stores/useSessionStore";
+import { useTabStore } from "../../src/stores/useTabStore";
 import { useSettingsStore, type InterfaceStyle, type ThemeMode } from "../../src/stores/useSettingsStore";
 import "../../src/monaco";
 import "../../src/styles.css";
@@ -17,6 +18,8 @@ const nestedFolder = folderKey(["项目", "报表"]);
 const callLog: { command: string; args: Record<string, unknown> }[] = [];
 let serial = 0;
 let failAttempted = false;
+let serverInfoMode: "normal" | "fail" | "delay" = "normal";
+let finishDelayedInfo: (() => void) | undefined;
 
 function session(id: string, name: string, options: Partial<SessionRecord> = {}): SessionRecord {
   return {
@@ -33,11 +36,20 @@ const records = params.has("empty") ? [] : [
   ...[3, 4, 5, 6, 7, 8].map(index => session("recent-" + index, "实验会话 " + index)),
   session("retry", "待连接库", { host: "recovery.example.test" }),
 ];
+if (params.has("overview")) {
+  records.push(
+    session("overview-queue", "测试队列", { engine: "rabbitmq", host: "mq.example.test", port: 15672, database: "testing", readOnly: true }),
+    session("overview-mongo", "离线 Mongo 测试", { engine: "mongodb", host: "mongodb://fixture_user:fixture_password@mongo.example.test/?privateOption=fixture_token" }),
+  );
+}
 const connected = new Map<string, ConnectionStatus>();
 if (!params.has("empty")) {
   connected.set("online", { sessionId: "online", connected: true, serverVersion: "PostgreSQL 16" });
 }
 
+if (params.has("overview")) {
+  connected.set("overview-queue", { sessionId: "overview-queue", connected: true, serverVersion: "RabbitMQ 4" });
+}
 const defaults: Record<string, string> = {
   ui_theme: params.get("theme") ?? "light",
   ui_zoom: params.get("zoom") ?? "1",
@@ -59,6 +71,10 @@ fixture.homeFixture = {
   calls: callLog,
   activeSession: () => useSessionStore.getState().activeSessionId,
   appearanceLoaded: () => useSettingsStore.getState().loaded,
+  selectOverviewSession: (id: string) => useSessionStore.getState().setActiveSession(id),
+  openOverviewQuery: () => useTabStore.getState().openQuery("online", "sandbox_db"),
+  overviewInfoMode: (mode: typeof serverInfoMode) => { serverInfoMode = mode; },
+  completeDelayedInfo: () => finishDelayedInfo?.(),
   async setAppearance(style: InterfaceStyle, mode: ThemeMode) {
     await useSettingsStore.getState().setInterfaceStyle(style);
     await useSettingsStore.getState().setThemeMode(mode);
@@ -93,6 +109,25 @@ fixture.__TAURI_INTERNALS__ = {
     }
     if (command === "session_health") return;
     if (command === "meta_databases") return [{ name: "sandbox_db" }];
+    if (command === "meta_server_info") {
+      if (args.sessionId === "overview-queue") {
+        return [{ section: "消息系统", key: "当前范围", value: "testing" }];
+      }
+      if (serverInfoMode === "fail") throw Error("模拟权限不足");
+      if (serverInfoMode === "delay") {
+        await new Promise<void>(resolve => { finishDelayedInfo = resolve; });
+        return [{ section: "运行状态", key: "已失效读取", value: "旧会话内容" }];
+      }
+      return [
+        { section: "连接", key: "当前连接数", value: "8" },
+        { section: "性能", key: "事务提交数", value: "1038" },
+      ];
+    }
+    if (command === "mq_catalog") return {
+      engine: "rabbitmq", scopes: ["testing"], scope: "testing", objects: [],
+      limited: false, clusters: [], capabilities: {},
+    };
+    if (command === "transaction_status") return null;
     if (command === "meta_tables") return [{ name: "demo_items", kind: "table" }];
     if (command === "settings_get") {
       const key = String(args.key);

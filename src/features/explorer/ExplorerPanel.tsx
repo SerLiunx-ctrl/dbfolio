@@ -2,7 +2,6 @@ import {loadExplorerDatabaseVisibility,loadExplorerVisibility,toggleExplorerView
 import './explorer-actions.css';
 import {MqExplorer} from '../message-queue/MqExplorer';
 import {isMessageQueue} from '../sessions/engine';
-import {supportsSqlImport} from '../mysql/sqlImportCapabilities';
 import { MongoExplorer } from "../mongo/MongoExplorer";
 import { DockTitle } from "../../app/DockLayout";
 import { ConnectionNotice } from "../../app/ConnectionNotice";
@@ -21,7 +20,6 @@ import {
 import {
   AddRegular,
   ArrowClockwiseRegular,
-  ArrowDownloadRegular,
   ArrowExportRegular,
   CodeRegular,
   CopyRegular,
@@ -54,6 +52,7 @@ import { ConfirmSqlDialog } from "../table/ConfirmSqlDialog";
 import { CreateDatabaseDialog } from "./CreateDatabaseDialog";
 import { ObjectFinder } from "./ObjectFinder";
 import { DatabaseVisibilityButton } from "./DatabaseVisibilityButton";
+import { DatabaseContextMenu } from "./DatabaseContextMenu";
 import { FavoriteButton } from "./FavoriteButton";
 import { useExplorerTreeScroll } from "./useExplorerTreeScroll";
 
@@ -417,6 +416,7 @@ function SqlExplorerPanel() {
   const toggleViews = (database:string) => {
     if(session)void toggleExplorerViews(session.id,database).catch(error=>notify.error(error,"保存视图显隐设置失败"));
   };
+  const contextTable = contextMenu?.table;
   if(session&&isMessageQueue(session.engine))return <MqExplorer key={session.id} sessionId={session.id}/>;
   return (
     <aside className={styles.panel}>
@@ -737,15 +737,27 @@ function SqlExplorerPanel() {
         </div>
       )}
 
-      {contextMenu && (
+      {contextMenu?.kind === "database" && session && session.engine !== "redis" ? (
+        <DatabaseContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          session={session}
+          database={contextMenu.database}
+          viewsHidden={Boolean(hiddenViews[visibilityKey(session.id, contextMenu.database)])}
+          onClose={() => setContextMenu(null)}
+          onToggleViews={() => toggleViews(contextMenu.database)}
+          onRefresh={() => refreshTables(contextMenu.database)}
+          onInfo={() => void openDatabaseInfo(contextMenu.database)}
+          onCreateDatabase={() => setCreateDatabase(true)}
+          onDropDatabase={() => setDropDatabase(contextMenu.database)}
+        />
+      ) : contextMenu && (
         <ContextMenuPortal>
           <div className={styles.contextOverlay} onClick={() => setContextMenu(null)} />
           <ContextMenuSurface
             className={`${styles.contextMenu} dw-context-menu`} x={contextMenu.x} y={contextMenu.y}>
             <MenuList>
-              {session&&supportsSqlImport(session.engine)&&contextMenu.kind==='database'&&<MenuItem icon={<ArrowDownloadRegular />} onClick={()=>{useTabStore.getState().openMysqlTool(session.id,contextMenu.database,'import');setContextMenu(null);}}>导入 SQL 文件…</MenuItem>}
-              {session?.engine==='mysql'&&contextMenu.kind==='database'&&<MenuItem icon={<DatabaseRegular />} onClick={()=>{useTabStore.getState().openMysqlTool(session.id,contextMenu.database,'objects');setContextMenu(null);}}>管理数据库对象…</MenuItem>}
-              {session?.engine==="mysql" && (contextMenu.kind==="database" || contextMenu.table?.kind==="table") && <MenuItem icon={<ArrowExportRegular />} onClick={()=>{useTabStore.getState().openSqlExport({sessionId:session.id,database:contextMenu.database,tables:contextMenu.table?[contextMenu.table.name]:[],allTables:contextMenu.kind==="database"});window.dispatchEvent(new Event("dw:show-workspace"));setContextMenu(null);}}>导出 SQL 文件…</MenuItem>}
+              {session?.engine==="mysql" && contextTable?.kind==="table" && <MenuItem icon={<ArrowExportRegular />} onClick={()=>{useTabStore.getState().openSqlExport({sessionId:session.id,database:contextMenu.database,tables:[contextTable.name],allTables:false});window.dispatchEvent(new Event("dw:show-workspace"));setContextMenu(null);}}>导出 SQL 文件…</MenuItem>}
               {contextMenu.kind === "database" && session?.engine === "redis" ? (
                 <>
                   <MenuItem
@@ -784,68 +796,6 @@ function SqlExplorerPanel() {
                   >
                     复制库名
                   </MenuItem>
-                </>
-              ) : contextMenu.kind === "database" ? (
-                <>
-                  <MenuItem
-                    icon={<CodeRegular />}
-                    onClick={() => {
-                      if (session) openQuery(session.id, contextMenu.database);
-                      setContextMenu(null);
-                    }}
-                  >
-                    新建查询
-                  </MenuItem>
-                  <MenuItem icon={<EyeRegular/>} onClick={()=>{toggleViews(contextMenu.database);setContextMenu(null);}}>{session&&hiddenViews[visibilityKey(session.id,contextMenu.database)]?'显示视图':'隐藏视图'}</MenuItem>
-                  <MenuItem icon={<TableRegular/>} onClick={()=>{if(session)useTabStore.getState().openEr(session.id,contextMenu.database);setContextMenu(null);}}>ER 关系图</MenuItem>
-                  {session?.engine==="postgres" && <MenuItem icon={<DatabaseRegular/>} onClick={()=>{useTabStore.getState().openPgExtensions(session.id,contextMenu.database);setContextMenu(null);}}>数据库扩展</MenuItem>}
-                  <MenuItem icon={<TableRegular/>} onClick={()=>{if(session)useTabStore.getState().openDictionary(session.id,contextMenu.database);setContextMenu(null);}}>数据字典</MenuItem>
-                  {session&&['mysql','postgres','sqlite'].includes(session.engine)&&<MenuItem icon={<FlashRegular/>} onClick={()=>{useTabStore.getState().openTriggers(session.id,contextMenu.database);setContextMenu(null);}}>触发器</MenuItem>}
-                  {!readOnly && (<MenuItem
-                    icon={<AddRegular />}
-                    onClick={() => {
-                      if(session)useTabStore.getState().openCreateTable(session.id, contextMenu.database, session.engine);
-                      setContextMenu(null);
-                    }}
-                  >
-                    新建表
-                  </MenuItem>)}
-                  <MenuItem
-                    icon={<ArrowClockwiseRegular />}
-                    onClick={() => {
-                      refreshTables(contextMenu.database);
-                      setContextMenu(null);
-                    }}
-                  >
-                    刷新
-                  </MenuItem>
-                  <MenuItem
-                    icon={<InfoRegular />}
-                    onClick={() => {
-                      const database = contextMenu.database;
-                      setContextMenu(null);
-                      void openDatabaseInfo(database);
-                    }}
-                  >
-                    数据库信息
-                  </MenuItem>
-                  {session?.engine !== "sqlite" && (
-                    <>
-                      {!readOnly && (<MenuItem
-                        icon={<AddRegular />}
-                        onClick={() => {
-                          setContextMenu(null);
-                          setCreateDatabase(true);
-                        }}
-                      >{session?.engine==="dameng"?"新建模式":"新建数据库"}</MenuItem>)}
-                      {!readOnly && (<MenuItem icon={<DeleteRegular />}
-                        onClick={() => {
-                          setDropDatabase(contextMenu.database);
-                          setContextMenu(null);
-                        }}
-                      >{session?.engine==="dameng"?"删除模式":"删除数据库"}</MenuItem>)}
-                    </>
-                  )}
                 </>
               ) : (
                 <>

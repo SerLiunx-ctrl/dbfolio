@@ -307,6 +307,11 @@ pre,
 .fui-Combobox__listbox > .fui-Option {
   flex-shrink: 0;
 }
+/* 分隔线留在菜单内，避免 Fluent 的负外边距撑出横向滚动区域。 */
+:is(.dw-context-menu-surface,.fui-MenuPopover) > .fui-MenuList > .fui-MenuDivider {
+  margin-inline: 0;
+}
+
 /* 草稿库、分组及布局等 Fluent 菜单也不能随条目无限增高。 */
 .fui-MenuPopover {
   max-height: min(420px, 70vh, calc(100vh - 24px)) !important;

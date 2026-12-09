@@ -109,6 +109,7 @@ fixture.__TAURI_INTERNALS__ = {
       return;
     }
     if (command === "ai_providers") return [];
+    if (command === "query_history_list") return [];
     if (command.startsWith("task_") || command === "updater_ready") return null;
     if (command === "system_accent_color") return "#0078d4";
     if (command === "ui_inactive") return false;

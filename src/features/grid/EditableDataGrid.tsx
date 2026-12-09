@@ -22,7 +22,7 @@ import {
 } from "@fluentui/react-icons";
 import type { ColDef, GridApi, RowClassRules, ValueSetterParams } from "ag-grid-community";
 import { api } from "../../ipc";
-import { GridContextMenu, GridMenuSubmenu } from "./GridContextMenu";
+import { ActionContextMenu, ContextMenuSubmenu } from "../../app/ActionContextMenu";
 import type { CellValue, ColumnMeta, DbValue, RowChange, SortSpec } from "../../ipc/types";
 import { CellInspector, type InspectorTarget } from "./CellInspector";
 import { GridWorkbench, GridColumns, GridIconButton, useGridLayout } from "./GridWorkbench";
@@ -742,12 +742,12 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
           animateRows={false}
         /></GridWorkbench>
         {cellMenu && (
-          <GridContextMenu x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
+          <ActionContextMenu label="网格右键菜单" x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
             <MenuItem disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0} icon={<ZoomInRegular/>} onClick={()=>{inspect(cellMenu.rowIndex,cellMenu.colIndex,true);setCellMenu(null);}}>{readOnly ? "查看单元格详情" : "查看/编辑单元格详情"}</MenuItem>
             {onRelated && cellMenu.rowIndex>=0 && <MenuItem icon={<LinkRegular />} onClick={()=>{const row=apiRef.current?.getDisplayedRowAtIndex(cellMenu.rowIndex)?.data;const column=columns[cellMenu.colIndex];setCellMenu(null);if(row&&column)onRelated(column.name,row.cells.map(c=>c.value));}}>查看关联记录…</MenuItem>}
             {onFilterValue && cellMenu.rowIndex>=0 && <MenuItem icon={<FilterRegular />} onClick={()=>{const value=apiRef.current?.getDisplayedRowAtIndex(cellMenu.rowIndex)?.data?.cells[cellMenu.colIndex]?.value;const column=columns[cellMenu.colIndex];setCellMenu(null);if(!value||!column)return;if(isReadOnlyValue(value)){notify.error(Error("截断或扩展类型值不能直接用于精确筛选，请使用 SQL"));return;}onFilterValue(column.name,value);}}>按此值筛选（替换条件）</MenuItem>}
             <MenuDivider/>
-            <GridMenuSubmenu label="复制" icon={<CopyRegular/>}>
+            <ContextMenuSubmenu label="复制" icon={<CopyRegular/>}>
               <MenuItem
                 icon={<CopyRegular />}
                 disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0}
@@ -768,13 +768,13 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
               >
                 复制行
               </MenuItem>
-            </GridMenuSubmenu>
-            <GridMenuSubmenu label="复制 SQL" icon={<CodeRegular/>}>
+            </ContextMenuSubmenu>
+            <ContextMenuSubmenu label="复制 SQL" icon={<CodeRegular/>}>
               <MenuItem icon={<CopyRegular/>} disabled={!selectedOrFocusedRows().length} onClick={()=>void menuAction(()=>copySql('insert'))}>复制为 INSERT 语句…</MenuItem>
               <MenuItem icon={<CopyRegular/>} disabled={!selectedOrFocusedRows().length} onClick={()=>void menuAction(()=>copySql('update'))}>复制为 UPDATE 语句…</MenuItem>
-            </GridMenuSubmenu>
+            </ContextMenuSubmenu>
             {!readOnly&&<MenuItem icon={<CopyRegular/>} disabled={!selectedOrFocusedRows().length} onClick={()=>{setCellMenu(null);void menuAction(async()=>appendValues(await completeRows(selectedOrFocusedRows(),columns.map((_,i)=>i)),columns.map((_,i)=>i)));}}>复制为新行（待提交）</MenuItem>}
-            {!readOnly&&<GridMenuSubmenu label="粘贴" icon={<ClipboardPasteRegular/>}>
+            {!readOnly&&<ContextMenuSubmenu label="粘贴" icon={<ClipboardPasteRegular/>}>
               <MenuItem icon={<ClipboardPasteRegular/>} onClick={()=>{setCellMenu(null);void menuAction(pasteAsRows);}}>粘贴为新行（待提交）</MenuItem>
               <MenuItem
                 icon={<ClipboardPasteRegular />}
@@ -786,7 +786,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
               >
                 粘贴到当前单元格
               </MenuItem>
-            </GridMenuSubmenu>}
+            </ContextMenuSubmenu>}
             {!readOnly && (
               <MenuItem
                 disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0}
@@ -799,7 +799,7 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
                 设为 NULL
               </MenuItem>
             )}
-          </GridContextMenu>
+          </ActionContextMenu>
         )}
         {sqlCopy&&<CopyRowsSqlDialog {...sqlCopy} columns={columns} sessionId={sessionId} database={database} schema={schema} table={table} onClose={()=>setSqlCopy(null)}/>}
         {imageTarget&&<ImageValueDialog target={imageTarget} onClose={()=>setImageTarget(null)}/>}

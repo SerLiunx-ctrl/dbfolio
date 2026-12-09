@@ -7,6 +7,7 @@ use tauri::{
 pub(crate) struct NativeAppMenu {
     import: MenuItem<Wry>,
     manage_objects: MenuItem<Wry>,
+    generation: MenuItem<Wry>,
     reopen: MenuItem<Wry>,
     sidebar: MenuItem<Wry>,
     focus: MenuItem<Wry>,
@@ -18,6 +19,7 @@ pub(crate) struct NativeAppMenu {
 pub(crate) struct NativeMenuState {
     can_import: bool,
     can_manage_objects: bool,
+    can_generate: bool,
     can_reopen: bool,
     sidebar_collapsed: bool,
     focus_active: bool,
@@ -29,6 +31,7 @@ pub(crate) fn install(app: &App) -> tauri::Result<()> {
     let menu = NativeAppMenu {
         import: item("import-sql", "导入 SQL 文件…", false)?,
         manage_objects: item("manage-mysql-objects", "MySQL 数据库对象…", false)?,
+        generation: item("generation", "数据生成…", false)?,
         reopen: item("reopen-tab", "重新打开关闭的页签", false)?,
         sidebar: item("toggle-sidebar", "收起会话栏", true)?,
         focus: item("toggle-focus", "进入专注模式", true)?,
@@ -72,8 +75,16 @@ pub(crate) fn install(app: &App) -> tauri::Result<()> {
         .fullscreen_with_text("切换全屏")
         .build()?;
     let tools = SubmenuBuilder::new(app, "工具")
-        .item(&menu.manage_objects)
         .text("sync", "数据同步…")
+        .item(&menu.generation)
+        .item(&menu.manage_objects)
+        .separator()
+        .text("analysis", "数据分析…")
+        .text("database-design", "AI 数据库设计")
+        .separator()
+        .text("quick-open", "快速打开…")
+        .text("history", "历史中心")
+        .text("tasks", "任务中心")
         .build()?;
     let window = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, "窗口")
         .minimize_with_text("最小化")
@@ -108,6 +119,12 @@ pub(crate) fn on_menu_event(app: &AppHandle, event: MenuEvent) {
             | "workspace-layouts"
             | "reopen-tab"
             | "sync"
+            | "generation"
+            | "analysis"
+            | "database-design"
+            | "quick-open"
+            | "history"
+            | "tasks"
             | "about"
             | "updates"
             | "quit"
@@ -125,6 +142,7 @@ pub(crate) fn sync_native_app_menu(
 ) -> tauri::Result<()> {
     menu.import.set_enabled(state.can_import)?;
     menu.manage_objects.set_enabled(state.can_manage_objects)?;
+    menu.generation.set_enabled(state.can_generate)?;
     menu.reopen.set_enabled(state.can_reopen)?;
     menu.settings.set_accelerator(state.settings_shortcut.then_some("Cmd+Comma"))?;
 

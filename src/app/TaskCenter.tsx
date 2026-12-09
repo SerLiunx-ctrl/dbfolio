@@ -25,6 +25,9 @@ export function TaskCenter() {
   const active = tasks.filter(isTaskActive);
   const ordered = [...tasks].sort((a,b)=>Number(isTaskActive(b))-Number(isTaskActive(a)));
   const finished = tasks.length-active.length;
+  const triggerLabel = active.length
+    ? `任务中心 · ${active.length} 项进行中`
+    : tasks[0] ? `任务中心 · ${labels[tasks[0].status]}` : "任务中心";
   useEffect(() => {
     if ((!open && !hovered) || active.length === 0) return;
     setNow(Date.now());
@@ -40,11 +43,11 @@ export function TaskCenter() {
   return <>
     <Popover openOnHover mouseLeaveDelay={250} unstable_disableAutoFocus positioning="above-end" open={hovered&&!open} onOpenChange={onPreviewChange}>
       <PopoverTrigger disableButtonEnhancement>
-      <Button className={'dw-task-trigger'+(active.length?' is-active':'')} appearance="subtle" size="small" icon={<TaskListSquareLtrRegular />} aria-haspopup="dialog" onFocus={event=>{if(event.currentTarget.matches(':focus-visible'))setHovered(true);}} onBlur={event=>{if(!previewRef.current?.contains(event.relatedTarget as Node))setHovered(false);}} onClick={() => {setHovered(false);setOpen(true);}}>
-        {active.length?'任务中心 · 进行中':'任务中心'}{active.length?<Badge appearance="outline" size="small">{active.length}</Badge>:tasks[0]?' · '+labels[tasks[0].status]:''}
+      <Button className={'dw-task-trigger'+(active.length?' is-active':'')} appearance="subtle" size="small" icon={<TaskListSquareLtrRegular />} aria-haspopup="dialog" aria-label={triggerLabel} onFocus={event=>{if(event.currentTarget.matches(':focus-visible'))setHovered(true);}} onBlur={event=>{if(!previewRef.current?.contains(event.relatedTarget as Node))setHovered(false);}} onClick={() => {setHovered(false);setOpen(true);}}>
+        <span className="dw-status-action-label">任务中心</span>
+        {active.length > 0 && <Badge appearance="outline" size="small">{active.length}</Badge>}
       </Button>
       </PopoverTrigger>
-      {/* Tooltip hides escaped surfaces relative to the footer's scroll container. */}
       <PopoverSurface ref={previewRef} className="dw-task-hover" aria-label="当前任务进度">
       <div className="dw-task-hover-header"><strong>{active.length?'当前正在进行的任务':'任务中心'}</strong>{active.length>0&&<Badge appearance="filled">{active.length} 项</Badge>}</div>
       {active.slice(0,3).map(task=>{const progress=progressDisplay(task.progress?.processed,task.progress?.total);return <section className="dw-task-hover-item" key={task.id}>

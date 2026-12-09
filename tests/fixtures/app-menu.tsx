@@ -17,6 +17,7 @@ const fixture = {
   settingsCount: 0,
   newSessionArgs: [] as number[],
   updateRequested: false,
+  toolActions: [] as string[],
   emitAction: (action: string) => emit("app-menu-action", action),
   selectEngine(engine: Engine) {
     const session: SessionRecord = {
@@ -48,6 +49,9 @@ mockIPC((command, args) => {
   return command === "plugin:window|is_maximized" ? false : null;
 }, { shouldMockEvents: true });
 window.addEventListener("dw:updates", () => { fixture.updateRequested = true; });
+for (const action of ["generation", "analysis", "database-design", "quick-open", "history", "tasks"]) {
+  window.addEventListener("dw:" + action, () => fixture.toolActions.push(action));
+}
 
 function Demo() {
   const [result, setResult] = useState("工作区");

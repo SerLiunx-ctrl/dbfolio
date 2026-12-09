@@ -52,3 +52,6 @@ export function serverEngineLabel(engine: Engine, serverVersion?: string | null)
 
 export const isMessageQueue=(engine:Engine)=>["kafka","rabbitmq","rocketmq"].includes(engine);
 export const isSqlEngine=(engine:Engine)=>["mysql","postgres","sqlite","dameng"].includes(engine);
+
+export const supportsDataGeneration = (engine: Engine) =>
+  ["mysql", "postgres", "sqlite", "redis", "mongodb"].includes(engine);

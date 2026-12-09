@@ -18,7 +18,7 @@ import { ImageCell } from './ImageCell';
 import { isImageCandidate } from './base64Image';
 import { cellPreview } from './cellPreview';
 import type { ColDef, GridApi } from "ag-grid-community";
-import { GridContextMenu, GridMenuSubmenu } from "./GridContextMenu";
+import { ActionContextMenu, ContextMenuSubmenu } from "../../app/ActionContextMenu";
 import {
   formatDbValue,
   isNullValue,
@@ -254,14 +254,14 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
         animateRows={false}
       /></GridWorkbench>
       {cellMenu && (
-        <GridContextMenu x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
+        <ActionContextMenu label="网格右键菜单" x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
           <MenuItem icon={<ZoomInRegular />} disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0} onClick={()=>{
             const value=apiRef.current?.getDisplayedRowAtIndex(cellMenu.rowIndex)?.data?.cells[cellMenu.colIndex];
             if(value)inspect(cellMenu.rowIndex,cellMenu.colIndex,true);
             setCellMenu(null);
           }}>查看单元格详情</MenuItem>
           <MenuDivider/>
-          <GridMenuSubmenu label="复制" icon={<CopyRegular/>}>
+          <ContextMenuSubmenu label="复制" icon={<CopyRegular/>}>
             <MenuItem
               icon={<CopyRegular />}
               disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0}
@@ -286,12 +286,12 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
             >
               复制行
             </MenuItem>
-          </GridMenuSubmenu>
-          <GridMenuSubmenu label="复制 SQL" icon={<CodeRegular/>}>
+          </ContextMenuSubmenu>
+          <ContextMenuSubmenu label="复制 SQL" icon={<CodeRegular/>}>
             <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("insert")}>复制为 INSERT 语句…</MenuItem>
             <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("update")}>复制为 UPDATE 语句…</MenuItem>
-          </GridMenuSubmenu>
-        </GridContextMenu>
+          </ContextMenuSubmenu>
+        </ActionContextMenu>
       )}
       {sqlCopy&&<CopyRowsSqlDialog {...sqlCopy} onClose={()=>setSqlCopy(null)}/>}
 

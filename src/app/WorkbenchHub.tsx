@@ -2,7 +2,7 @@ import {useShortcut,useShortcutLabel} from './shortcuts';
 import {InfoHint} from '../common/InfoHint';
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, DialogActions, Input, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, tokens, useRestoreFocusTarget } from "@fluentui/react-components";
-import { DataBarVerticalRegular, AddRegular, AppFolderRegular, ArrowUndoRegular, ArrowResetRegular, FullScreenMaximizeRegular, InfoRegular, DeleteRegular, SaveRegular, DismissRegular, SettingsRegular, TabDesktopRegular, ChevronDownRegular, SparkleRegular } from "@fluentui/react-icons";
+import { AppFolderRegular, ArrowUndoRegular, FullScreenMaximizeRegular, DeleteRegular, SaveRegular, DismissRegular, TabDesktopRegular, ChevronDownRegular } from "@fluentui/react-icons";
 import { useFocusMode, toggleFocusMode } from "../stores/useFocusMode";
 import { useLocalUndo, undoLocal } from "../stores/useLocalUndo";
 import { applyLayout, BUILTIN_LAYOUTS, deleteLayoutPreset, loadLayoutPresets, saveLayoutPreset, useLayoutPresets } from "../stores/useLayoutPresets";
@@ -11,10 +11,10 @@ import { isGlobalWorkspaceTab, useTabStore } from "../stores/useTabStore";
 import { useNotify } from "./toast";
 import { AboutDialog } from "../features/settings/AboutContent";
 
-export { APP_RELEASE } from "./releaseInfo";
+import { APP_RELEASE, APP_RELEASE_DATE, APP_RELEASE_DATE_LABEL } from "./releaseInfo";
 export function WorkbenchHub() {
   const notify = useNotify(), focus = useFocusMode(s => s.active), entries = useLocalUndo(s => s.entries), undoBusy = useLocalUndo(s => s.busy);
-  const presets = useLayoutPresets(s => s.presets), closed = useTabStore(s => s.recentlyClosed);
+  const presets = useLayoutPresets(s => s.presets);
   const [dialog, setDialog] = useState<"layout" | null>(null), [name, setName] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [aboutOpen, setAboutOpen] = useState(false);
   const aboutReturnFocus = useRestoreFocusTarget();
@@ -55,22 +55,21 @@ export function WorkbenchHub() {
   useShortcut('focus',()=>toggleFocusMode());
   useShortcut('reopen',()=>window.dispatchEvent(new Event('dw:reopen-tab')));
   useShortcut('undoLocal',()=>undo());
-  const focusKey=useShortcutLabel('focus'),reopenKey=useShortcutLabel('reopen'),undoKey=useShortcutLabel('undoLocal'),settingsKey=useShortcutLabel('settings');
-  const emit = (event: string) => window.dispatchEvent(new Event(event));
+  const focusKey = useShortcutLabel("focus"), undoKey = useShortcutLabel("undoLocal");
+  const releaseLabel = `${APP_RELEASE} - ${APP_RELEASE_DATE_LABEL}`;
   return <>
-    {focus && <Button size="small" appearance="subtle" icon={<FullScreenMaximizeRegular />} onClick={toggleFocusMode} title={`退出专注模式 (${focusKey})`}>退出专注</Button>}
+    <Button {...aboutReturnFocus} ref={aboutTarget} size="small" appearance="subtle"
+      className="dw-status-release" aria-label={`关于 DBFolio · ${releaseLabel}`}
+      title={releaseLabel} onClick={() => setAboutOpen(true)}>
+      <span className="dw-status-release-text">
+        {APP_RELEASE} - <time dateTime={APP_RELEASE_DATE}>{APP_RELEASE_DATE_LABEL}</time>
+      </span>
+    </Button>
+    {focus && <Button size="small" appearance="subtle" icon={<FullScreenMaximizeRegular />}
+      onClick={toggleFocusMode} title={`退出专注模式 (${focusKey})`} aria-label="退出专注模式">
+      <span className="dw-status-action-label">退出专注</span>
+    </Button>}
     {entries.length > 0 && <Button size="small" appearance="subtle" icon={<ArrowUndoRegular />} aria-label={"撤销" + entries.slice(-1)[0]!.label} title={"撤销" + entries.slice(-1)[0]!.label + ` (${undoKey})`} disabled={undoBusy} onClick={undo} />}
-    <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} ref={aboutTarget} size="small" appearance="subtle" icon={<AppFolderRegular />} title="工作区布局、页签恢复与关于" aria-label="工作区菜单" /></MenuTrigger><MenuPopover><MenuList>
-      <MenuItem icon={<SparkleRegular />} onClick={() => emit("dw:database-design")}>AI 数据库设计</MenuItem>
-      <MenuItem icon={<DataBarVerticalRegular />} onClick={() => emit("dw:analysis")}>数据分析与图表…</MenuItem>
-      <MenuItem icon={<AddRegular />} onClick={() => emit("dw:generation")}>数据生成…</MenuItem>
-      <MenuItem icon={<AppFolderRegular />} onClick={() => emit("dw:layouts")}>工作区布局…</MenuItem>
-      <MenuItem icon={<FullScreenMaximizeRegular />} onClick={toggleFocusMode}>{focus ? "退出" : "进入"}专注模式 · {focusKey}</MenuItem>
-      <MenuItem icon={<ArrowResetRegular />} disabled={!closed.length} onClick={() => emit("dw:reopen-tab")}>重新打开关闭的页签 · {reopenKey}</MenuItem>
-      <MenuItem icon={<ArrowUndoRegular />} disabled={!entries.length || undoBusy} onClick={undo}>撤销本地操作 · {undoKey}</MenuItem>
-      <MenuItem icon={<SettingsRegular />} onClick={() => emit("dw:settings")}>首选项 · {settingsKey}</MenuItem>
-      <MenuItem icon={<InfoRegular />} onClick={() => emit("dw:about")}>关于 DBFolio</MenuItem>
-    </MenuList></MenuPopover></Menu>
     <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     <Dialog open={dialog !== null} onOpenChange={(_, d) => { if (!d.open && !busy) setDialog(null); }}><DialogSurface style={{ width: "min(640px,92vw)" }}><DialogBody>
       <DialogTitle>工作区布局</DialogTitle>

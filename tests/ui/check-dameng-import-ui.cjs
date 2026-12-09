@@ -10,6 +10,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   assert.deepEqual(await sessions.locator('option').allTextContents(),['本机达梦','其他 MySQL']);
   await page.getByRole('button',{name:'文件',exact:true}).click();
   assert(!(await page.getByRole('menuitem',{name:'导入 SQL 文件…',exact:true}).isDisabled()));
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'工具',exact:true}).click();
   assert(await page.getByRole('menuitem',{name:'MySQL 数据库对象…',exact:true}).isDisabled());
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'选择 SQL 文件',exact:true}).click();await page.getByRole('button',{name:'预检文件',exact:true}).click();

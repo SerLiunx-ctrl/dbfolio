@@ -14,10 +14,11 @@ const useStyles = makeStyles({
   },
 });
 
-/** 网格右键菜单独立于工作区缩放，根菜单与子菜单共用 Fluent 的焦点、关闭和定位逻辑。 */
-export function GridContextMenu({ x, y, onClose, children }: {
+/** 右键菜单脱离工作区缩放，根菜单与子菜单共用 Fluent 的焦点、关闭和定位逻辑。 */
+export function ActionContextMenu({ x, y, label, onClose, children }: {
   x: number;
   y: number;
+  label: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -39,19 +40,19 @@ export function GridContextMenu({ x, y, onClose, children }: {
   return <Menu open hasIcons closeOnScroll
     positioning={{ target, strategy: "fixed", position: "below", align: "start", offset: 0, autoSize: true, overflowBoundaryPadding: 8, fallbackPositions: ["above-start", "below-end", "above-end"] }}
     onOpenChange={(_, data) => { if (!data.open) onClose(); }}>
-    <MenuPopover className={`${styles.surface} dw-grid-context-menu`} onContextMenu={event => { event.preventDefault(); onClose(); }}>
-      <MenuList aria-label="网格右键菜单">{children}</MenuList>
+    <MenuPopover className={styles.surface} onContextMenu={event => { event.preventDefault(); onClose(); }}>
+      <MenuList aria-label={label}>{children}</MenuList>
     </MenuPopover>
   </Menu>;
 }
 
-export function GridMenuSubmenu({ label, icon, children }: { label: string; icon: MenuItemProps["icon"]; children: ReactNode }) {
+export function ContextMenuSubmenu({ label, icon, children }: { label: string; icon: MenuItemProps["icon"]; children: ReactNode }) {
   const styles = useStyles();
   // 各层保留独立默认 Portal，Fluent 的 virtual-parent 链才能将子叶点击识别为菜单内部。
   return <Menu hasIcons hoverDelay={150} closeOnScroll
     positioning={{ strategy: "fixed", autoSize: true, overflowBoundaryPadding: 8 }}>
     <MenuTrigger disableButtonEnhancement><MenuItem icon={icon}>{label}</MenuItem></MenuTrigger>
-    <MenuPopover className={`${styles.surface} dw-grid-context-submenu`}>
+    <MenuPopover className={styles.surface}>
       <MenuList aria-label={label}>{children}</MenuList>
     </MenuPopover>
   </Menu>;

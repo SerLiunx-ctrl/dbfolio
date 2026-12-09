@@ -47,7 +47,11 @@ const base=process.env.DBFOLIO_UI_URL||'http://127.0.0.1:1425';
    const typed=await page.evaluate(()=>window.readTyped());assert(typed);assert.deepEqual(typed.rows.map(row=>row[0][1]),[1,2]);assert.equal(await page.locator('.ag-row-selected').count(),2,'blank menu must preserve multi-selection');
    mark(`${kind}: blank right-click keeps multi-selection and copies selected rows while disabling cell-only actions`);
 
-   stage=kind+' SQL action';await context();await group('复制 SQL','复制为 INSERT 语句…');assert(!(await item('复制为 INSERT 语句…').isDisabled()));await item('复制为 INSERT 语句…').click();await page.getByRole('dialog').waitFor();await closed();await page.getByRole('button',{name:'关闭',exact:true}).click();
+   stage=kind+' SQL action';await context();await group('复制 SQL','复制为 INSERT 语句…');assert(!(await item('复制为 INSERT 语句…').isDisabled()));await item('复制为 INSERT 语句…').click();
+   const sqlDialog=page.getByRole('dialog');await sqlDialog.waitFor();await closed();
+   if(kind==='result')await sqlDialog.getByLabel('SQL 复制目标表').selectOption({label:'test.records'});
+   await sqlDialog.locator('.monaco-editor').waitFor();
+   await sqlDialog.getByRole('button',{name:'关闭',exact:true}).click();
    stage=kind+' outside dismissal';await context();await group('复制','复制行');const outside=await page.locator('.ag-root-wrapper').boundingBox();await page.mouse.click(outside.x+80,outside.y+outside.height-45);await closed();mark(`${kind}: SQL leaf opens its dialog after menu dismissal; outside grid click closes both levels`);
   }
 

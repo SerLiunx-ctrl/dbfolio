@@ -2,9 +2,9 @@ import {useShortcut,useShortcutLabel} from './shortcuts';
 import {InfoHint} from '../common/InfoHint';
 import { toggleFocusMode } from "../stores/useFocusMode";
 import { useObjectNavigation } from "../stores/useObjectNavigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, DialogActions, Input, Spinner } from "@fluentui/react-components";
-import { SearchRegular, HistoryRegular } from "@fluentui/react-icons";
+import { HistoryRegular } from "@fluentui/react-icons";
 import { HistoryCenter } from "../features/query/HistoryCenter";
 import { useSessionStore } from "../stores/useSessionStore";
 import { isGlobalWorkspaceTab, useTabStore } from "../stores/useTabStore";
@@ -18,7 +18,7 @@ import type { TableRef } from "../ipc/types";
 interface IndexedTable { sessionId:string; database:string; table:TableRef }
 interface Item { command?:boolean; id:string; label:string; detail:string; open:()=>Promise<void>|void }
 export function ProductivityHub(){
- const quickKey=useShortcutLabel('quickOpen'),focusKey=useShortcutLabel('focus'),reopenKey=useShortcutLabel('reopen');
+  const focusKey=useShortcutLabel('focus'),reopenKey=useShortcutLabel('reopen');
   const sessions=useSessionStore(s=>s.sessions),tabs=useTabStore(s=>s.tabs),drafts=useWorkspace(s=>s.drafts),favorites=useObjectPreferences(s=>s.favorites),library=useLibrary();
   const [history,setHistory]=useState(false),[quick,setQuick]=useState(false),[text,setText]=useState(""),[selected,setSelected]=useState(0),[index,setIndex]=useState<IndexedTable[]>([]),[loading,setLoading]=useState(false),[opening,setOpening]=useState(false),[scope,setScope]=useState(""),[error,setError]=useState("");
   const notify=useNotify(),version=useRef(0);
@@ -27,7 +27,25 @@ export function ProductivityHub(){
   const connectionKey=useSessionStore(s=>JSON.stringify(Object.keys(s.statuses).filter(id=>s.statuses[id]).sort()));
   const commandMode=text.trimStart().startsWith(">");
   const searchObjects=Boolean(text.trim())&&!commandMode;
-  useEffect(()=>{void loadLibrary().catch(e=>notify.error(e));const showHistory=()=>{setQuick(false);setHistory(true);};window.addEventListener("dw:history",showHistory);return()=>{window.removeEventListener("dw:history",showHistory);};},[notify]);
+  const showHistory = useCallback(() => {
+    setQuick(false);
+    setHistory(true);
+  }, []);
+  const showQuickOpen = useCallback(() => {
+    setHistory(false);
+    setText("");
+    setScope(useSessionStore.getState().activeSessionId ?? "");
+    setQuick(true);
+  }, []);
+  useEffect(() => { void loadLibrary().catch(error => notify.error(error)); }, [notify]);
+  useEffect(() => {
+    window.addEventListener("dw:history", showHistory);
+    window.addEventListener("dw:quick-open", showQuickOpen);
+    return () => {
+      window.removeEventListener("dw:history", showHistory);
+      window.removeEventListener("dw:quick-open", showQuickOpen);
+    };
+  }, [showHistory, showQuickOpen]);
   useEffect(()=>{
     if(!quick||!searchObjects){setIndex([]);setLoading(false);setError("");return;}
     const key=scope+connectionKey,hit=cache.current.get(key);
@@ -80,8 +98,12 @@ export function ProductivityHub(){
   useEffect(()=>setSelected(0),[text,scope,items.length]);
   useEffect(()=>{if(quick)document.getElementById("dw-quick-option-"+selected)?.scrollIntoView({block:"nearest"});},[quick,selected]);
   const choose=async(item:Item)=>{if(opening)return;setOpening(true);try{if(item.command)setQuick(false);await item.open();setQuick(false);}catch(e){notify.error(e,"打开失败");}finally{setOpening(false);}};
-  useShortcut('quickOpen',()=>{setHistory(false);setQuick(true);setText('');setScope(useSessionStore.getState().activeSessionId??'');});
-  return <><Button size="small" appearance="subtle" icon={<HistoryRegular/>} onClick={()=>setHistory(true)}>历史中心</Button><Button size="small" appearance="subtle" icon={<SearchRegular/>} onClick={()=>{setScope(useSessionStore.getState().activeSessionId??"");setText("");setQuick(true);}}>快速打开 {quickKey}</Button>
+  useShortcut("quickOpen", showQuickOpen);
+  return <>
+    <Button size="small" appearance="subtle" icon={<HistoryRegular />}
+      aria-label="历史中心" title="历史中心" onClick={showHistory}>
+      <span className="dw-status-action-label">历史中心</span>
+    </Button>
     <HistoryCenter open={history} onClose={()=>setHistory(false)}/>
     <Dialog open={quick} onOpenChange={(_,d)=>{if(!d.open&&!opening)setQuick(false);}}><DialogSurface style={{maxWidth:850,width:"92vw"}}><DialogBody><DialogTitle>快速打开</DialogTitle><DialogContent>
       <Input aria-label="搜索快速打开项目" aria-controls="dw-quick-results" aria-activedescendant={items[selected]?"dw-quick-option-"+selected:undefined} autoFocus style={{width:"100%"}} placeholder="搜索表、收藏、文件、页签；输入 > 搜索应用命令" value={text} onChange={(_,d)=>setText(d.value)} onKeyDown={e=>{if(e.key==="ArrowDown"){e.preventDefault();setSelected(n=>Math.min(items.length-1,n+1));}if(e.key==="ArrowUp"){e.preventDefault();setSelected(n=>Math.max(0,n-1));}if(e.key==="Enter"&&items[selected]){e.preventDefault();void choose(items[selected]);}}}/>

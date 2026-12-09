@@ -4,6 +4,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fixtureUrl = 'http://127.0.0.1:1425/tests/fixtures/app-menu.html';
 const titleBar = '.dw-window-titlebar';
 const topMenu = page => page.getByRole('navigation', { name: '应用菜单' });
+const tools = [
+  ['数据生成…', 'generation'],
+  ['数据分析…', 'analysis'],
+  ['AI 数据库设计', 'database-design'],
+  [/^快速打开…/, 'quick-open'],
+  ['历史中心', 'history'],
+  ['任务中心', 'tasks'],
+];
 
 async function checkWindows(page) {
   await page.goto(fixtureUrl);
@@ -13,11 +21,31 @@ async function checkWindows(page) {
 
   await button('工具').click();
   await item('数据同步…').waitFor();
+  const toolsMenu = page.getByRole('menu', { name: '工具', exact: true });
+  assert.equal(await toolsMenu.getByRole('menuitem').count(), 8);
+  assert.equal(await toolsMenu.locator('.fui-MenuDivider').count(), 2);
+  assert(await item('数据生成…').isDisabled());
+  assert(await item('MySQL 数据库对象…').isDisabled());
   await page.screenshot({ path: '.qa/menu-v143.png', animations: 'disabled' });
   await item('数据同步…').click();
   await heading('数据同步').waitFor();
 
+  await page.evaluate(() => window.menuFixture.selectEngine('mysql'));
+  for (const [name] of tools) {
+    await button('工具').click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    await toolsMenu.waitFor({ state: 'hidden' });
+  }
+  assert.deepEqual(await page.evaluate(() => window.menuFixture.toolActions), tools.map(([, action]) => action));
+  await button('工具').click();
+  await item('MySQL 数据库对象…').click();
+  assert.deepEqual(
+    await page.evaluate(() => window.menuFixture.tabs().map(tab => [tab.kind, tab.mode, tab.database])),
+    [['mysqlTool', 'objects', 'sample']],
+  );
+
   await button('文件').click();
+  assert.equal(await item('MySQL 数据库对象…').count(), 0);
   await page.getByRole('menuitem', { name: '首选项' }).click();
   await heading('设置').waitFor();
   await button('文件').focus();
@@ -64,6 +92,7 @@ async function checkMac(page) {
   await waitForNativeState(page, {
     canImport: false,
     canManageObjects: false,
+    canGenerate: false,
     canReopen: false,
     sidebarCollapsed: false,
     focusActive: false,
@@ -108,9 +137,12 @@ async function checkMac(page) {
   await send('import-sql');
   assert.deepEqual(await page.evaluate(() => window.menuFixture.tabs()), []);
   await page.evaluate(() => window.menuFixture.selectEngine('dameng'));
-  await waitForNativeState(page, { canImport: true, canManageObjects: false });
+  await waitForNativeState(page, { canImport: true, canManageObjects: false, canGenerate: false });
   await page.evaluate(() => window.menuFixture.selectEngine('mysql'));
-  await waitForNativeState(page, { canImport: true, canManageObjects: true });
+  await waitForNativeState(page, { canImport: true, canManageObjects: true, canGenerate: true });
+  for (const [, action] of tools) await send(action);
+  await page.waitForFunction(count => window.menuFixture.toolActions.length === count, tools.length);
+  assert.deepEqual(await page.evaluate(() => window.menuFixture.toolActions), tools.map(([, action]) => action));
   await send('import-sql');
   await send('manage-mysql-objects');
   assert.deepEqual(
@@ -118,7 +150,7 @@ async function checkMac(page) {
     [['mysqlTool', 'import', 'sample'], ['mysqlTool', 'objects', 'sample']],
   );
   await page.evaluate(() => window.menuFixture.selectEngine('sqlite'));
-  await waitForNativeState(page, { canImport: false, canManageObjects: false });
+  await waitForNativeState(page, { canImport: false, canManageObjects: false, canGenerate: true });
 
   await send('export-sql');
   await page.waitForFunction(() => window.menuFixture.tabs().some(tab => tab.kind === 'sqlExport'));
@@ -142,7 +174,7 @@ async function checkMac(page) {
     await dialog.getByRole('button', { name: '关闭', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
   }
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '工作区菜单');
+  await page.waitForFunction(() => document.activeElement?.matches('button.dw-status-release') && document.activeElement.getAttribute('aria-label')?.startsWith('关于 DBFolio · '));
 
   await send('updates');
   assert(await page.evaluate(() => window.menuFixture.updateRequested));

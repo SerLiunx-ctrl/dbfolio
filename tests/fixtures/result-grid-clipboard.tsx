@@ -12,6 +12,7 @@ import { connectionBridge } from '../../src/ipc/connectionBridge';
 import type { ColumnInfo, DbValue, CanonicalType } from '../../src/ipc/types';
 import '../../src/styles.css';
 import '../../src/compact.css';
+import '../../src/monaco';
 
 const w = window as any, params = new URLSearchParams(location.search);
 const mode=params.get('theme')??'light', zoom=Number(params.get('zoom')??1), parent=params.has('parent');

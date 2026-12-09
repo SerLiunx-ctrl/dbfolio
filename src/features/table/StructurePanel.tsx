@@ -43,6 +43,7 @@ import {
   LinkRegular,
 } from "@fluentui/react-icons";
 import { useState } from "react";
+import { ActionContextMenu } from "../../app/ActionContextMenu";
 import { ContextMenuPortal, ContextMenuSurface } from "../../app/ContextMenuPortal";
 import { useNotify } from "../../app/toast";
 import { api } from "../../ipc";
@@ -649,8 +650,20 @@ export function ForeignKeysPanel({
   const notify = useNotify();
   const [fkDialog, setFkDialog] = useState<{ initial?: ForeignKeyMeta } | null>(null);
   const [dropFk, setDropFk] = useState<ForeignKeyMeta | null>(null);
+  const [fkMenu, setFkMenu] = useState<{ x: number; y: number; name?: string } | null>(null);
   const referenceColumns = useReferenceColumns(tab, detail);
-  const canEdit = !readOnly && detail.kind === "table" && engine !== "sqlite";
+  const editDisabledReason = readOnly ? "当前会话为只读模式"
+    : engine === "sqlite" ? "SQLite 修改外键需要重建表"
+    : detail.kind !== "table" ? "视图不支持修改外键" : undefined;
+  const canEdit = !editDisabledReason;
+  const selectedForeignKey = detail.foreignKeys.find(fk => fk.name === fkMenu?.name);
+
+  const showForeignKeyMenu = (event: React.MouseEvent, name?: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setFkMenu({ x: event.clientX, y: event.clientY, name });
+  };
+
   const navigateReference = (fk:ForeignKeyMeta, name:string) => {
     const database=fk.refDatabase??tab.database,schema=fk.refSchema??tab.schema??null;
     if(database===tab.database&&schema===(tab.schema??null)&&fk.refTable===tab.table&&name&&onColumnClick){onColumnClick(name);return;}
@@ -660,7 +673,7 @@ export function ForeignKeysPanel({
   return (
     <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
       <TableListToolbar className="dw-schema-toolbar">
-        <span title={readOnly ? "当前会话为只读模式" : engine === "sqlite" ? "SQLite 修改外键需要重建表" : detail.kind !== "table" ? "视图不支持添加外键" : undefined}>
+        <span title={editDisabledReason}>
           <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setFkDialog({})}>
             添加外键
           </Button>
@@ -669,7 +682,7 @@ export function ForeignKeysPanel({
           <span className={styles.muted}>SQLite 不支持 ALTER 外键，需重建表</span>
         )}
       </TableListToolbar>
-      <SchemaListSurface>
+      <SchemaListSurface onContextMenu={showForeignKeyMenu}>
         {detail.foreignKeys.length === 0 ? (
           <div className={styles.empty}>无外键</div>
         ) : (
@@ -686,7 +699,7 @@ export function ForeignKeysPanel({
             </TableHeader>
             <TableBody>
               {detail.foreignKeys.map((fk: ForeignKeyMeta) => (
-                <TableRow key={fk.name}>
+                <TableRow key={fk.name} onContextMenu={event => showForeignKeyMenu(event, fk.name)}>
                   <TableCell>
                     <span className={styles.mono}>{fk.name}</span>
                   </TableCell>
@@ -726,6 +739,27 @@ export function ForeignKeysPanel({
           </Table>
         )}
       </SchemaListSurface>
+
+      {fkMenu && (
+        <ActionContextMenu x={fkMenu.x} y={fkMenu.y} label="外键右键菜单" onClose={() => setFkMenu(null)}>
+          <MenuItem icon={<AddRegular />} disabled={!canEdit} title={editDisabledReason} onClick={() => setFkDialog({})}>
+            添加外键
+          </MenuItem>
+          {selectedForeignKey && (
+            <>
+              <MenuItem icon={<EditRegular />} disabled={!canEdit} title={editDisabledReason}
+                onClick={() => setFkDialog({ initial: selectedForeignKey })}>
+                编辑外键
+              </MenuItem>
+              <MenuDivider />
+              <MenuItem icon={<DeleteRegular />} disabled={!canEdit} title={editDisabledReason}
+                onClick={() => setDropFk(selectedForeignKey)}>
+                删除外键
+              </MenuItem>
+            </>
+          )}
+        </ActionContextMenu>
+      )}
 
       {fkDialog && (
         <ForeignKeyDialog

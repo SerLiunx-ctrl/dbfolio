@@ -3,8 +3,14 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, MenuDivider, makeStyles, tokens, useRestoreFocusTarget } from "@fluentui/react-components";
-import { AddRegular, ArrowSyncRegular, SettingsRegular, AppFolderRegular, FullScreenMaximizeRegular, InfoRegular, ArrowResetRegular, PanelLeftRegular, ArrowExportRegular, ArrowDownloadRegular, DatabaseRegular } from "@fluentui/react-icons";
+import {
+  AddRegular, AppFolderRegular, ArrowDownloadRegular, ArrowExportRegular, ArrowResetRegular,
+  ArrowSyncRegular, DataBarVerticalRegular, DatabaseRegular, FullScreenMaximizeRegular,
+  HistoryRegular, InfoRegular, PanelLeftRegular, SearchRegular, SettingsRegular, SparkleRegular,
+  TaskListSquareLtrRegular,
+} from "@fluentui/react-icons";
 import { supportsSqlTool } from "../features/mysql/sqlImportCapabilities";
+import { supportsDataGeneration } from "../features/sessions/engine";
 import { toggleFocusMode, useFocusMode } from "../stores/useFocusMode";
 import { useSessionStore } from "../stores/useSessionStore";
 import { useSettingsStore } from "../stores/useSettingsStore";
@@ -53,6 +59,7 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
   const sidebarKey = useShortcutLabel("sidebar");
   const focusKey = useShortcutLabel("focus");
   const reopenKey = useShortcutLabel("reopen");
+  const quickOpenKey = useShortcutLabel("quickOpen");
   const styles = useStyles();
   const aboutReturnFocus = useRestoreFocusTarget();
   const focus = useFocusMode(s => s.active);
@@ -63,6 +70,7 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
   const session = useSessionStore(s => s.sessions.find(entry => entry.id === s.activeSessionId));
   const canImport = !!session && supportsSqlTool(session.engine, "import");
   const canManageObjects = !!session && supportsSqlTool(session.engine, "objects");
+  const canGenerate = !!session && supportsDataGeneration(session.engine);
   const notify = useNotify();
   const actions = useMemo(() => ({
     "new-session": () => onNewSession(),
@@ -88,6 +96,12 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
     "workspace-layouts": () => emit("dw:layouts"),
     "reopen-tab": () => emit("dw:reopen-tab"),
     sync: onSync,
+    generation: () => emit("dw:generation"),
+    analysis: () => emit("dw:analysis"),
+    "database-design": () => emit("dw:database-design"),
+    "quick-open": () => emit("dw:quick-open"),
+    history: () => emit("dw:history"),
+    tasks: () => emit("dw:tasks"),
     about: () => window.dispatchEvent(new CustomEvent("dw:about", { detail: { nativeMenu: native } })),
     updates: () => emit("dw:updates"),
     quit: () => void getCurrentWindow().close().catch(error => notify.error(error, "退出失败")),
@@ -127,11 +141,11 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
     if (!native) return;
     void invoke("sync_native_app_menu", {
       state: {
-        canImport, canManageObjects, canReopen, sidebarCollapsed: collapsed, focusActive: focus,
+        canImport, canManageObjects, canGenerate, canReopen, sidebarCollapsed: collapsed, focusActive: focus,
         settingsShortcut: settingsShortcut === MAC_SETTINGS_SHORTCUT && !recording,
       },
     }).catch(error => notify.error(error, "同步系统菜单状态失败"));
-  }, [canImport, canManageObjects, canReopen, collapsed, focus, native, notify, recording, settingsShortcut]);
+  }, [canImport, canManageObjects, canGenerate, canReopen, collapsed, focus, native, notify, recording, settingsShortcut]);
 
   if (native) return null;
   return <nav className={styles.menu} aria-label="应用菜单">
@@ -139,7 +153,6 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
       <MenuPopover><MenuList>
         <MenuItem icon={<AddRegular />} onClick={actions["new-session"]}>新建连接…</MenuItem>
         <MenuItem icon={<ArrowDownloadRegular />} disabled={!canImport} onClick={actions["import-sql"]}>导入 SQL 文件…</MenuItem>
-        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={actions["manage-mysql-objects"]}>MySQL 数据库对象…</MenuItem>
         <MenuItem icon={<ArrowExportRegular />} onClick={actions["export-sql"]}>导出 SQL 文件…</MenuItem>
         <MenuDivider />
         <MenuItem icon={<SettingsRegular />} secondaryContent={settingsKey} onClick={actions.settings}>首选项</MenuItem>
@@ -155,8 +168,17 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
       </MenuList></MenuPopover>
     </Menu>
     <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>工具</Button></MenuTrigger>
-      <MenuPopover><MenuList>
+      <MenuPopover><MenuList aria-label="工具">
         <MenuItem icon={<ArrowSyncRegular />} onClick={actions.sync}>数据同步…</MenuItem>
+        <MenuItem icon={<AddRegular />} disabled={!canGenerate} onClick={actions.generation}>数据生成…</MenuItem>
+        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={actions["manage-mysql-objects"]}>MySQL 数据库对象…</MenuItem>
+        <MenuDivider />
+        <MenuItem icon={<DataBarVerticalRegular />} onClick={actions.analysis}>数据分析…</MenuItem>
+        <MenuItem icon={<SparkleRegular />} onClick={actions["database-design"]}>AI 数据库设计</MenuItem>
+        <MenuDivider />
+        <MenuItem icon={<SearchRegular />} secondaryContent={quickOpenKey} onClick={actions["quick-open"]}>快速打开…</MenuItem>
+        <MenuItem icon={<HistoryRegular />} onClick={actions.history}>历史中心</MenuItem>
+        <MenuItem icon={<TaskListSquareLtrRegular />} onClick={actions.tasks}>任务中心</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
     <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} appearance="subtle" className={styles.trigger}>帮助</Button></MenuTrigger>

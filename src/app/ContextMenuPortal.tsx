@@ -42,7 +42,7 @@ export function ContextMenuSurface({ x, y, className, children }: {
       viewport?.removeEventListener("scroll", reposition);
     };
   }, [x, y]);
-  return <div ref={ref} className={className} style={{
+  return <div ref={ref} className={className + " dw-context-menu-surface"} style={{
     position: "fixed", left: x, top: y, visibility: "hidden",
     minWidth: 0, width: "max-content", overflow: "auto", overscrollBehavior: "contain",
   }}>{children}</div>;

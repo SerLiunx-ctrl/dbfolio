@@ -6,7 +6,7 @@ import { TableSettingsRegular, PanelLeftRegular, PanelRightRegular, PanelBottomR
 import type { ColumnState, GridApi } from 'ag-grid-community';
 import { api } from '../../ipc';
 import { useNotify } from '../../app/toast';
-import { GridContextMenu, GridMenuSubmenu } from './GridContextMenu';
+import { ActionContextMenu, ContextMenuSubmenu } from '../../app/ActionContextMenu';
 import './grid-workbench.css';
 
 type Layout = Pick<ColumnState, 'colId' | 'width' | 'hide' | 'pinned' | 'flex'>[];
@@ -142,18 +142,18 @@ export function GridWorkbench({children,tools,inspector,onClose,layout,toolbarHo
       {children}
     </div>
     {columnMenu && menuColumn && (
-      <GridContextMenu x={columnMenu.x} y={columnMenu.y} onClose={()=>setColumnMenu(null)}>
-        <GridMenuSubmenu label="冻结" icon={<PinRegular/>}>
+      <ActionContextMenu label="网格右键菜单" x={columnMenu.x} y={columnMenu.y} onClose={()=>setColumnMenu(null)}>
+        <ContextMenuSubmenu label="冻结" icon={<PinRegular/>}>
           <MenuItem icon={<PanelLeftRegular/>} disabled={menuColumn.pinned === 'left'} onClick={()=>updateMenuColumn({pinned:'left'})}>冻结在左侧</MenuItem>
           <MenuItem icon={<PanelRightRegular/>} disabled={menuColumn.pinned === 'right'} onClick={()=>updateMenuColumn({pinned:'right'})}>冻结在右侧</MenuItem>
           <MenuItem icon={<PinOffRegular/>} disabled={!menuColumn.pinned} onClick={()=>updateMenuColumn({pinned:null})}>取消冻结</MenuItem>
-        </GridMenuSubmenu>
+        </ContextMenuSubmenu>
         <MenuItem icon={<EyeOffRegular/>} disabled={visibleColumns.length <= 1} onClick={()=>updateMenuColumn({hide:true})}>隐藏此列</MenuItem>
         <MenuItem icon={<TableSettingsRegular/>} onClick={()=>{
           setColumnMenu(null);
           layout.setColumnsOpen(true);
         }}>列管理…</MenuItem>
-      </GridContextMenu>
+      </ActionContextMenu>
     )}
     {inspector&&<><div role="separator" aria-label="调整单元格详情尺寸" aria-orientation={size.side==='bottom'?'horizontal':'vertical'} tabIndex={0} className="dw-grid-splitter"
       onPointerDown={e=>{const r=root.current!;drag.current={start:size.side==='bottom'?e.clientY:e.clientX,initial:size.side==='bottom'?size.height:size.width,scale:r.getBoundingClientRect().width/r.offsetWidth,size};e.currentTarget.setPointerCapture(e.pointerId);}}

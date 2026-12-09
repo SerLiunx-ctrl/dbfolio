@@ -1,0 +1,106 @@
+src/features/table/StructurePanel.tsx
+  s_f823aea5f80980::t_1682996ea2eada 46,653,655-666,676,685,702,743-763
+tests/fixtures/app-menu.tsx
+  s_f823aea5f80980::t_c4563c06fe74d4 20,52-54
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_5e864cf737c8de 3
+src/app/ContextMenuPortal.tsx
+  s_f823aea5f80980::t_236970dc7bb7d3 45
+src/app/AppMenu.tsx
+  s_f823aea5f80980::t_27f0f28e8e7796 6-11,13,62,73,99-104,144,148,171,173-181
+src/features/sessions/engine.ts
+  s_f823aea5f80980::t_27f0f28e8e7796 55-57
+tests/ui/check-app-menu.cjs
+  s_f823aea5f80980::t_8e1bd703a3609b 177
+  s_f823aea5f80980::t_c4563c06fe74d4 7-14,24-25,27-28,33-46,48,95,140,142-143,145,153
+  s_f823aea5f80980::t_d8d59c8627d308 26,144
+tests/ui/check-database-context-menu.cjs
+  s_f823aea5f80980::t_93556ea50dc515 1-142,146,150-151,159-163,165-175
+  s_f823aea5f80980::t_b9fc06afe5f7b3 143-145,147-149,152-155,164
+  s_f823aea5f80980::t_4b6a3675193bc4 156-158
+src/features/generation/GenerationWorkspace.tsx
+  s_f823aea5f80980::t_27f0f28e8e7796 4,25
+tests/ui/check-foreign-context-menu.cjs
+  s_f823aea5f80980::t_ee756ed8c25e89 1-95
+tests/ui/check-column-flags.cjs
+  s_f823aea5f80980::t_3ad3a3947274a1 1
+tests/ui/check-dameng-import-ui.cjs
+  s_f823aea5f80980::t_c4563c06fe74d4 13-14
+src/app/StatusBar.tsx
+  s_f823aea5f80980::t_9adb6a83fd3dc4 17,19,36,39,42
+  s_f823aea5f80980::t_d520cd2c8a0733 1,4,7-10,13-15,18,21-25,28-35,37-38,40-41,43,45-59
+docs/roadmap.md
+  s_f823aea5f80980::t_0b9b82751f4858 5
+  s_f823aea5f80980::t_ef5c6224832014 3-4,6
+package.json
+  s_f823aea5f80980::t_16848a91c9d59e 5
+  s_f823aea5f80980::t_5e864cf737c8de 4
+tests/fixtures/readonly-actions.tsx
+  s_f823aea5f80980::t_93556ea50dc515 2
+  s_f823aea5f80980::t_e731da59f02c53 3
+  s_f823aea5f80980::t_4072aec06775aa 5
+src-tauri/src/native_app_menu.rs
+  s_f823aea5f80980::t_27f0f28e8e7796 10,22,34,79-87,122-127,145
+tests/fixtures/foreign-navigation.tsx
+  s_f823aea5f80980::t_ee756ed8c25e89 12,15,21-23,31
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_5e864cf737c8de 4
+tests/ui/check-mysql-tools.cjs
+  s_f823aea5f80980::t_c4563c06fe74d4 6
+docs/design.md
+  s_f823aea5f80980::t_7481b59667824d 941-952,3438-3439
+package-lock.json
+  s_f823aea5f80980::t_f0b7777d6629eb 3,9
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_98322809e70890 1326
+src/app/ActionContextMenu.tsx
+  s_f823aea5f80980::t_22fad0b5ee3192 17-18,21,43-44,49,55
+src/app/ProductivityHub.tsx
+  s_f823aea5f80980::t_4132c03a9699b7 5,7,21,30-48,101-106
+src/app/TaskCenter.tsx
+  s_f823aea5f80980::t_41fbb429a11c22 28-30,46-48
+src/app/WorkbenchHub.tsx
+  s_f823aea5f80980::t_f5cc702f57f54d 5,14,17,58-59,61-71
+src/app/releaseInfo.ts
+  s_f823aea5f80980::t_df3707a966c58e 1,4-7
+src/app/status-bar.css
+  s_f823aea5f80980::t_d457de3b10e3d2 1-84
+src/features/explorer/DatabaseContextMenu.tsx
+  s_f823aea5f80980::t_e0ea1c1af5d5a8 1-112
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_d0559be9047b14 55,419,740-754,760
+src/features/grid/EditableDataGrid.tsx
+  s_f823aea5f80980::t_39f7c5f7b38bd8 25,745,750,771-772,775,777,789,802
+src/features/grid/GridWorkbench.tsx
+  s_f823aea5f80980::t_f5064279c79cc4 9,145-146,150,156
+src/features/grid/ResultGrid.tsx
+  s_f823aea5f80980::t_43d66b2f084cea 21,257,264,289-290,293-294
+src/styles.css
+  s_f823aea5f80980::t_d69cce2a3dec35 310-314
+tests/fixtures/connection-home.tsx
+  s_f823aea5f80980::t_20181ce3beb22f 112
+tests/fixtures/result-grid-clipboard.tsx
+  s_f823aea5f80980::t_fd8902ce546522 15
+tests/ui/check-grid-context-menu-ui.cjs
+  s_f823aea5f80980::t_fbecc6f177b8e2 50-54
+tests/ui/check-schema-menu-scroll.cjs
+  s_f823aea5f80980::t_cb3d15c2b5faf1 1-75
+tests/ui/check-status-bar.cjs
+  s_f823aea5f80980::t_8872cc097bc57f 1-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "fcd2d0de9c534140983ec70d2dfb1e755333e995",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

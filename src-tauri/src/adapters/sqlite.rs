@@ -92,6 +92,10 @@ fn int_opt(row: &SqliteRow, col: &str) -> Option<i64> {
     row.try_get::<Option<i64>, _>(col).unwrap_or(None)
 }
 
+fn int_text(row: &SqliteRow, col: &str) -> String {
+    int_opt(row, col).map(|value| value.to_string()).unwrap_or_default()
+}
+
 fn decode_cell(row: &SqliteRow, idx: usize) -> DbValue {
     if let Ok(v) = row.try_get::<Option<i64>, _>(idx) {
         return v.map_or(DbValue::Null, DbValue::Int);
@@ -403,9 +407,9 @@ impl DbAdapter for SqliteAdapter {
                 "文件大小",
                 human_bytes(int_opt(&row, "size").unwrap_or(0).max(0) as u64),
             ));
-            entries.push(entry("存储", "页数量", text(&row, "pages")));
-            entries.push(entry("存储", "页大小（字节）", text(&row, "page_size")));
-            entries.push(entry("存储", "空闲页数", text(&row, "freelist")));
+            entries.push(entry("存储", "页数量", int_text(&row, "pages")));
+            entries.push(entry("存储", "页大小（字节）", int_text(&row, "page_size")));
+            entries.push(entry("存储", "空闲页数", int_text(&row, "freelist")));
         }
         Ok(entries)
     }
@@ -427,7 +431,7 @@ impl DbAdapter for SqliteAdapter {
                 "文件大小",
                 human_bytes(int_opt(&row, "size").unwrap_or(0).max(0) as u64),
             ));
-            entries.push(entry("存储", "空闲页数", text(&row, "freelist")));
+            entries.push(entry("存储", "空闲页数", int_text(&row, "freelist")));
         }
         if let Ok(row) = sqlx::query(
             "SELECT \
@@ -438,9 +442,9 @@ impl DbAdapter for SqliteAdapter {
         .fetch_one(&self.pool)
         .await
         {
-            entries.push(entry("对象", "表数量", text(&row, "tables")));
-            entries.push(entry("对象", "视图数量", text(&row, "views")));
-            entries.push(entry("对象", "索引数量", text(&row, "indexes")));
+            entries.push(entry("对象", "表数量", int_text(&row, "tables")));
+            entries.push(entry("对象", "视图数量", int_text(&row, "views")));
+            entries.push(entry("对象", "索引数量", int_text(&row, "indexes")));
         }
         Ok(entries)
     }
@@ -608,6 +612,53 @@ mod metadata_precision_tests {
         let meta = adapter.introspect_table("main", None, "items").await.unwrap();
         let flags = meta.columns.iter().map(|column| (column.name.as_str(), column.generated)).collect::<Vec<_>>();
         assert_eq!(flags, vec![("id", Some(false)), ("amount", Some(false)), ("virtual_value", Some(true)), ("stored_value", Some(true))]);
+    }
+
+    #[tokio::test]
+    async fn sqlite_info_preserves_integer_statistics() {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "PRAGMA page_size = 4096;
+             CREATE TABLE items (id INTEGER PRIMARY KEY);
+             CREATE VIEW item_view AS SELECT id FROM items;
+             CREATE INDEX item_index ON items (id);",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let pages: i64 = sqlx::query_scalar("PRAGMA page_count")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!(pages > 0);
+        let adapter = SqliteAdapter {
+            pool,
+            path: String::new(),
+            read_only: false,
+            query_timeout_secs: 30,
+        };
+
+        let server = adapter.server_info().await.unwrap();
+        let database = adapter.database_info("main").await.unwrap();
+        for (entries, expected) in [
+            (
+                server,
+                vec![("页数量", pages.to_string()), ("页大小（字节）", "4096".into()), ("空闲页数", "0".into())],
+            ),
+            (
+                database,
+                vec![("空闲页数", "0".into()), ("表数量", "1".into()), ("视图数量", "1".into()), ("索引数量", "1".into())],
+            ),
+        ] {
+            for (key, value) in expected {
+                let actual = entries.iter().find(|entry| entry.key == key);
+                assert_eq!(actual.map(|entry| &entry.value), Some(&value), "{key}");
+            }
+        }
     }
 
     #[tokio::test]

@@ -15,7 +15,18 @@ import '../../src/compact.css';
 const w=window as any,p=new URLSearchParams(location.search),engine=(p.get('engine')??'mysql') as 'mysql'|'postgres'|'sqlite'|'dameng',mode=p.get('theme')??'light',zoom=Number(p.get('zoom')??1);
 const schema=engine==='postgres'?'source.schema':null,refSchema=engine==='postgres'?'ref.schema':null,refDatabase=engine==='mysql'&&!p.has('draft')?'other_db':'db';
 const localName='本地.列"[]',refName='引用.列"[]';w.localName=localName;w.refName=refName;w.calls=[];
-document.documentElement.style.zoom=String(zoom);document.documentElement.dataset.oled=String(mode==='oled');useSettingsStore.setState({themeMode:mode as any});connectionBridge.isOffline=()=>false;
+if (p.has('workspaceZoom')) {
+  // 客户端只变换工作区，Fluent 的 Portal 继续使用未缩放的视口坐标。
+  const root = document.getElementById('root')!;
+  Object.assign(root.style, {
+    transform: 'scale(' + zoom + ')',
+    transformOrigin: 'top left',
+    width: 100 / zoom + '%',
+  });
+} else {
+  document.documentElement.style.zoom=String(zoom);
+}
+document.documentElement.dataset.oled=String(mode==='oled');useSettingsStore.setState({themeMode:mode as any});connectionBridge.isOffline=()=>false;
 useSessionStore.setState({sessions:[{id:'s',engine,name:'外键验收',readOnly:p.has('readonly')} as any]});
 const columns=(special:string)=>Array.from({length:70},(_,i)=>({name:i===0?'id':i===65?special:'field_'+i,ordinal:i+1,rawType:'varchar(80)',canonical:{kind:'string',len:80},nullable:true,unsigned:false,autoIncrement:false}));
 const itemDetail={name:'items',kind:'table',columns:columns(localName),primaryKey:[],indexes:[],foreignKeys:[{name:'fk_parent',columns:[localName],refDatabase,refSchema,refTable:'parents',refColumns:[refName],onUpdate:'NO ACTION',onDelete:'CASCADE'},{name:'fk_self',columns:['id'],refTable:'items',refColumns:[localName],refSchema:schema,onUpdate:'NO ACTION',onDelete:'NO ACTION'}],rawDdl:''};

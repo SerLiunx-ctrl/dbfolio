@@ -36,7 +36,14 @@ w.__TAURI_INTERNALS__={transformCallback:()=>1,unregisterCallback:()=>{},invoke:
   if(w.notices)return {columns:[],rows:[],affected:0,notices:['已跳过 disql 客户端显示指令 SET ECHO OFF','DM8_IMPORT_OK_AGENT']};
   return {columns:[{name:'n',rawType:'INT'}],rows:[[['int',1]],[['int',2]]],affected:0,...(args.sql.includes('PREPARE')?{scriptStatements:5}:{})};
  }
- if(command==='query_fetch_page')throw Error('脚本结果不得翻页重放');
+ if(command==='query_fetch_page'){
+  if(w.pageFail)throw Error(args.limit===50?'模拟调整每页条数失败':'模拟读取结果页失败');
+  return {
+   columns:[{name:'n',rawType:'INT'}],
+   rows:Array.from({length:args.limit},(_,i)=>[['int',args.offset+i+1]]),
+   affected:0,
+  };
+ }
  throw Error(command);
 }};
 connectionBridge.isOffline=()=>false;

@@ -30,7 +30,7 @@ const assert=require('node:assert/strict');
    await button('首页').click();await waitRange('第 1–100 行');
    // 失败时保留已加载数据与原页大小。
    await page.evaluate(()=>window.failNext=true);await sizes().selectOption('200');
-   await page.getByText('模拟分页失败',{exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('select[aria-label="每页条数"]').disabled);
+   await page.getByText(mode==='query'?'分页加载失败：模拟分页失败':'模拟分页失败',{exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('select[aria-label="每页条数"]').disabled);
    assert.equal(await sizes().inputValue(),'100');await waitRange('第 1–100 行');
    await page.evaluate(()=>window.failNext=true);await jump(3);
    await page.waitForFunction(()=>!document.querySelector('select[aria-label="每页条数"]').disabled);

@@ -219,6 +219,7 @@ export function QueryWorkspace({ tab, active }: Props) {
   const [offset, setOffset] = useState(0);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
   const [failedSql,setFailedSql]=useState("");
   const production=useObjectPreferences(s=>s.environments[tab.sessionId]==='production');
   const [dangerConfirmation,setDangerConfirmation]=useState('');
@@ -270,6 +271,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       if(executionLock.current||transaction.busy||transaction.lost)return;executionLock.current=true;
       setRunning(true);
       setError(null);
+      setPageError(null);
       const started = performance.now();
       try {
         const limit = pageSize;
@@ -454,7 +456,7 @@ export function QueryWorkspace({ tab, active }: Props) {
     if (executionLock.current || result?.scriptStatements || !result?.columns.length || !lastSql || transaction.busy || transaction.lost || (transaction.transaction && transaction.transaction.database !== resultDatabase) || (resultTransaction!==null && resultTransaction!==transaction.transaction?.id)) return;
     executionLock.current = true;
     setRunning(true);
-    setError(null);
+    setPageError(null);
     const started = performance.now();
     try {
       const outcome = transaction.transaction ? await transaction.execute(lastSql,true,nextOffset,sort,limit) : await api.queryFetchPage(
@@ -472,9 +474,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       setPageSize(limit);
       setElapsed(Math.round(performance.now() - started));
     } catch (err) {
-      clearResult();
-      setFailedSql(lastSql);
-      setError(normalizeError(err).message);
+      setPageError(normalizeError(err).message);
     } finally {
       executionLock.current = false;
       setRunning(false);
@@ -608,6 +608,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       </div></div><div hidden={!smartOpen} className="dw-smart-side">{smartOpen!==null&&<SmartSqlPanel visible={!!smartOpen} key={tab.sessionId+database} sessionId={tab.sessionId} database={database} tabId={tab.id} sql={sql} executionError={error&&failedSql===sql?error:""} disabled={fileBusy} onClose={()=>setSmartOpen(false)} onAppend={text=>setSql(v=>appendGeneratedSql(v,text))} />}</div></SqlSplit></ResizableSqlArea>
 
       {error && <div className={styles.error}>{error}</div>}
+      {pageError && <div className={styles.error} role="alert">分页加载失败：{pageError}</div>}
       {!!result?.notices?.length && <div role="status" style={{padding:"4px 10px",fontSize:12,lineHeight:"18px",maxHeight:90,overflow:"auto",borderBottom:`1px solid ${tokens.colorNeutralStroke2}`,color:tokens.colorNeutralForeground2}}>
         {result.notices.map((notice,index)=><div key={index}>{notice}</div>)}
       </div>}

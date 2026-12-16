@@ -3,706 +3,291 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="DBFolio 是支持 Apple 芯片 Mac 和 Windows 的开源数据库工作台，提供 SQL 查询、表格编辑、数据分析、ER 图和数据同步。">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="DBFolio 是支持 Apple 芯片 Mac 和 Windows 的开源数据库工作台，管理数据库、缓存和消息队列，支持 SQL 查询、AI 数据库设计、ER 图及数据分析。">
+  <meta name="theme-color" content="#0c1017">
   <title>DBFolio · 桌面数据库工作台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23368CFA' stroke-width='1.6'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0'/%3E%3C/svg%3E">
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #222536;
-      --muted: #596176;
-      --accent: #5549b7;
-      --wash: #efedfc;
-      --line: #e5e6ef;
-      --paper: #fff;
-      --surface: #f6f7fb;
-      --brand-gradient: linear-gradient(115deg, #6559dd 8%, #9a50be 62%, #c83f89);
-      --button-gradient: linear-gradient(115deg, #5851c6, #8850ab 70%, #aa4189);
-      --shadow: 0 1px 3px #282b4a0a;
-      --header-height: 66px;
-      font: 100%/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0; color: var(--ink); background-color: var(--surface);
-      background-image: radial-gradient(ellipse 64% 410px at 0 40px, #dcdcf7 0, transparent 94%), radial-gradient(ellipse 55% 350px at 100% 35px, #f2e0ee 0, transparent 90%);
-      background-repeat: no-repeat;
-    }
-    h1, h2, h3, p, dl, dd, figure { margin: 0; }
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; color: inherit; }
-    img { display: block; width: 100%; height: auto; }
-    [hidden] { display: none !important; }
-    [id] { scroll-margin-top: calc(var(--header-height) + 18px); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .wrap { width: min(1080px, calc(100% - 48px)); margin-inline: auto; }
-    .icon { width: 17px; height: 17px; flex: none; }
-    .skip-link { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 7px 12px; background: var(--accent); color: white; }
-    .skip-link:focus { top: 12px; }
-
-    /* 页首：品牌和导航共用参考站的渐变与胶囊轮廓。 */
-    .site-header { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--line); background: var(--paper); }
-    .site-header::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--brand-gradient); opacity: .32; }
-    .site-header[data-scrolled] { box-shadow: 0 4px 16px #3334530c; }
-    .header-inner, .brand, .site-nav, .header-actions, .github-link, .header-download, .footer-nav { display: flex; align-items: center; }
-    .header-inner { min-height: calc(var(--header-height) - 1px); gap: 26px; }
-    .brand { flex: none; gap: 9px; width: fit-content; color: var(--accent); font-size: 1.3rem; font-weight: 730; letter-spacing: -.025em; }
-    .brand .icon { width: 31px; height: 31px; padding: 5px; border-radius: 9px; background: var(--brand-gradient); color: white; }
-    .site-nav { gap: 3px; color: var(--muted); font-size: .92rem; }
-    .site-nav a { position: relative; padding: 5px 13px; border-radius: 999px; white-space: nowrap; }
-    .site-nav a:hover, .site-nav a[aria-current="location"] { color: var(--accent); background: var(--wash); }
-    .site-nav a::after { content: ""; position: absolute; inset: auto 13px 3px; height: 2px; border-radius: 2px; background: var(--brand-gradient); transform: scaleX(0); transform-origin: left; }
-    .site-nav a:hover:not([aria-current])::after { transform: scaleX(1); }
-    .header-actions { margin-left: auto; gap: 10px; }
-    .github-link, .header-download { justify-content: center; gap: 6px; min-height: 33px; padding: 3px 13px; border-radius: 999px; font-size: .84rem; font-weight: 600; }
-    .github-link { color: var(--muted); border: 1px solid var(--line); }
-    .github-link:hover { color: var(--accent); border-color: #bcb5e7; }
-    .header-download { background: var(--wash); color: var(--accent); }
-    .header-download:hover { background: #e2defa; }
-    .reading-progress { position: absolute; inset: auto 0 -1px; height: 2px; background: var(--brand-gradient); transform: scaleX(0); transform-origin: left; pointer-events: none; }
-
-    .masthead {
-      isolation: isolate; position: relative; overflow: hidden; margin-top: 28px; padding: clamp(32px, 3.3vw, 48px) 24px 32px;
-      border: 1px solid var(--line); border-radius: 22px; text-align: center;
-      background: radial-gradient(ellipse 33% 94% at 1% 2%, #e3e2fb, transparent), radial-gradient(ellipse 37% 98% at 100% 100%, #f7deed, transparent), linear-gradient(160deg, #fff 44%, #fbfafc);
-      box-shadow: var(--shadow);
-    }
-    .hero-diagram { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.25; pointer-events: none; }
-    .diagram-left { color: #aaa4d8; } .diagram-right { color: #c5a8c8; }
-    .intro { max-width: 700px; margin: auto; }
-    .product-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 2px 11px; border: 1px solid #dedaf7; border-radius: 999px; color: var(--accent); background: #faf9ff; font-size: .78rem; line-height: 1.6; font-weight: 700; letter-spacing: .035em; }
-    .product-kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-gradient); }
-    h1 { margin-top: 9px; font-size: clamp(2rem, 3.65vw, 3.25rem); line-height: 1.25; letter-spacing: -.045em; font-weight: 750; }
-    h1 span { color: var(--accent); white-space: nowrap; }
-    @supports (background-clip: text) {
-      h1 span, .brand { background-image: var(--brand-gradient); background-clip: text; color: transparent; }
-    }
-    .product-description { max-width: 38em; margin: 11px auto 0; color: var(--muted); font-size: 1rem; line-height: 1.8; text-wrap: balance; }
-    .download-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
-    .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 7px 19px; border-radius: 999px; font-weight: 650; font-size: .92rem; }
-    .primary { color: white; background: var(--button-gradient); box-shadow: 0 5px 12px #6960ab28; }
-    .primary:hover { box-shadow: 0 6px 15px #6960ab49; }
-    .secondary { color: var(--ink); background: var(--paper); border: 1px solid #d8d6e7; }
-    .secondary:hover { color: var(--accent); border-color: #b8afe2; }
-    .platform-note { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; font-size: .74rem; }
-    .platform-note span { padding: 1px 9px; border-radius: 999px; background: var(--wash); color: var(--accent); }
-
-    /* 工作台是主内容，引擎信息在同一行作为侧栏。 */
-    .showcase { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(250px, 1fr); gap: 22px; margin-top: 26px; }
-    .preview-block, .engine-block { min-width: 0; }
-    .section-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; font-size: 1.24rem; line-height: 1.45; font-weight: 720; letter-spacing: -.018em; }
-    .section-heading::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #bbb5ef, #dad6ed66 76%, transparent); }
-    .workspace, .engine-inner, .capabilities, .workflow, .gallery-item { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); }
-    .workspace { overflow: hidden; }
-    .screen-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 12px; }
-    .screen-tabs { --active-tab: 0; isolation: isolate; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
-    .screen-tabs::after { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(100% / 3); border-radius: 999px; background: var(--wash); transform: translateX(calc(var(--active-tab) * 100%)); pointer-events: none; }
-    .screen-tabs button, .screen-playback { border: 0; border-radius: 999px; cursor: pointer; color: var(--muted); background: transparent; white-space: nowrap; }
-    .screen-tabs button { padding: 5px 12px; min-height: 32px; font-size: .84rem; }
-    .screen-tabs button:hover, .screen-tabs button[aria-selected="true"] { color: var(--accent); }
-    .screen-tabs button:hover:not([aria-selected="true"]) { background: var(--surface); }
-    .screen-tabs button[aria-selected="true"] { font-weight: 700; }
-    .screen-playback { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; min-height: 30px; border: 1px solid var(--line); font-size: .77rem; }
-    .screen-playback:hover { color: var(--accent); background: var(--surface); }
-    .playback-symbol { width: 10px; height: 10px; border-inline: 2px solid currentColor; }
-    .screen-playback[data-paused] .playback-symbol { border: 0; background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
-    .screen-progress { height: 2px; background: var(--line); }
-    .screen-progress span { display: block; height: 100%; background: var(--brand-gradient); transform: scaleX(0); transform-origin: left; }
-    .screen-stage { display: grid; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); }
-    .screen { grid-area: 1 / 1; min-width: 0; display: grid; visibility: hidden; opacity: 0; pointer-events: none; }
-    .screen.is-active { z-index: 1; visibility: visible; opacity: 1; pointer-events: auto; }
-    .screen:focus-visible, .screen-link:focus-visible, .photo:focus-visible { outline-offset: -3px; }
-    .screen-link { display: grid; grid-template-rows: auto 1fr; }
-    .screen-image { position: relative; display: block; overflow: hidden; }
-    .screen-link img, .workflow .photo img { aspect-ratio: 1440 / 860; object-fit: contain; }
-    .screen-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: .84rem; }
-    .original-link, .support-link { color: var(--accent); font-weight: 600; white-space: nowrap; }
-    .screen-link:hover .original-link, .support-link:hover, .footer-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .screen-highlight { display: none; position: absolute; z-index: 1; pointer-events: none; left: var(--mark-x); top: var(--mark-y); width: var(--mark-width); height: var(--mark-height); border: 1px solid #7663c9; border-radius: 5px; box-shadow: 0 0 0 2px #ffffffb0, 0 0 12px #7563bd55; }
-    .screen-highlight span { position: absolute; left: -1px; bottom: calc(100% + 4px); white-space: nowrap; padding: 2px 7px; border-radius: 4px; background: var(--accent); color: white; font-size: .74rem; }
-    .mark-sql { --mark-x: 17.5%; --mark-y: 54.3%; --mark-width: 81.8%; --mark-height: 17.9%; }
-    .mark-er { --mark-x: 69.3%; --mark-y: 29.4%; --mark-width: 21.8%; --mark-height: 6.4%; }
-    .mark-analysis { --mark-x: 79.8%; --mark-y: 42.5%; --mark-width: 19.4%; --mark-height: 29.6%; }
-    .mark-analysis span { left: auto; right: -1px; }
-
-    .engine-inner { padding: 0 19px; }
-    .engine-groups > div { padding-block: 16px; border-bottom: 1px solid var(--line); }
-    .engine-groups dt, .workflow h3 { display: flex; gap: 8px; align-items: center; font-weight: 680; }
-    .engine-groups dt { font-size: .9rem; }
-    .engine-groups dt::before, .workflow h3::before { content: ""; width: 4px; height: .92em; flex: none; border-radius: 4px; background: var(--brand-gradient); }
-    .engine-groups dd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
-    .engine-groups dd span { padding: 2px 9px; border-radius: 7px; background: var(--surface); color: var(--muted); font-size: .8rem; }
-    .support-link { display: flex; justify-content: space-between; align-items: center; padding-block: 12px; font-size: .82rem; }
-    .section { margin-top: 32px; }
-    .capabilities { counter-reset: capability; overflow: hidden; }
-    .capability { display: grid; grid-template-columns: 2.1rem minmax(155px, .68fr) minmax(0, 2.32fr); align-items: baseline; gap: 15px; padding: 16px 22px; counter-increment: capability; }
-    .capability + .capability { border-top: 1px solid var(--line); }
-    .capability::before { content: counter(capability, decimal-leading-zero); color: var(--accent); background: var(--wash); border-radius: 6px; text-align: center; font: 600 .76rem/1.9 ui-monospace, Consolas, monospace; }
-    .capability dt { font-size: .97rem; font-weight: 650; }
-    .capability dd, .workflow p, .gallery-item p { color: var(--muted); font-size: .9rem; line-height: 1.8; }
-    .workflow-grid, .gallery { display: grid; gap: 18px; }
-    .workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .workflow { display: flex; flex-direction: column; padding: 18px; }
-    .workflow > div { padding: 0 2px 15px; }
-    .workflow h3, .gallery-item h3 { font-size: 1.08rem; line-height: 1.5; }
-    .workflow p { margin-top: 7px; }
-    .workflow code { padding: 1px 4px; border-radius: 4px; background: var(--wash); color: var(--accent); }
-    .photo { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-    .photo:hover { border-color: #b7aee0; }
-    .workflow .photo { margin-top: auto; }
-    .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .gallery-item { padding: 12px; }
-    .gallery-item figcaption { padding: 12px 3px 3px; }
-    .gallery-item p { margin-top: 4px; }
-    .gallery-item .hint { font-size: .8rem; }
-    .download-band { margin-block: 32px; }
-    .download-inner { padding: 26px 30px; border: 1px solid #e1deed; border-radius: 18px; background: linear-gradient(115deg, #eae8ff, #f9f8fe 58%, #f8e6f0); }
-    .download-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 15px; }
-    .download-heading h2 { font-size: 1.5rem; line-height: 1.4; }
-    .release-link { color: var(--accent); font-size: .85rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
-    .download-platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .download-platform { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-    .download-platform h3 { font-size: 1.05rem; }
-    .download-platform p, .download-note { color: var(--muted); font-size: .85rem; }
-    .platform-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .platform-actions a { padding-inline: 14px; }
-    .download-note { margin-top: 12px; }
-    footer { background: #ffffff80; border-top: 1px solid var(--line); }
-    .footer-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-block: 18px; }
-    .footer-inner .brand { font-size: 1.04rem; }
-    .footer-inner .icon { width: 24px; height: 24px; border-radius: 7px; }
-    .footer-note, .footer-nav { color: var(--muted); font-size: .82rem; }
-    .footer-nav { margin-left: auto; gap: 16px; }
-
-    /* 双栏时由预览图决定整行高度；引擎目录和底部链接随之对齐。 */
-    @media (width > 800px) {
-      .engine-block { display: grid; grid-template-rows: auto 1fr; }
-      .engine-inner { display: grid; grid-template-rows: 1fr auto; padding: 0; }
-      .engine-groups { display: flex; flex-direction: column; padding-inline: 18px; }
-      .engine-groups > div { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding-block: 8px; }
-      .engine-groups > div:last-child { border-bottom: 0; }
-      .engine-groups dd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; margin-top: 8px; }
-      .engine-groups dd span { display: flex; align-items: center; gap: 7px; padding: 4px 8px; }
-      .engine-groups dd span::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: #aaa3d1; }
-      .support-link { padding: 10px 18px; border-top: 1px solid var(--line); font-size: .84rem; }
-    }
-    @media (max-width: 800px) {
-      .wrap { width: calc(100% - 36px); }
-      .header-inner { gap: 13px; }
-      .site-nav a { padding-inline: 9px; }
-      .hero-diagram { opacity: .55; }
-      .showcase { grid-template-columns: minmax(0, 1fr); }
-      .engine-groups { display: grid; grid-template-columns: 1.25fr .85fr 1fr; gap: 16px; }
-      .engine-groups > div { border: 0; }
-      .support-link { border-top: 1px solid var(--line); }
-    }
-    @media (max-width: 650px) {
-      :root { --header-height: 91px; }
-      .wrap { width: calc(100% - 28px); }
-      .header-inner { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding-block: 9px 6px; }
-      .brand { font-size: 1.14rem; } .brand .icon { width: 28px; height: 28px; }
-      .header-actions { grid-area: 1 / 2; gap: 6px; }
-      .site-nav { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; font-size: .84rem; }
-      .site-nav a { padding: 4px 9px; }
-      .masthead { margin-top: 16px; padding: 27px 16px 24px; }
-      .hero-diagram { display: none; }
-      h1 { text-wrap: balance; }
-      .product-description { font-size: .92rem; }
-      .showcase { gap: 20px; margin-top: 20px; }
-      .section, .download-band { margin-top: 24px; }
-      .section-heading { margin-bottom: 10px; font-size: 1.12rem; }
-      .screen-toolbar { gap: 3px; padding: 5px; }
-      .screen-tabs { gap: 0; }
-      .screen-tabs button { padding-inline: 7px; font-size: .78rem; }
-      .screen-playback { padding-inline: 6px; }
-      .screen-caption { padding: 8px 10px; font-size: .76rem; }
-      .screen-highlight span { font-size: .65rem; }
-      .engine-groups { display: block; }
-      .engine-groups > div { padding-block: 12px; }
-      .engine-groups > div + div { border-top: 1px solid var(--line); }
-      .capability { grid-template-columns: 1.8rem minmax(0, 1fr); gap: 4px 10px; padding: 13px 15px; }
-      .capability dd { grid-column: 2; }
-      .workflow-grid, .gallery { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .workflow { padding: 14px; }
-      .download-inner { padding: 20px; }
-      .download-platforms { grid-template-columns: minmax(0, 1fr); }
-      .footer-inner { gap: 8px 12px; }
-    }
-    @media (max-width: 390px) {
-      h1 span { display: block; }
-      .site-nav a { padding-inline: 5px; }
-    }
-    @media (forced-colors: active) {
-      .brand, .brand .icon, h1 span { color: CanvasText; }
-      .screen-tabs button[aria-selected="true"], .site-nav a[aria-current="location"] { outline: 1px solid Highlight; }
-      .primary { border: 1px solid ButtonText; }
-    }
-
-    @keyframes title-arrive {
-      from { opacity: 0; transform: translateY(17px); }
-      to { opacity: 1; transform: none; }
-    }
-    @keyframes heading-in {
-      from { opacity: .12; clip-path: inset(0 0 85%); transform: translateY(16px); }
-      to { opacity: 1; clip-path: inset(0); transform: none; }
-    }
-    @keyframes workspace-open {
-      from { opacity: .15; transform: translateY(18px) scale(.985); }
-      to { opacity: 1; transform: none; }
-    }
-    @keyframes section-in {
-      from { opacity: .55; transform: translateY(12px); }
-      to { opacity: 1; transform: none; }
-    }
-    @keyframes photo-reveal {
-      from { opacity: .48; transform: translateY(12px); clip-path: inset(0 0 12% 0 round 8px); }
-      to { opacity: 1; transform: none; clip-path: inset(0 round 8px); }
-    }
-    @keyframes screenshot-mark {
-      0% { opacity: 0; transform: scale(.96); }
-      18%, 72% { opacity: 1; transform: none; }
-      100% { opacity: 0; transform: scale(1.025); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .reading-progress { display: none; }
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      html { scroll-behavior: smooth; }
-      .site-header { transition: box-shadow .25s ease-out; }
-      .site-nav a::after { transition: transform .25s ease-out; }
-      .product-kicker { animation: title-arrive .42s ease-out backwards; }
-      .intro h1 { animation: heading-in .66s cubic-bezier(.2, .72, .25, 1) 65ms backwards; }
-      .product-description { animation: title-arrive .5s cubic-bezier(.2, .7, .28, 1) 175ms backwards; }
-      .download-actions, .platform-note { animation: title-arrive .54s cubic-bezier(.2, .7, .28, 1) 230ms backwards; }
-      .workspace { animation: workspace-open .78s cubic-bezier(.2, .7, .25, 1) 125ms backwards; }
-      .screen-tabs::after { transition: transform .34s cubic-bezier(.22, .68, .25, 1); }
-      .screen-tabs button, .screen-playback, .primary, .secondary, .photo { transition: color .18s, background-color .18s, border-color .18s; }
-      .screen {
-        transform: translateX(10px);
-        transition: opacity .42s ease-out, transform .42s cubic-bezier(.22, .68, .25, 1), visibility 0s linear .42s;
-      }
-      .screen.is-active { transform: none; transition-delay: 0s; }
-      .screen.is-active .screen-highlight {
-        display: block; opacity: 0;
-        animation: screenshot-mark 3.55s cubic-bezier(.2, .65, .27, 1) .58s both;
-      }
-      [data-section-revealed] { animation: section-in .55s cubic-bezier(.19, .66, .29, 1) var(--reveal-delay, 0ms) backwards; }
-      .photo[data-revealed] { animation: photo-reveal .56s cubic-bezier(.2, .68, .28, 1) var(--reveal-delay, 0ms) backwards; }
-    }
-    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-      .photo img, .primary .icon { transition: transform .32s cubic-bezier(.22, .67, .28, 1); }
-      .photo:hover img { transform: scale(1.025); }
-      .primary:hover .icon { transform: translateY(2px); }
-    }
-  </style>
+  <link rel="stylesheet" href="home.css">
+  <script src="home.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
     <defs>
       <symbol id="i-db" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.25" rx="8.25" ry="3"/><path d="M3.75 5.25v13.5c0 1.65 3.69 3 8.25 3s8.25-1.35 8.25-3V5.25M3.75 12c0 1.65 3.69 3 8.25 3s8.25-1.35 8.25-3"/></g></symbol>
-      <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.25.77-.54v-2.11c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.64 1.23 3.28.94.1-.74.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.16-3.04-.12-.29-.5-1.44.11-3 .95-.3 3.11 1.16 3.11 1.16a10.84 10.84 0 0 1 5.65 0s2.16-1.46 3.11-1.16c.61 1.56.23 2.71.11 3 .72.79 1.16 1.8 1.16 3.04 0 4.35-2.65 5.31-5.17 5.59.41.36.77 1.04.77 2.1v3.11c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></symbol>
+      <symbol id="i-github" stroke="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.25.77-.54v-2.11c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.64 1.23 3.28.94.1-.74.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.16-3.04-.12-.29-.5-1.44.11-3 .95-.3 3.11 1.16 3.11 1.16a10.84 10.84 0 0 1 5.65 0s2.16-1.46 3.11-1.16c.61 1.56.23 2.71.11 3 .72.79 1.16 1.8 1.16 3.04 0 4.35-2.65 5.31-5.17 5.59.41.36.77 1.04.77 2.1v3.11c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-sun"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-moon"><path d="M21 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-arrow"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-external"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-menu"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-query"><path d="M7 7 2 12l5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-er"><path d="M3 3h7v6H3zM14 15h7v6h-7zM6 9v7q0 2 2 2h6M10 6h6q2 0 2 2v7"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-chart"><path d="M3 20V10h4v10zM10 20V4h4v16zM17 20v-7h4v7z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-ai"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 2v6M16 5h6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-key"><path d="M12 13a6 6 0 1 0-2-2l-8 8v3h4v-3h3v-3zM17 7h.1"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-doc"><path d="M9 3H7q-2 0-2 2v5l-2 2 2 2v5q0 2 2 2h2M15 3h2q2 0 2 2v5l2 2-2 2v5q0 2-2 2h-2"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-msg"><path d="M2 5h20v14H2zM2 6l10 7 10-7"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-expand"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-close"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-play"><path d="M6 4v16l14-8z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-table"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-sync"><path d="M3 8h17l-5-5M21 16H4l5 5"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-shield"><path d="M12 2 3 6c0 8 3 13 9 16 6-3 9-8 9-16zM8 12l3 3 5-6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-file"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4"/></symbol>
+      <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10 3.4v8H2zm9.5-1.3L22 1.7v9.7H11.5zM2 12.8h8v7.9l-8-1.1zm9.5 0H22v9.6l-10.5-1.5z"/></symbol>
+      <symbol id="i-mac" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.1 1c.2 2.6-2.2 5.2-4.8 5 .1-2.5 2.1-4.8 4.8-5ZM20.8 8.2a5.5 5.5 0 0 0-3.2 5c0 2.2 1.3 4.1 3.8 5.1-1.1 2.5-2.9 5.2-5.1 5.2-1.4 0-2.2-1-4.1-1s-2.9 1-4.1 1c-2.5 0-6.1-5.3-6.1-10.5 0-4.2 2.5-6.9 5.9-6.9 1.6 0 3.3 1.1 4.3 1.1 1.1 0 2.8-1.2 4.7-1.2 1.7 0 3 .8 3.9 2.2Z"/></symbol>
     </defs>
   </svg>
-  <a class="skip-link" href="#main">跳到主要内容</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header>
+    <div class="wrap bar">
       <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>DBFolio</a>
-      <nav class="site-nav" aria-label="主导航">
-        <a href="#engines">支持引擎</a>
+      <nav id="nav" aria-label="主导航">
+        <a href="#workspace">界面预览</a>
+        <a href="#intelligence">AI 数据库设计</a>
+        <a href="#analysis">数据分析</a>
         <a href="#features">功能</a>
-        <a href="#intelligence">AI 与分析</a>
-        <a href="#captures">界面预览</a>
+        <a href="#engines">支持引擎</a>
+        <a href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
       </nav>
-      <div class="header-actions">
-        <a class="github-link" href="https://github.com/SerLiunx-ctrl/dbfolio"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
-        <a class="header-download" href="#download">下载</a>
+      <div class="actions">
+        <button class="tool" id="theme" aria-label="切换到浅色主题"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <a class="repo" href="https://github.com/SerLiunx-ctrl/dbfolio" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+        <a class="button primary" href="#download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
+        <button class="tool" id="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
     </div>
     <span class="reading-progress" aria-hidden="true"></span>
   </header>
-
   <main id="main">
-    <section class="wrap masthead" aria-labelledby="product-name">
-      <svg class="hero-diagram" viewBox="0 0 1080 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-        <defs>
-          <pattern id="diagram-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#a69ac7" stroke="none" opacity=".5"/></pattern>
-          <g id="diagram-table"><rect width="70" height="43" rx="6"/><path d="M0 13h70m-58 10h15m6 0h21m-42 9h23"/><circle cx="10" cy="7" r="1"/></g>
-        </defs>
-        <g class="diagram-left"><path fill="url(#diagram-dots)" stroke="none" d="M0 0h180v152H0z"/><path d="M-12 86h61q8 0 8 8v64q0 8 8 8h26m70 0h26q8 0 8 8v25"/><use href="#diagram-table" x="91" y="145"/><circle cx="195" cy="203" r="4"/><circle cx="57" cy="116" r="3"/></g>
-        <g class="diagram-right"><path fill="url(#diagram-dots)" stroke="none" d="M921 172h159v148H921z"/><path d="M903 101h21q8 0 8 8v67q0 8 8 8h30m70 0h50"/><use href="#diagram-table" x="970" y="162"/><circle cx="899" cy="101" r="4"/><circle cx="932" cy="138" r="3"/></g>
-      </svg>
+    <section class="wrap hero" aria-labelledby="headline">
       <div class="intro">
-          <p class="product-kicker">DBFolio</p>
-          <h1 id="product-name">跨引擎的<wbr><span>数据库工作台</span></h1>
-          <p class="product-description">查询和编辑数据，梳理表关系，把查询结果变成图表。在同一套桌面工作台里管理数据库、缓存和消息队列。</p>
-          <div class="download-actions">
-            <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载 Mac 版</a>
-            <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载 Windows 版</a>
-            <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手</a>
-          </div>
-          <p class="platform-note"><span>macOS · Apple 芯片（M 系列）</span><span>Windows 10 / 11 · x64</span><span>MIT 开源</span></p>
+        <a class="update" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.101"><span class="status"></span>Windows v1.0.0-alpha.101 <span class="version-link">更新日志</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <h1 id="headline">一个工作台，<br><span>连接十种引擎</span></h1>
+        <p>用 DBFolio 写 SQL、编辑数据、设计表结构。<br>在一个窗口管理数据库、缓存和消息队列。</p>
+        <div class="choices">
+          <a class="button windows" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>下载 Windows 版</a>
+          <a class="button mac" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>下载 macOS 版</a>
+        </div>
+        <div class="meta">Windows x64 <i></i> macOS Apple 芯片 <i></i> MIT 开源</div>
+      </div>
+      <img class="map" alt="" src="assets/engine-map.svg" width="720" height="500" fetchpriority="high">
+    </section>
+
+    <section class="wrap preview" id="workspace" aria-label="工作台界面预览">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="选择工作台界面" id="captures">
+          <button role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg>SQL 查询<span class="tab-line" aria-hidden="true"></span></button>
+          <button role="tab" id="tab-er" aria-controls="panel-er" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-er"/></svg>ER 关系图</button>
+          <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>AI 助手</button>
+          <button role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>数据分析</button>
+          <button role="tab" id="tab-redis" aria-controls="panel-redis" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Redis</button>
+          <button role="tab" id="tab-mongo" aria-controls="panel-mongo" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>MongoDB</button>
+          <button role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>RabbitMQ</button>
+        </div>
+        <button class="tool" id="playback" aria-label="播放自动演示" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button class="tool" title="放大当前截图" id="zoom" aria-label="放大当前截图" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="screen-progress" aria-hidden="true"><span></span></div>
+      <div class="screens">
+        <figure role="tabpanel" id="panel-sql" aria-labelledby="tab-sql">
+          <a href="assets/demo/mariadb-query.png" target="_blank" rel="noopener" aria-label="查看SQL 查询原图">
+            <img src="assets/demo/mariadb-query.png" data-light="assets/demo-light/sqlite-query.png" alt="按订单状态汇总金额、数量和平均客单价。" width="1440" height="860">
+            <span class="screen-highlight" aria-hidden="true"><span>按状态汇总</span></span>
+          </a>
+          <figcaption>按订单状态汇总金额、数量和平均客单价。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-er" aria-labelledby="tab-er" hidden>
+          <a href="assets/demo/mariadb-er.png" target="_blank" rel="noopener" aria-label="查看ER 关系图原图">
+            <img src="assets/demo/mariadb-er.png" data-light="assets/demo-light/sqlite-er.png" alt="从客户、订单到商品，沿外键追踪表之间的关系。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>订单明细外键</span></span>
+          </a>
+          <figcaption>从客户、订单到商品，沿外键追踪表之间的关系。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
+          <a href="assets/demo/ai-workspace.png" target="_blank" rel="noopener" aria-label="查看AI 助手原图">
+            <img src="assets/demo/ai-workspace.png" data-light="assets/demo-light/ai-workspace.png" alt="用自然语言描述需求，在编辑器里审阅 AI 生成的 SQL。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>待审阅的 SQL</span></span>
+          </a>
+          <figcaption>用自然语言描述需求，在编辑器里审阅 AI 生成的 SQL。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
+          <a href="assets/demo/data-analysis.png" target="_blank" rel="noopener" aria-label="查看数据分析原图">
+            <img src="assets/demo/data-analysis.png" data-light="assets/demo-light/data-analysis.png" alt="把订单金额绘制成环形图，查看各状态的金额占比。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>分类明细</span></span>
+          </a>
+          <figcaption>把订单金额绘制成环形图，查看各状态的金额占比。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-redis" aria-labelledby="tab-redis" hidden>
+          <a href="assets/demo/redis-keys.png" target="_blank" rel="noopener" aria-label="查看Redis原图">
+            <img src="assets/demo/redis-keys.png" data-light="assets/demo-light/redis-keys.png" alt="查找订单缓存，查看 Hash 字段、值和剩余有效期。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>缓存字段</span></span>
+          </a>
+          <figcaption>查找订单缓存，查看 Hash 字段、值和剩余有效期。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-mongo" aria-labelledby="tab-mongo" hidden>
+          <a href="assets/demo/mongodb-documents.png" target="_blank" rel="noopener" aria-label="查看MongoDB原图">
+            <img src="assets/demo/mongodb-documents.png" data-light="assets/demo-light/mongodb-documents.png" alt="筛选订单事件，展开 JSON 文档查看嵌套字段。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>事件文档</span></span>
+          </a>
+          <figcaption>筛选订单事件，展开 JSON 文档查看嵌套字段。</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" hidden>
+          <a href="assets/demo/rabbitmq-messages.png" target="_blank" rel="noopener" aria-label="查看RabbitMQ原图">
+            <img src="assets/demo/rabbitmq-messages.png" data-light="assets/demo-light/rabbitmq-messages.png" alt="取样查看消息正文和路由键。取样会重新入队，消息顺序可能变化。" width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>消息正文</span></span>
+          </a>
+          <figcaption>取样查看消息正文和路由键。取样会重新入队，消息顺序可能变化。</figcaption>
+        </figure>
+      </div>
+    </section>
+    <dialog aria-label="放大查看工作台截图">
+      <div><a target="_blank" rel="noopener">打开原图 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a><button class="tool" aria-label="关闭大图" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="full-image" tabindex="0" role="region" aria-label="工作台原图，可滚动查看">
+        <img alt="">
+      </div>
+    </dialog>
+
+    <section class="wrap block design" id="intelligence" aria-labelledby="design-title">
+      <div id="ai">
+        <span class="label"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg> AI 数据库设计</span>
+        <h2 id="design-title">表结构怎么改，<br>由你逐项决定</h2>
+        <p>从需求生成可编辑的表结构，保存为方案，随时回来调整字段、索引和外键。已有 MySQL 数据库也可以直接导入结构。</p>
+        <p>试试给订单表增加配送备注。要是仓库还不记录发货时间，就先跳过这个字段，看看最终的迁移 SQL 少了哪一行。</p>
+        <p class="note">在 Windows alpha.101 中体验。需自行配置 AI 服务，当前 Mac 公开版暂未包含此功能。</p>
+      </div>
+      <div class="example">
+        <div class="example-head"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> orders <span>MySQL 交互示例</span></div>
+        <fieldset>
+          <legend>勾选改动，预览迁移 SQL</legend>
+          <label><input type="checkbox" checked>新增配送备注 <code>delivery_note</code></label>
+          <label><input type="checkbox">新增发货时间 <code>shipped_at</code></label>
+          <label><input type="checkbox" checked>为订单状态添加索引 <code>status</code></label>
+        </fieldset>
+        <div class="sql-bar">最终迁移 <span aria-live="polite"></span></div>
+        <pre><code></code></pre>
       </div>
     </section>
 
-    <div class="wrap showcase">
-      <section class="preview-block" aria-labelledby="preview-title">
-        <h2 class="section-heading" id="preview-title">工作台界面</h2>
-        <div class="workspace" id="workspace">
-          <div class="screen-toolbar">
-            <div class="screen-tabs" role="tablist" aria-label="工作台界面">
-              <button type="button" role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="true">SQL 查询</button>
-              <button type="button" role="tab" id="tab-er" aria-controls="panel-er" aria-selected="false" tabindex="-1">ER 关系图</button>
-              <button type="button" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">数据分析</button>
-            </div>
-            <button class="screen-playback" type="button" aria-label="暂停自动演示" hidden>
-              <span class="playback-symbol" aria-hidden="true"></span><span class="playback-label">暂停</span>
-            </button>
-          </div>
-          <div class="screen-progress" aria-hidden="true" hidden><span></span></div>
-          <div class="screen-stage">
-            <div class="screen is-active" id="panel-sql" role="tabpanel" aria-labelledby="tab-sql" tabindex="0">
-              <a class="screen-link" href="assets/demo-light/sqlite-query.png" target="_blank" rel="noopener">
-                <span class="screen-image">
-                  <img src="assets/demo-light/sqlite-query.png" alt="SQLite 查询编辑器与按状态汇总的订单数和金额" width="1440" height="860" fetchpriority="high">
-                  <span class="screen-highlight mark-sql" aria-hidden="true"><span>按状态汇总</span></span>
-                </span>
-                <span class="screen-caption"><span>用 SQL 按状态汇总 SQLite 订单</span><span class="original-link">查看原图</span></span>
-              </a>
-            </div>
-            <div class="screen" id="panel-er" role="tabpanel" aria-labelledby="tab-er" tabindex="0" aria-hidden="true" inert>
-              <a class="screen-link" href="assets/demo-light/sqlite-er.png" target="_blank" rel="noopener">
-                <span class="screen-image">
-                  <img src="assets/demo-light/sqlite-er.png" alt="客户、订单、订单明细与商品四张表之间的外键关系" width="1440" height="860" decoding="async">
-                  <span class="screen-highlight mark-er" aria-hidden="true"><span>订单明细外键</span></span>
-                </span>
-                <span class="screen-caption"><span>查看订单、客户和商品之间的外键</span><span class="original-link">查看原图</span></span>
-              </a>
-            </div>
-            <div class="screen" id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" tabindex="0" aria-hidden="true" inert>
-              <a class="screen-link" href="assets/demo-light/data-analysis.png" target="_blank" rel="noopener">
-                <span class="screen-image">
-                  <img src="assets/demo-light/data-analysis.png" alt="订单金额环形图与按状态划分的分类明细" width="1440" height="860" decoding="async">
-                  <span class="screen-highlight mark-analysis" aria-hidden="true"><span>分类明细</span></span>
-                </span>
-                <span class="screen-caption"><span>将订单查询结果绘制为环形图</span><span class="original-link">查看原图</span></span>
-              </a>
-            </div>
+    <section class="wrap block report" id="analysis" aria-labelledby="report-title">
+      <div class="report-text">
+        <span class="label"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> 数据分析</span>
+        <h2 id="report-title">同一批订单，<br>换个角度看</h2>
+        <p>查询示例里有 36 笔订单。切换金额和笔数，看看已完成订单的占比有什么变化。</p>
+        <p>在工作台里，可以从 SQL 或 MongoDB 聚合结果直接绘图，保存分析方案，下次用新数据重新运行。</p>
+        <button class="link" data-shot="analysis" aria-haspopup="dialog">查看分析工作台 <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="report-view">
+        <div class="report-head">
+          <strong>订单状态分布</strong>
+          <div role="group" aria-label="选择统计指标">
+            <button aria-pressed="true">金额</button>
+            <button aria-pressed="false">笔数</button>
           </div>
         </div>
-      </section>
-      <section class="engine-block" id="engines" aria-labelledby="engine-title">
-        <h2 class="section-heading" id="engine-title">支持的引擎</h2>
-        <div class="engine-inner">
-          <dl class="engine-groups">
-            <div><dt>关系型数据库</dt><dd><span>MySQL</span> <span>MariaDB</span> <span>PostgreSQL</span> <span>SQLite</span> <span>达梦 DM8</span></dd></div>
-            <div><dt>文档与键值</dt><dd><span>MongoDB</span> <span>Redis</span></dd></div>
-            <div><dt>消息队列</dt><dd><span>Kafka</span> <span>RabbitMQ</span> <span>RocketMQ</span></dd></div>
-          </dl>
-          <a class="support-link" href="https://github.com/SerLiunx-ctrl/dbfolio#support">查看功能范围<span aria-hidden="true">→</span></a>
+        <div class="report-data">
+          <div class="donut">
+            <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50"/>
+              <circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50"/>
+            </svg>
+            <strong></strong><span></span>
+          </div>
+          <table aria-label="各状态的统计值和占比">
+            <thead><tr><th>状态</th><th>金额</th><th>占比</th></tr></thead>
+            <tbody>
+              <tr data-count="21" data-amount="4232"><th scope="row">已完成</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="1064"><th scope="row">处理中</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="864"><th scope="row">待处理</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="828"><th scope="row">已退款</th><td></td><td></td></tr>
+            </tbody>
+          </table>
         </div>
-      </section>
-    </div>
+        <p aria-live="polite"></p>
+      </div>
+    </section>
 
-    <section class="wrap section feature-section" id="features" aria-labelledby="feature-title">
-      <h2 class="section-heading" id="feature-title">数据库操作</h2>
-      <dl class="capabilities">
-        <div class="capability">
-          <dt>SQL 查询与表格编辑</dt>
-          <dd>补全表名和字段，执行选区 SQL，查看历史和执行计划。编辑数据后可先核对逐行差异及 SQL，再勾选要提交的行。</dd>
-        </div>
-        <div class="capability">
-          <dt>表结构与数据字典</dt>
-          <dd>查看字段、索引、外键和 DDL，从 ER 图定位关联字段。可给数据字典补充业务说明，并导出 Markdown、HTML 或 Excel。</dd>
-        </div>
-        <div class="capability">
-          <dt>测试数据与文件</dt>
-          <dd>用规则、模板或 AI 生成测试数据，预览后写入或导出。支持 CSV、TSV 导入及 CSV、JSON、Excel 导出，适用引擎可处理 SQL 文件。</dd>
-        </div>
-        <div class="capability">
-          <dt>数据与结构同步</dt>
-          <dd>比较受支持的同引擎数据库，核对差异与同步计划再执行。导入、导出和同步的进度可在任务中心查看。</dd>
-        </div>
-        <div class="capability">
-          <dt>连接与会话管理</dt>
-          <dd>按项目和环境管理连接，生产会话默认只读，适用连接可配置 SSH 和 TLS。会话配置保存在本机，使用客户端无需注册。</dd>
-        </div>
+    <section class="wrap block" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">日常数据库操作</h2>
+      <div class="features">
+        <article><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><h3>数据编辑</h3><p>在表格里修改数据，逐行核对差异和 SQL，再勾选要提交的行。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-er"/></svg><h3>表结构与字典</h3><p>从关系图定位字段，给数据字典补充业务说明，导出 Markdown、HTML 或 Excel。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><h3>可视化分析</h3><p>从查询结果生成图表，保存分析方案。下次打开，重新运行就能看到最新结果。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg><h3>同引擎同步</h3><p>对比两个库的结构或数据，先核对差异和同步计划，再执行同步。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><h3>导入与导出</h3><p>导入 CSV 或 TSV，将结果导出为 Excel、CSV 或 JSON，在任务中心跟踪进度。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg><h3>SQL 查询</h3><p>补全表名和字段，执行选中语句。遇到慢查询时，可以打开执行计划查看索引使用情况。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><h3>AI 辅助写 SQL</h3><p>用 @ 引用表或字段，让 AI 按需求生成查询，也可以选中已有 SQL 请求优化。审阅后再执行。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg><h3>测试数据</h3><p>用规则、模板或 AI 为开发库准备样本，先预览几行，再选择写入数据库或导出文件。</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><h3>会话管理</h3><p>按项目和环境整理连接，生产会话默认只读。连接配置保存在本机。</p></article>
+      </div>
+    </section>
+
+    <section class="wrap block engines" id="engines" aria-labelledby="engines-title">
+      <div>
+        <h2 id="engines-title">支持的引擎</h2>
+        <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio#support">查看各引擎功能范围 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <dl>
+        <div><dt>关系型数据库</dt><dd>MySQL　MariaDB　PostgreSQL　SQLite　达梦 DM8</dd></div>
+        <div><dt>文档与键值</dt><dd>MongoDB　Redis</dd></div>
+        <div><dt>消息队列</dt><dd>Kafka　RabbitMQ　RocketMQ</dd></div>
       </dl>
-    </section>
-
-    <section class="section intelligence-section" id="intelligence" aria-labelledby="intelligence-title">
-      <div class="wrap">
-        <h2 class="section-heading" id="intelligence-title">AI 与数据分析</h2>
-        <div class="workflow-grid">
-          <article class="workflow" id="ai">
-            <div>
-              <h3>编写 SQL 与识别关联</h3>
-              <p>描述查询需求，用 <code>@</code> 引用表或字段。生成的 SQL 供你在编辑器中审阅和执行，也可以优化选中的语句。</p>
-              <p>ER 图可以根据所选表结构建议关联，审阅后可加为业务标注。AI 服务和模型由你配置，按需启用。</p>
-            </div>
-            <a class="photo" href="assets/demo-light/ai-workspace.png" target="_blank" rel="noopener" aria-label="查看 SQL 智能生成原图">
-              <img src="assets/demo-light/ai-workspace.png" alt="智能生成 SQL，左侧编辑器显示待执行语句，右侧显示订单统计需求" width="1440" height="860" loading="lazy" decoding="async">
-            </a>
-          </article>
-          <article class="workflow" id="analysis">
-            <div>
-              <h3>从查询结果绘图</h3>
-              <p>从 SQL 查询或 MongoDB 聚合结果选择分类、数值和聚合方式，查看图表、分类明细和字段概况。</p>
-              <p>有柱形图、折线图、环形图、散点图和指标卡等 9 种展示。分析方案可保存并重新运行，结果可导出为 PNG、CSV 或 JSON。</p>
-            </div>
-            <a class="photo" href="assets/demo-light/data-analysis.png" target="_blank" rel="noopener" aria-label="查看数据分析原图">
-              <img src="assets/demo-light/data-analysis.png" alt="按订单状态分析金额，分析工作区显示环形图和分类明细" width="1440" height="860" loading="lazy" decoding="async">
-            </a>
-          </article>
+      <div class="cases">
+        <h3>订单状态没更新，从哪里排查？</h3>
+        <div class="case-list">
+          <button data-shot="redis" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/demo/redis-keys.png" data-light="assets/demo-light/redis-keys.png" alt="" width="1440" height="860"></span>
+            <strong>Redis · 检查缓存 <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>按订单号找键，对比缓存里的状态和数据库记录，检查剩余有效期。</span>
+          </button>
+          <button data-shot="mongo" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/demo/mongodb-documents.png" data-light="assets/demo-light/mongodb-documents.png" alt="" width="1440" height="860"></span>
+            <strong>MongoDB · 追踪事件 <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>筛选订单事件集合，按时间排序，展开嵌套文档核对最后一次状态变更。</span>
+          </button>
+          <button data-shot="queue" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/demo/rabbitmq-messages.png" data-light="assets/demo-light/rabbitmq-messages.png" alt="" width="1440" height="860"></span>
+            <strong>RabbitMQ · 查看队列 <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>先查看履约队列是否积压，必要时取样核对消息正文。取样会重新入队，可能改变顺序。</span>
+          </button>
         </div>
       </div>
     </section>
 
-    <section class="wrap section" id="captures" aria-labelledby="capture-title">
-      <h2 class="section-heading" id="capture-title">缓存、文档与消息</h2>
-      <div class="gallery">
-        <figure class="gallery-item">
-          <a class="photo" href="assets/demo-light/redis-keys.png" target="_blank" rel="noopener" aria-label="查看 Redis 键浏览原图">
-            <img src="assets/demo-light/redis-keys.png" alt="Redis 中的订单缓存及 Hash 的值和有效期" width="1440" height="860" loading="lazy" decoding="async">
-          </a>
-          <figcaption>
-            <h3>Redis</h3>
-            <p>按键名找到订单缓存，查看类型、值和剩余有效期。</p>
-          </figcaption>
-        </figure>
-        <figure class="gallery-item">
-          <a class="photo" href="assets/demo-light/mongodb-documents.png" target="_blank" rel="noopener" aria-label="查看 MongoDB 文档原图">
-            <img src="assets/demo-light/mongodb-documents.png" alt="MongoDB 订单事件的集合列表与 JSON 文档详情" width="1440" height="860" loading="lazy" decoding="async">
-          </a>
-          <figcaption>
-            <h3>MongoDB</h3>
-            <p>筛选和排序订单事件，查看文档中的嵌套字段与内容。</p>
-          </figcaption>
-        </figure>
-        <figure class="gallery-item">
-          <a class="photo" href="assets/demo-light/rabbitmq-messages.png" target="_blank" rel="noopener" aria-label="查看 RabbitMQ 消息原图">
-            <img src="assets/demo-light/rabbitmq-messages.png" alt="RabbitMQ 履约队列的消息列表与打包事件正文" width="1440" height="860" loading="lazy" decoding="async">
-          </a>
-          <figcaption>
-            <h3>RabbitMQ</h3>
-            <p>查看待处理消息数，按需取样查看消息正文和路由键。</p>
-            <p class="hint">取样会重新入队，消息顺序可能变化。</p>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="download-band" id="download" aria-labelledby="download-title">
-      <div class="wrap download-inner">
-        <div class="download-heading">
-          <h2 id="download-title">下载 DBFolio</h2>
-        </div>
-        <div class="download-platforms">
-          <div class="download-platform">
-            <h3>macOS</h3>
-            <p>Apple 芯片（M 系列） · arm64</p>
-            <p><a class="release-link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.84" aria-label="macOS v1.0.0-alpha.84 预发布说明与校验文件">v1.0.0-alpha.84 预发布说明与校验文件</a></p>
-            <div class="platform-actions">
-              <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg" aria-label="下载 macOS DMG 安装包"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>DMG 安装包</a>
-              <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_app.zip" aria-label="下载 macOS App ZIP">App ZIP</a>
-            </div>
-          </div>
-          <div class="download-platform">
-            <h3>Windows</h3>
+    <section id="download" aria-labelledby="download-title">
+      <div class="wrap block">
+        <h2 id="download-title">下载 DBFolio</h2>
+        <div class="platforms">
+          <article>
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows</h3>
             <p>Windows 10 / 11 · x64</p>
-            <p><a class="release-link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.101" aria-label="Windows v1.0.0-alpha.101 预发布说明与校验文件">v1.0.0-alpha.101 预发布说明与校验文件</a></p>
-            <div class="platform-actions">
-              <a class="primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe" aria-label="下载 Windows EXE 安装包"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE 安装包</a>
-              <a class="secondary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_portable.zip" aria-label="下载 Windows 便携 ZIP">便携 ZIP</a>
+            <div class="buttons">
+              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE 安装包</a>
+              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_portable.zip">便携 ZIP</a>
             </div>
-          </div>
+            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.101">v1.0.0-alpha.101 预发布说明与校验文件 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          </article>
+          <article>
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>macOS</h3>
+            <p>Apple 芯片 · arm64</p>
+            <div class="buttons">
+              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>DMG 安装包</a>
+              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_app.zip">App ZIP</a>
+            </div>
+            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.84">v1.0.0-alpha.84 预发布说明与校验文件 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          </article>
         </div>
-        <p class="download-note">Mac 预发布包尚未通过 Apple 公证，macOS 可能拦截首次打开。</p>
+        <p class="note">Mac 预发布包尚未通过 Apple 公证，macOS 可能拦截首次打开。</p>
       </div>
     </section>
   </main>
-
-  <footer>
-    <div class="wrap footer-inner">
-      <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>DBFolio</a>
-      <p class="footer-note">MIT 开源许可</p>
-      <nav class="footer-nav" aria-label="项目链接">
-        <a href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手</a>
-        <a href="https://github.com/SerLiunx-ctrl/dbfolio">GitHub</a>
-      </nav>
-    </div>
+  <footer class="wrap">
+    <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>DBFolio</a>
+    <span>MIT 开源许可</span>
+    <a href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手</a>
+    <a href="https://github.com/SerLiunx-ctrl/dbfolio">GitHub</a>
   </footer>
-
-  <script>
-    const header = document.querySelector('.site-header');
-    const readingProgress = header.querySelector('.reading-progress');
-    const sectionLinks = new Map(
-      Array.from(header.querySelectorAll('.site-nav a')).map(link => [link.hash.slice(1), link])
-    );
-    const trackedSections = Array.from(document.querySelectorAll('main section[id]'))
-      .filter(section => sectionLinks.has(section.id));
-    let readingFrame = 0;
-    let activeSection = null;
-
-    function syncReading() {
-      readingFrame = 0;
-      const scrollTop = window.scrollY;
-      const pageHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const visibleLine = header.offsetHeight + 32;
-      let current = null;
-
-      for (const section of trackedSections) {
-        if (section.getBoundingClientRect().top <= visibleLine) current = section.id;
-      }
-      if (pageHeight > 0 && scrollTop >= pageHeight - 2) {
-        current = trackedSections.at(-1)?.id ?? current;
-      }
-      if (activeSection !== current) {
-        sectionLinks.get(activeSection)?.removeAttribute('aria-current');
-        sectionLinks.get(current)?.setAttribute('aria-current', 'location');
-        activeSection = current;
-      }
-      header.toggleAttribute('data-scrolled', scrollTop > 12);
-      const progress = pageHeight > 0 ? Math.min(1, Math.max(0, scrollTop / pageHeight)) : 0;
-      readingProgress.style.transform = 'scaleX(' + progress + ')';
-    }
-
-    function scheduleReading() {
-      if (!readingFrame) readingFrame = requestAnimationFrame(syncReading);
-    }
-
-    window.addEventListener('scroll', scheduleReading, { passive: true });
-    window.addEventListener('resize', scheduleReading);
-    window.addEventListener('load', scheduleReading);
-    scheduleReading();
-
-    const workspace = document.getElementById('workspace');
-    const toolbarTabs = workspace.querySelector('.screen-tabs');
-    const tabs = Array.from(toolbarTabs.querySelectorAll('[role="tab"]'));
-    const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
-    const stage = workspace.querySelector('.screen-stage');
-    const playButton = workspace.querySelector('.screen-playback');
-    const playLabel = workspace.querySelector('.playback-label');
-    const progressBar = workspace.querySelector('.screen-progress');
-    const progress = progressBar.firstElementChild;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
-
-    let selectedIndex = 0;
-    let playbackEnabled = true;
-    let isInView = false;
-    let pointerOverScreen = false;
-    let timer = null;
-
-    function selectTab(index, focus = false) {
-      selectedIndex = index;
-      toolbarTabs.style.setProperty('--active-tab', index);
-      tabs.forEach((tab, i) => {
-        const active = i === index;
-        tab.setAttribute('aria-selected', String(active));
-        tab.tabIndex = active ? 0 : -1;
-        panels[i].classList.toggle('is-active', active);
-        panels[i].inert = !active;
-        panels[i].setAttribute('aria-hidden', String(!active));
-      });
-      if (focus) tabs[index].focus();
-    }
-
-    function resetProgress() {
-      timer?.cancel();
-      timer = null;
-    }
-
-    function syncPlayback() {
-      const available = !motion.matches && 'IntersectionObserver' in window && typeof progress.animate === 'function';
-      playButton.hidden = !available;
-      progressBar.hidden = !available;
-      playButton.toggleAttribute('data-paused', !playbackEnabled);
-      playButton.setAttribute('aria-label', playbackEnabled ? '暂停自动演示' : '播放自动演示');
-      playLabel.textContent = playbackEnabled ? '暂停' : '播放';
-
-      if (!available || !playbackEnabled || !isInView || pointerOverScreen || document.hidden) {
-        timer?.pause();
-        return;
-      }
-      if (timer) {
-        timer.play();
-        return;
-      }
-      timer = progress.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-        duration: 5400,
-        fill: 'forwards',
-      });
-      timer.onfinish = () => {
-        resetProgress();
-        selectTab((selectedIndex + 1) % tabs.length);
-        syncPlayback();
-      };
-    }
-
-    function selectManually(index, focus = false) {
-      playbackEnabled = false;
-      resetProgress();
-      selectTab(index, focus);
-      syncPlayback();
-    }
-
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => selectManually(index));
-      tab.addEventListener('keydown', (event) => {
-        let next;
-        switch (event.key) {
-          case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-          case 'ArrowRight': next = (index + 1) % tabs.length; break;
-          case 'Home': next = 0; break;
-          case 'End': next = tabs.length - 1; break;
-          default: return;
-        }
-        event.preventDefault();
-        selectManually(next, true);
-      });
-    });
-
-    playButton.addEventListener('click', () => {
-      playbackEnabled = !playbackEnabled;
-      syncPlayback();
-    });
-    workspace.addEventListener('focusin', (event) => {
-      if (event.target === playButton) return;
-      playbackEnabled = false;
-      syncPlayback();
-    });
-    stage.addEventListener('pointerenter', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      pointerOverScreen = true;
-      syncPlayback();
-    });
-    stage.addEventListener('pointerleave', () => {
-      pointerOverScreen = false;
-      syncPlayback();
-    });
-
-    if ('IntersectionObserver' in window) {
-      const workspaceObserver = new IntersectionObserver(([entry]) => {
-        isInView = entry.intersectionRatio >= 0.22;
-        syncPlayback();
-      }, { threshold: 0.22 });
-      workspaceObserver.observe(workspace);
-
-      const revealObserver = new IntersectionObserver((entries, observer) => {
-        for (const { target, intersectionRatio } of entries) {
-          if (intersectionRatio < 0.16) continue;
-          target.toggleAttribute(target.classList.contains('photo') ? 'data-revealed' : 'data-section-revealed', true);
-          observer.unobserve(target);
-        }
-      }, { threshold: 0.16 });
-      const revealTargets = '.photo, .engine-groups > div, .capability, .section-heading, .workflow > div, .gallery-item figcaption, .download-inner';
-      document.querySelectorAll(revealTargets).forEach(item => revealObserver.observe(item));
-    }
-    document.addEventListener('visibilitychange', syncPlayback);
-    motion.addEventListener('change', syncPlayback);
-    syncPlayback();
-  </script>
 </body>
 </html>

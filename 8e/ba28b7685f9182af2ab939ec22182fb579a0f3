@@ -1,0 +1,51 @@
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_6eba90a6737959 4
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_6eba90a6737959 3
+docs/roadmap.md
+  s_f823aea5f80980::t_09bbd9348955cc 3
+  s_f823aea5f80980::t_8bde536548c8b3 5
+  s_f823aea5f80980::t_19326fa48841ae 6
+  s_f823aea5f80980::t_c4c92070337d01 4,7-8
+tests/ui/check-grid-toolbar.cjs
+  s_f823aea5f80980::t_19326fa48841ae 9-17
+src/features/table/schema-list.css
+  s_f823aea5f80980::t_19326fa48841ae 9,19
+package.json
+  s_f823aea5f80980::t_6eba90a6737959 4
+  s_f823aea5f80980::t_3186562479d115 5
+docs/design.md
+  s_f823aea5f80980::t_bff4e90be6b052 941-948,3480-3481
+package-lock.json
+  s_f823aea5f80980::t_3c243ab0c2c7de 3,9
+scripts/package-app.ps1
+  s_f823aea5f80980::t_19fbbef7dceb7c 108-110
+scripts/package-windows-cross.py
+  s_f823aea5f80980::t_a482a18ab71884 71-73
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_844781435deed9 1326
+src-tauri/src/commands/updater.rs
+  s_f823aea5f80980::t_9988501be5b7ca 605-608
+src-tauri/src/update_package.rs
+  s_f823aea5f80980::t_0cf81a2492c10f 442-443,447-451
+src/styles.css
+  s_f823aea5f80980::t_e0f67e2b2f3ff3 212,329-333
+updates/README.md
+  s_f823aea5f80980::t_0db40c9ea56e7f 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "8eba28b7685f9182af2ab939ec22182fb579a0f3",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

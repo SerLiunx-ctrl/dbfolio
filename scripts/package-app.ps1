@@ -105,7 +105,9 @@ DBFolio $version ($Profile) - Windows x64 便携版
 便携版免安装，但会话、首选项和历史仍位于 %APPDATA%\data-workbench；
 密码仍由 Windows 凭据管理器保存，不能通过复制程序目录迁移。
 会话及支持的本地配置可通过「首选项 → 配置迁移」导出/导入，密码需重新填写。
-更新时先退出 DBFolio，再解压到新目录并整体替换程序文件，勿混用不同版本的 web 目录。
+从 Windows 便携版 alpha.101 升级，请先退出旧版及其更新提示，再把新版 ZIP 完整解压到一个新目录。
+用原 Windows 账户双击新目录中的 DBFolio.exe，可继续使用原来的会话、凭据、SQL 草稿、历史和设置。
+保留原目录可继续访问其中自己的文件。新版的 EXE 与 web 目录须一起保留。
 可通过「帮助 → 检查更新」下载签名更新包，并在处理未保存内容和运行任务后重启更新。
 首次发布更新索引前，检查更新可能提示暂不可用。更新包签名不等于 Windows 代码签名。
 "@ | Set-Content -LiteralPath (Join-Path $staging '使用说明.txt') -Encoding UTF8

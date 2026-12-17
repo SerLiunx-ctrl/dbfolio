@@ -602,7 +602,10 @@ pub async fn updater_install(
         let plan_path = ready.cache.join("plan.json");
         package::write_json(&plan_path, &plan).map_err(failure)?;
         let mut command = std::process::Command::new(&helper);
-        command.arg("--apply-update").arg(&plan_path);
+        command
+            .arg("--apply-update")
+            .arg(&plan_path)
+            .current_dir(&ready.cache);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

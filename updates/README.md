@@ -46,4 +46,6 @@ pwsh -File ./scripts/publish-prepared-release.ps1 -Version $version
 
 便携版缓存位于 `%APPDATA%/data-workbench/updates/<任务ID>/`，包含 `plan.json`、`journal.json`、失败时的 `error.json`、完整更新包和 `app-before-update.db`。旧程序保留为原目录同级 `.dbfolio-old-<任务ID>`；不自动清理备份。失败后可在完全退出应用时执行缓存内 `DBFolio-update.exe --recover-update "<缓存路径>/plan.json"` 恢复程序目录。若已出现 `data-opened.json`，说明新版访问过本地数据，必须先确认数据库结构兼容，不能只恢复旧 EXE 或自动覆盖用户的 app.db。远程数据库及用户 SQLite 文件从不由更新器恢复。
 
+Windows 便携版 alpha.101 使用随旧版运行的更新助手，从程序所在目录启动时目录替换可能报 Windows 错误 32。该版本请先退出 DBFolio 和更新提示，将新版便携 ZIP 完整解压到一个新目录，再用同一 Windows 账户双击新版 DBFolio.exe。会话、凭据、SQL 草稿、历史及设置会沿用，旧目录中的自建文件可继续访问。alpha.101 安装版可通过「帮助 → 检查更新」正常升级。
+
 安装版安装前在相同缓存下生成 `installed-before-<ID>/`，保存旧 EXE、验证过的 web 和 `recovery.json`。数据库快照在缓存根目录；多次安装尝试保留不同快照，不覆盖第一次备份。旧程序资源可供修复，但不等同于恢复 NSIS 安装登记；需要完整回退安装状态时使用对应旧版安装包，并先核对本地数据兼容性。

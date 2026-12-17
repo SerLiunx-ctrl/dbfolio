@@ -439,10 +439,16 @@ pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
         return Err("更新计划路径无效".into());
     }
     reject_links(cache)?;
+    let cache = cache.canonicalize().map_err(err)?;
+    let cache = cache.as_path();
     let journal = cache.join("journal.json");
     let run = || -> Result<()> {
         #[cfg(windows)]
-        wait_parent(plan.parent_pid)?;
+        {
+            // 更新和恢复都必须先释放继承的程序目录句柄，才能重命名目标目录。
+            std::env::set_current_dir(cache).map_err(err)?;
+            wait_parent(plan.parent_pid)?;
+        }
         if recovery {
             recover(&plan)?;
         } else {

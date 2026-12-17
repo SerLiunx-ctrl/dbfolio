@@ -68,7 +68,9 @@ def create_portable(staging, archive_name, package_name, binary, dist, root, ver
         "需要 Microsoft Edge WebView2 Runtime。\n"
         "离线设计文档入口为 web/manual/docs/design.md。\n"
         "配置、历史及会话仍保存在 %APPDATA%\\data-workbench，密码由 Windows 凭据管理器管理。\n"
-        "更新时请先退出应用，再整体替换程序目录。\n",
+        "从 Windows 便携版 alpha.101 升级，请先退出旧版及其更新提示，再把新版 ZIP 完整解压到一个新目录。\n"
+        "用原 Windows 账户双击新目录中的 DBFolio.exe，可继续使用原来的会话、凭据、SQL 草稿、历史和设置。\n"
+        "保留原目录可继续访问其中自己的文件。新版的 EXE 与 web 目录须一起保留。\n",
         encoding="utf-8",
     )
     metadata = {

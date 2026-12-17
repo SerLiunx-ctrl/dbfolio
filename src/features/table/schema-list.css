@@ -6,7 +6,7 @@
   overflow: auto;
   box-sizing: border-box;
   border: 1px solid var(--dw-schema-border-fill);
-  border-radius: var(--dw-schema-radius);
+  border-radius: 0 0 var(--dw-schema-radius) var(--dw-schema-radius);
   background: var(--dw-schema-base);
   color: var(--dw-schema-foreground);
   --dw-schema-base: var(--dw-schema-background);
@@ -16,7 +16,7 @@
 }
 
 :root[data-density="compact"] [data-style] .dw-schema-scroll.dw-data-surface {
-  border-radius: var(--dw-schema-radius);
+  border-radius: 0 0 var(--dw-schema-radius) var(--dw-schema-radius);
 }
 
 :root[data-surface-theme="custom"] .dw-schema-scroll.dw-data-surface {

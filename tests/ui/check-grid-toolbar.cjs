@@ -6,5 +6,14 @@ const er=await exportButton.boundingBox();for(const [name,text]of [['查找已�
 const tools=p.locator('.dw-grid-tools');assert.equal(await tools.evaluate(e=>getComputedStyle(e).display),'none');const toolbar=mode==='table'?p.locator('.dw-data-toolbar'):host.locator('..');
 const bounds=await toolbar.boundingBox(),grid=await p.locator('.ag-root-wrapper').boundingBox();
 assert(grid.y-bounds.y-bounds.height<=3*zoom,'数据网格紧接完整工具栏');
+if (mode === 'table') {
+  for (const selector of ['.dw-data-surface', '.dw-data-surface .ag-root-wrapper']) {
+    const topCorners = await p.locator(selector).evaluate(surface => {
+      const style = getComputedStyle(surface);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius];
+    });
+    assert.deepEqual(topCorners, ['0px', '0px'], '关系型数据列表的上沿与工具栏平齐');
+  }
+}
 await host.getByRole('button',{name:'列管理',exact:true}).click();await p.getByRole('checkbox',{name:'显示列 name',exact:true}).uncheck();await p.keyboard.press('Escape');assert.equal(await p.locator('.ag-header-cell[col-id="c1"]').count(),0);await host.getByRole('button',{name:'列管理',exact:true}).click();await p.getByRole('checkbox',{name:'显示列 name',exact:true}).check();await p.keyboard.press('Escape');await exportButton.focus();await p.keyboard.press('Control+f');const input=p.getByRole('textbox',{name:'查找内容',exact:true});await input.fill('old1');await p.waitForFunction(()=>!!document.querySelector('.dw-find-match'));assert.notEqual(await tools.evaluate(e=>getComputedStyle(e).display),'none');await input.press('Escape');assert.equal(await tools.evaluate(e=>getComputedStyle(e).display),'none');await host.getByRole('button',{name:'单元格详情',exact:true}).click();await p.locator('.ag-row[row-index="0"] .ag-cell[col-id="c0"]').click();await p.locator('.dw-grid-inspector .monaco-editor').waitFor();await p.getByRole('button',{name:'关闭单元格详情',exact:true}).click();if(engine==='mysql'&&zoom===1)await p.screenshot({path:`.qa/alpha40-toolbar-${mode}-${theme}.png`});console.log(`PASS ${mode} ${engine} ${theme} ${zoom*100}% same toolbar/text+icons, no empty row, columns, Ctrl+F, inspector`);
 }assert.deepEqual(errors,[]);}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

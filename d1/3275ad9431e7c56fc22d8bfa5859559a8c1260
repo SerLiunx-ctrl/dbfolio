@@ -1,0 +1,45 @@
+src/features/grid/EditableDataGrid.tsx
+  s_f823aea5f80980::t_b3a5802eb64218 84,539,543,647-648,651,680-685
+tests/ui/check-grid-clipboard-ui.cjs
+  s_f823aea5f80980::t_0beb48de15ff00 27-70,79
+package.json
+  s_f823aea5f80980::t_760427c99ce382 4-5
+src/features/grid/ResultGrid.tsx
+  s_f823aea5f80980::t_760427c99ce382 43,149-160,163-164,196-197,200,223-226,287
+src/features/query/QueryWorkspace.tsx
+  s_f823aea5f80980::t_760427c99ce382 629,632
+src/features/table/TableDataPanel.tsx
+  s_f823aea5f80980::t_760427c99ce382 267,269-270,382
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_760427c99ce382 3
+tests/ui/check-result-grid-clipboard.cjs
+  s_f823aea5f80980::t_0beb48de15ff00 25-49,96
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_760427c99ce382 4
+docs/design.md
+  s_f823aea5f80980::t_2ffafff3c326c9 941-944,3488
+docs/roadmap.md
+  s_f823aea5f80980::t_dd3219899b6f02 3-4
+package-lock.json
+  s_f823aea5f80980::t_fed1c2ebdcf7b6 3,9
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_29395cf073d3cd 1326
+tests/ui/check-grid-workbench.cjs
+  s_f823aea5f80980::t_79a5927b7652c0 24-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "d13275ad9431e7c56fc22d8bfa5859559a8c1260",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

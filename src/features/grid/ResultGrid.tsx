@@ -40,7 +40,7 @@ interface ResultRow {
 }
 
 export interface ResultGridHandle {
-  copySelected: () => Promise<number>;
+  copyCell: () => Promise<number>;
 }
 
 interface Props {
@@ -146,10 +146,22 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
     setSqlCopy({kind,...visibleRows(cellMenu.targets),sessionId,database,schema});setCellMenu(null);
   };
 
+  const copyCellAt = useCallback(async (rowIndex: number, colIndex: number) => {
+    const value = apiRef.current?.getDisplayedRowAtIndex(rowIndex)?.data?.cells[colIndex];
+    if (!value) return 0;
+    try {
+      await writeCellClipboard(cellText(value));
+      return 1;
+    } catch (error) {
+      notify.error(error, "复制单元格失败");
+      return 0;
+    }
+  }, [notify]);
+
   useImperativeHandle(
     ref,
-    () => ({ copySelected: async () => copyRows(selectedOrFocusedRows()) }),
-    [copyRows, selectedOrFocusedRows],
+    () => ({ copyCell: () => copyCellAt(focusedRef.current.rowIndex, focusedRef.current.colIndex) }),
+    [copyCellAt],
   );
 
   const defaultColDef = useMemo(
@@ -181,9 +193,11 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
         if((event.target as HTMLElement).closest("input,textarea,[contenteditable=true],.dw-grid-inspector"))return;
         if (!(event.ctrlKey || event.metaKey)) return;
         if (event.key.toLowerCase() !== "c") return;
+        const { rowIndex, colIndex } = focusedRef.current;
+        if (!(event.target as HTMLElement).closest(".ag-cell") || rowIndex < 0 || colIndex < 0) return;
         event.preventDefault();
         event.stopPropagation();
-        void copyRows(selectedOrFocusedRows());
+        void copyCellAt(rowIndex, colIndex);
       }}
     >
       <GridWorkbench toolbarHost={toolbarHost} layout={layout} tools={<><GridColumns layout={layout} columns={columns}/><GridIconButton showLabel label="单元格详情" icon={<TextFieldRegular/>} aria-pressed={inspectorOpen} appearance={inspectorOpen?"primary":"secondary"} onClick={()=>{if(inspectorOpen){setInspectorOpen(false);setDetail(null);}else{setInspectorOpen(true);inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex,true);}}}/></>} inspector={inspectorOpen?<CellInspector target={detail}/>:null} onClose={()=>{setInspectorOpen(false);setDetail(null);}}><AgGridReact<ResultRow>
@@ -206,6 +220,10 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
           };
         }}
         onCellClicked={event=>inspect(event.rowIndex??-1,Number(event.column.getColId().replace("c","")))}
+        onCellDoubleClicked={({ column, rowIndex }) => {
+          const id = column.getColId();
+          if (rowIndex !== null && /^c\d+$/.test(id)) inspect(rowIndex, Number(id.slice(1)), true);
+        }}
         onCellKeyDown={event=>{const key=(event.event as KeyboardEvent)?.key;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].includes(key))setTimeout(()=>inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex),0);}}
         onCellContextMenu={(event) => {
           const mouse = event.event as MouseEvent | null | undefined;
@@ -266,11 +284,7 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
               icon={<CopyRegular />}
               disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0}
               onClick={() => {
-                const gridApi = apiRef.current;
-                const row = gridApi
-                  ?.getDisplayedRowAtIndex(cellMenu.rowIndex)
-                  ?.data;
-                void writeCellClipboard(cellText(row?.cells[cellMenu.colIndex])).catch(error=>notify.error(error,"复制单元格失败"));
+                void copyCellAt(cellMenu.rowIndex, cellMenu.colIndex);
                 setCellMenu(null);
               }}
             >

@@ -81,7 +81,7 @@ export interface EditableDataGridHandle {
   discard: () => void;
   getChanges: () => RowChange[];
   acceptChanges: (indexes: number[]) => void;
-  copySelected: () => Promise<number>;
+  copyCell: () => Promise<number>;
   pasteFromClipboard: () => Promise<number>;
   pasteAsRows: () => Promise<number>;
 }
@@ -536,11 +536,11 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
           setData(next);
         },
         getChanges: computeChanges,
-        copySelected: async () => copyRows(selectedOrFocusedRows()),
+        copyCell: () => copyFocusedCell(focusedRef.current.rowIndex, focusedRef.current.colIndex),
         pasteFromClipboard: pasteDefault,
         pasteAsRows,
       }),
-      [data, columns, computeChanges, copyRows, pasteDefault, pasteAsRows, selectedOrFocusedRows, updateData, readOnly],
+      [data, columns, computeChanges, copyFocusedCell, pasteDefault, pasteAsRows, updateData, readOnly],
     );
 
     const valueSetter = useCallback(
@@ -644,9 +644,11 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
           if (!(event.ctrlKey || event.metaKey)) return;
           const key = event.key.toLowerCase();
           if (key === "c") {
+            const { rowIndex, colIndex } = focusedRef.current;
+            if (!(event.target as HTMLElement).closest(".ag-cell") || rowIndex < 0 || colIndex < 0) return;
             event.preventDefault();
             event.stopPropagation();
-            void menuAction(()=>copyRows(selectedOrFocusedRows()));
+            void menuAction(() => copyFocusedCell(rowIndex, colIndex));
           } else if (key === "v" && !readOnly) {
             event.preventDefault();
             event.stopPropagation();
@@ -675,6 +677,12 @@ export const EditableDataGrid = forwardRef<EditableDataGridHandle, Props>(
             };
           }}
           onCellClicked={event=>{const id=event.column.getColId();inspect(event.rowIndex??-1,Number(id.replace("c","")));}}
+          onCellDoubleClicked={({ column, rowIndex, data: row }) => {
+            const id = column.getColId();
+            if (rowIndex === null || !row || !/^c\d+$/.test(id)) return;
+            const index = Number(id.slice(1));
+            if (!editableAt(row, index)) inspect(rowIndex, index, true);
+          }}
           onCellEditingStarted={()=>setInspector(null)}
           onCellEditingStopped={event=>inspect(event.rowIndex??-1,Number(event.column.getColId().replace("c","")))}
           onCellKeyDown={event=>{const key=(event.event as KeyboardEvent)?.key;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].includes(key))setTimeout(()=>inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex),0);}}

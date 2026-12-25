@@ -21,7 +21,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');const as
   await p.reload();await cell(0,1).waitFor();await p.waitForTimeout(400);assert.equal(await p.locator('.ag-header-cell[col-id="c3"]').count(),0);assert((await p.locator('.ag-header-cell[col-id="c1"]').boundingBox()).x<(await p.locator('.ag-header-cell[col-id="c0"]').boundingBox()).x,'冻结列位于其他数据列左侧');
   await cell(0,2).click();await p.evaluate(()=>{window.clipboard='9.99\t{"k":2}';});assert.equal(await p.evaluate(()=>window.grid.current.pasteFromClipboard()),2);
   let pasted=(await p.evaluate(()=>window.grid.current.getChanges()))[0].changes;assert.deepEqual(pasted.map(c=>c.column),['amount','document']);
-  await p.evaluate(()=>window.grid.current.copySelected());assert((await p.evaluate(()=>window.copied)).startsWith('2\t1\t9.99\t{"k":2}\t'),'复制跟随可见列顺序');await p.evaluate(()=>window.grid.current.discard());
+  await cell(0,2).click({button:'right'});
+  await p.getByRole('menuitem',{name:'复制',exact:true}).hover();
+  await p.getByRole('menuitem',{name:'复制行',exact:true}).click();
+  await p.waitForFunction(()=>typeof window.copied==='string');
+  const snapshot=await p.evaluate(()=>window.readTyped());
+  assert.deepEqual(snapshot.columns.map(column=>column.name),['count','id','amount','document','binary','nullable']);
+  assert.deepEqual(snapshot.rows[0].slice(0,4),[['int',2],['int',1],['decimal','9.99'],['json','{"k":2}']]);
+  assert((await p.evaluate(()=>window.copied)).startsWith('2\t1\t9.99\t"{""k"":2}"\t'));
+  await p.evaluate(()=>window.grid.current.discard());
   await p.getByRole('button',{name:'列管理',exact:true}).click();await p.getByRole('button',{name:'恢复默认',exact:true}).click();await p.keyboard.press('Escape');await p.locator('.ag-header-cell[col-id="c3"]').waitFor();await p.waitForTimeout(400);
   console.log(`PASS ${engine}: dock numeric/decimal/full baseline, invalid buffer guard, discard/commit staging, columns hide/pin/order/reset/persistence`);
  }

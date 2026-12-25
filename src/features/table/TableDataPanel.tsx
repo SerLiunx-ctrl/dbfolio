@@ -264,10 +264,10 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
     save: () => commit(), discard: discardChanges,
     preview: () => {if(detailError)throw Error("请修正或废弃详情中的无效输入");return api.gridPreviewChanges(tab.sessionId, tab.database, tab.schema ?? null, tab.table, changes);},
   }, changes.length > 0 || detailError!==null);
-  const copySelected = async () => {
+  const copyCell = async () => {
     try {
-      const count = await gridRef.current?.copySelected();
-      if (count) notify.success("已复制", `${count} 行，可粘贴为新行或粘贴到 Excel`);
+      const count = await gridRef.current?.copyCell();
+      if (count) notify.success("已复制单元格");
     } catch (error) {
       notify.error(error, "复制失败");
     }
@@ -379,7 +379,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             删除行
           </Button>
         </Tooltip></>}
-        <Button size="small" icon={<CopyRegular />} onClick={() => void copySelected()}>
+        <Button size="small" icon={<CopyRegular />} title="复制当前单元格" onClick={() => void copyCell()}>
           复制
         </Button>
         {detail.kind === "table" && <Tooltip

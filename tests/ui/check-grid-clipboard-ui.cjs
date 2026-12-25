@@ -24,6 +24,50 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await cell(0,3).click({button:'right'});await grouped('复制 SQL','复制为 UPDATE 语句…');await p.getByRole('button',{name:'复制 SQL',exact:true}).click();await p.waitForFunction(()=>window.copied?.startsWith('UPDATE '));assert((await p.evaluate(()=>window.copied)).includes(' WHERE '));await p.getByRole('button',{name:'关闭',exact:true}).click();
   results.push({engine,appendTyped:true,blankMenu:true,rightClickTarget:true,emptyAndNullDistinct:true,autoIncrementOmitted:true,externalTypedOverwrite:true,atomicFailure:true,insertAndUpdatePreview:true,noImmediateWrite:true});console.log('PASS',engine,'行复制/空白菜单/追加/精确类型/SQL/原子校验');
  }
+ await go('sqlite');
+ await copy();
+ assert.deepEqual((await p.evaluate(()=>window.readTyped())).rows[0][0],['int',1]);
+ const notes='第一行\n带\t制表和"引号"';
+ await cell(0,3).click();
+ await p.keyboard.press('Control+c');
+ await p.waitForFunction(text=>window.copied===text,notes);
+ assert.equal(await p.evaluate(()=>window.readTyped()),null,'键盘复制单元格后清除行快照');
+ await cell(1,0).click();
+ await p.keyboard.press('Meta+c');
+ await p.waitForFunction(()=>window.copied==='2');
+
+ await cell(0,0).dblclick();
+ const inspector=p.locator('.dw-grid-inspector');
+ await inspector.getByRole('status').filter({hasText:'只读'}).waitFor();
+ await p.waitForFunction(()=>window.editorText()==='1'&&window.editorState().options?.readOnly===true);
+ assert(await inspector.getByRole('checkbox',{name:'NULL',exact:true}).isDisabled());
+ const detailInput=inspector.getByRole('textbox',{name:'单元格详情内容'});
+ await detailInput.focus();
+ await p.keyboard.press('Control+a');
+ await p.keyboard.type('9');
+ assert.equal(await p.evaluate(()=>window.editorText()),'1');
+ assert.deepEqual(await p.evaluate(()=>window.grid.current.getChanges()),[]);
+ await inspector.getByRole('button',{name:'复制',exact:true}).click();
+ await p.waitForFunction(()=>window.copied==='1');
+ await inspector.getByRole('button',{name:'关闭单元格详情',exact:true}).click();
+
+ await cell(0,1).dblclick();
+ const editableInput=cell(0,1).locator('input');
+ await editableInput.fill('42');
+ await editableInput.press('Enter');
+ await p.waitForFunction(()=>window.grid.current.getChanges().length===1);
+ const changed=await p.evaluate(()=>window.grid.current.getChanges());
+ assert.deepEqual(changed[0].changes,[{column:'count',oldValue:['int',2],newValue:['int',42]}]);
+ assert.equal(await p.evaluate(()=>window.calls.filter(v=>['grid_commit','update_cell'].includes(v.c)).length),0);
+
+ await go('sqlite','&parent');
+ await copy();
+ await cell(0,2).click();
+ await p.getByRole('button',{name:'复制',exact:true}).click();
+ await p.waitForFunction(()=>window.copied==='1.25');
+ assert.equal(await p.evaluate(()=>window.readTyped()),null,'工具栏复制单元格后清除行快照');
+ console.log('PASS 表数据快捷键与工具栏复制单元格，原主键只读详情，可写单元格原位编辑');
+
  for(const text of ['"abc"','"not closed','a\tb\n第二行']){
   await go('sqlite','&literalCell='+encodeURIComponent(text));await cell(0,3).click({button:'right'});await grouped('复制','复制单元格');await p.waitForFunction(text=>window.copied===text,text);
   await cell(1,3).click({button:'right'});await grouped('粘贴','粘贴到当前单元格');await p.waitForFunction(()=>window.grid.current.getChanges().length===1);const changes=await p.evaluate(()=>window.grid.current.getChanges());assert.equal(changes[0].changes.length,1);assert.deepEqual(changes[0].changes[0].newValue,['text',text]);
@@ -32,5 +76,5 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  await go('sqlite');await copy();await p.evaluate(()=>window.emptyRows());await p.waitForFunction(()=>!document.querySelector('.ag-row'));await blank();await grouped('粘贴','粘贴为新行（待提交）');await cell(0,1).waitFor();await p.keyboard.press('Escape');assert.equal((await p.evaluate(()=>window.grid.current.getChanges())).length,1);
  await go('sqlite');await p.evaluate(()=>{window.blockClipboard=true;window.clipboard='\t3';window.pastePromise=window.grid.current.pasteAsRows().then(()=>null,e=>String(e));});await p.waitForFunction(()=>!!window.releaseClipboard);await p.evaluate(()=>window.refresh());await p.waitForTimeout(100);await p.evaluate(()=>{window.blockClipboard=false;window.releaseClipboard();});assert((await p.evaluate(()=>window.pastePromise)).includes('目标已变化'));assert.deepEqual(await p.evaluate(()=>window.grid.current.getChanges()),[]);
  await go('sqlite','&readonly');await blank();assert.equal(await p.getByRole('menuitem',{name:'粘贴',exact:true}).count(),0);await p.keyboard.press('Escape');
- assert.deepEqual(errors,[]);fs.writeFileSync('.qa/grid61-ui.json',JSON.stringify({results,manualPrimaryKeyEditable:true,readOnlyProtected:true,rawCellQuotedMultilineRoundtrip:true,emptyTableAppend:true,stalePasteRejected:true,passed:true},null,2));
+ assert.deepEqual(errors,[]);fs.writeFileSync('.qa/grid61-ui.json',JSON.stringify({results,manualPrimaryKeyEditable:true,readOnlyProtected:true,focusedCellCopy:true,protectedPrimaryKeyInspector:true,rawCellQuotedMultilineRoundtrip:true,emptyTableAppend:true,stalePasteRejected:true,passed:true},null,2));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

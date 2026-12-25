@@ -22,6 +22,31 @@ const fs = require('node:fs');
     await copyMenu(2,1,'复制行');snapshot=await typed();assert.deepEqual(snapshot.rows.map(row=>row[0][1]),[3],'右键未选中行应替换旧选择目标');
     assert.equal(await page.locator('.ag-row-selected').count(),1);
 
+    await cell(0,1).click();
+    await page.keyboard.press('Control+c');
+    await page.waitForFunction(()=>window.clipboard==='甲\t引号"多\r\n行');
+    assert.equal(await typed(),null,'快捷键始终复制当前查询结果单元格');
+    await cell(2,0).click();
+    await page.keyboard.press('Meta+c');
+    await page.waitForFunction(()=>window.clipboard==='3');
+
+    await copyMenu(0,0,'复制行');
+    assert(await typed(),'保留右键整行复制入口');
+    await cell(0,5).click();
+    assert.equal(await page.evaluate(()=>window.resultHandle.current.copyCell()),1);
+    assert.equal(await page.evaluate(()=>window.clipboard),'12345678901234567890.1234');
+    assert.equal(await typed(),null);
+
+    await cell(0,0).dblclick();
+    const inspector=page.locator('.dw-grid-inspector');
+    await inspector.getByRole('status').filter({hasText:'只读'}).waitFor();
+    assert.equal(await inspector.locator('.dw-inspector-meta strong').textContent(),'id');
+    assert(await inspector.getByRole('checkbox',{name:'NULL',exact:true}).isDisabled());
+    await inspector.getByRole('textbox',{name:'单元格详情内容'}).waitFor();
+    await inspector.getByRole('button',{name:'复制',exact:true}).click();
+    await page.waitForFunction(()=>window.clipboard==='1');
+    await inspector.getByRole('button',{name:'关闭单元格详情',exact:true}).click();
+
     await open();await selectPair();
     const blank=await page.locator('.ag-root-wrapper').boundingBox();assert(blank);
     await page.mouse.click(blank.x+30,blank.y+blank.height*0.7,{button:'right'});
@@ -68,6 +93,6 @@ const fs = require('node:fs');
     assert.equal(await page.evaluate(()=>window.calls.filter(c=>['grid_commit','update_cell','transaction_execute'].includes(c.command)).length),0);
     assert.deepEqual(errors,[]);
     fs.mkdirSync('.qa',{recursive:true});await page.screenshot({path:'.qa/alpha61-result-grid-clipboard.png'});
-    console.log('PASS 查询结果右键目标、多选、空白菜单、显示列顺序、NULL/空串/精确值/分隔符保真、只读SQL目标选择/INSERT与UPDATE生成、上下文禁用、复制错误反馈，无直接写库入口');
+    console.log('PASS 查询结果快捷键复制单元格、双击只读详情、右键目标、多选、空白菜单、显示列顺序、NULL/空串/精确值/分隔符保真、只读SQL目标选择/INSERT与UPDATE生成、上下文禁用、复制错误反馈，无直接写库入口');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

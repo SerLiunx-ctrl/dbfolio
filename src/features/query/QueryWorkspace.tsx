@@ -626,9 +626,10 @@ export function QueryWorkspace({ tab, active }: Props) {
             appearance="subtle"
             size="small"
             icon={<CopyRegular />}
+            title="复制当前单元格"
             disabled={!result || result.rows.length === 0}
             onClick={() => {
-              void resultGridRef.current?.copySelected();
+              void resultGridRef.current?.copyCell();
             }}
           >
             复制

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {objectCapabilities} from './objectCapabilities';
 import {TableViewTabs} from './TableViewTabs';
 import { openAnalysis } from "../analysis/AnalysisWorkspace";
@@ -168,7 +169,7 @@ export function TableWorkspace({ tab, active }: Props) {
     useFocusMode.setState({active:false});
     const settings = useSettingsStore.getState();
     if (settings.sidebarCollapsed) {
-      void settings.setSidebarCollapsed(false).catch(error => notify.error(error, "保存侧栏状态失败"));
+      void settings.setSidebarCollapsed(false).catch(error => notify.error(error, tr("保存侧栏状态失败")));
     }
     useExplorerStore.setState({tableReveal:{
       sessionId:tab.sessionId, database:tab.database, schema:tab.schema, table:tab.table,
@@ -192,11 +193,11 @@ export function TableWorkspace({ tab, active }: Props) {
         <span className={styles.title}>{fullName}</span>
         {detail && (
           <Tag size="small" appearance="brand">
-            {capabilities?.materialized ? "物化视图" : detail.kind === "view" ? "视图" : "表"}
+            {capabilities?.materialized ? tr("物化视图") : detail.kind === "view" ? tr("视图") : tr("表")}
           </Tag>
         )}
         <Button size="small" appearance="subtle" icon={<MyLocationRegular />}
-          aria-label="在对象浏览器中定位" title="在对象浏览器中定位"
+          aria-label={tr("在对象浏览器中定位")} title={tr("在对象浏览器中定位")}
           disabled={!connected} onClick={locateTable}/>
         <div className={styles.spacer} />
 
@@ -205,15 +206,13 @@ export function TableWorkspace({ tab, active }: Props) {
           size="small"
           icon={<CodeRegular />}
           onClick={openSelectQuery}
-        >
-          新建查询
-        </Button>
+        >{tr("新建查询")}</Button>
 
-        {objectTable&&<Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} onClick={()=>useTabStore.getState().openEr(tab.sessionId,tab.database,{table:tab.table,schema:tab.schema})}>查看关联</Button>}
-        <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} onClick={()=>useTabStore.getState().openDictionary(tab.sessionId,tab.database,{table:tab.table,schema:tab.schema})}>数据字典</Button>
-        {supportsTriggers&&<Button size="small" appearance="subtle" icon={<FlashRegular/>} onClick={()=>useTabStore.getState().openTriggers(tab.sessionId,tab.database,tab.table,tab.schema)}>触发器</Button>}
-        <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} disabled={!session} title="新建独立分析，预填当前对象的 SQL，不使用当前数据页或筛选" onClick={()=>{if(!session)return;const plan=newPlan(tab.sessionId,tab.database);plan.metadataSource={table:tab.table,schema:tab.schema??""};plan.name=(tab.table+" 分析").slice(0,120);plan.query="SELECT * FROM "+qualifiedTableSql(session.engine,tab.database,tab.schema,tab.table)+";";openAnalysis(plan);}}>新建分析</Button>
-        {objectTable&&session?.engine!=="dameng"&&<Button size="small" appearance="subtle" icon={<AddRegular/>} onClick={()=>window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:tab.sessionId,database:tab.database,schema:tab.schema??null,object:tab.table}}))}>数据生成</Button>}
+        {objectTable&&<Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} onClick={()=>useTabStore.getState().openEr(tab.sessionId,tab.database,{table:tab.table,schema:tab.schema})}>{tr("查看关联")}</Button>}
+        <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} onClick={()=>useTabStore.getState().openDictionary(tab.sessionId,tab.database,{table:tab.table,schema:tab.schema})}>{tr("数据字典")}</Button>
+        {supportsTriggers&&<Button size="small" appearance="subtle" icon={<FlashRegular/>} onClick={()=>useTabStore.getState().openTriggers(tab.sessionId,tab.database,tab.table,tab.schema)}>{tr("触发器")}</Button>}
+        <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} disabled={!session} title={tr("新建独立分析，预填当前对象的 SQL，不使用当前数据页或筛选")} onClick={()=>{if(!session)return;const plan=newPlan(tab.sessionId,tab.database);plan.metadataSource={table:tab.table,schema:tab.schema??""};plan.name=(tab.table+tr(" 分析")).slice(0,120);plan.query="SELECT * FROM "+qualifiedTableSql(session.engine,tab.database,tab.schema,tab.table)+";";openAnalysis(plan);}}>{tr("新建分析")}</Button>
+        {objectTable&&session?.engine!=="dameng"&&<Button size="small" appearance="subtle" icon={<AddRegular/>} onClick={()=>window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:tab.sessionId,database:tab.database,schema:tab.schema??null,object:tab.table}}))}>{tr("数据生成")}</Button>}
 
         {currentView!=="info"&&<Button
           appearance="subtle"
@@ -221,20 +220,18 @@ export function TableWorkspace({ tab, active }: Props) {
           icon={loading ? <Spinner size="tiny" /> : <ArrowClockwiseRegular />}
           disabled={loading}
           onClick={async () => { if (await confirmEdits(e => e.tabId === tab.id)) await load(); }}
-        >
-          刷新元数据
-        </Button>}
+        >{tr("刷新元数据")}</Button>}
       </div>
       {detail&&<TableViewTabs view={currentView} onSelect={selectView} indexes={capabilities?.indexes??false} foreignKeys={capabilities?.foreignKeys??false} counts={detail?{columns:detail.columns.length,indexes:detail.indexes.length,foreignKeys:detail.foreignKeys.length}:undefined}/>}
       <div className={styles.content}>
         {loading && !detail ? (
           <div className={styles.centered}>
-            <Spinner label="加载对象信息…" />
+            <Spinner label={tr("加载对象信息…")} />
           </div>
         ) : error && !detail ? (
           <div className={styles.centered}>
             <span>{error}</span>
-            <Button onClick={() => void load()}>重试</Button>
+            <Button onClick={() => void load()}>{tr("重试")}</Button>
           </div>
         ) : detail && session ? (
           <>
@@ -321,7 +318,7 @@ export function TableWorkspace({ tab, active }: Props) {
           </>
         ) : null}
         {session === undefined && (
-          <div className={styles.centered}>会话已不存在，请关闭此页签</div>
+          <div className={styles.centered}>{tr("会话已不存在，请关闭此页签")}</div>
         )}
       </div>
     </div>

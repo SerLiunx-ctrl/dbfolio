@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {createPortal} from 'react-dom';
 import { GridFind } from './GridFind';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ export function useGridLayout(scope: string, columns: {name:string;rawType:strin
     if (cached.size >= 100 && !cached.has(key)) cached.delete(cached.keys().next().value!);
     cached.set(key,state);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(()=>{timer.current=null;void api.settingsSet(key,JSON.stringify(state)).catch(e=>notify.error(e,'列布局保存失败'));},250);
+    timer.current = setTimeout(()=>{timer.current=null;void api.settingsSet(key,JSON.stringify(state)).catch(e=>notify.error(e,tr("列布局保存失败")));},250);
     setRevision(v=>v+1);
   };
   useEffect(()=>{
@@ -81,18 +82,18 @@ export function GridColumns({layout,columns}:{layout:ReturnType<typeof useGridLa
   const states=grid&&!grid.isDestroyed()?grid.getColumnState().filter(c=>/^c\d+$/.test(c.colId)):[];
   const visible=states.filter(c=>!c.hide).length;
   const {change} = layout;
-  return <Popover open={layout.columnsOpen} onOpenChange={(_,data)=>layout.setColumnsOpen(data.open)} positioning={{position:'below',align:'end'}}><PopoverTrigger disableButtonEnhancement><Button size="small" appearance="secondary" className="dw-grid-toolbar-action" aria-label="列管理" title="列管理" icon={<TableSettingsRegular/>} disabled={!grid}>列管理</Button></PopoverTrigger>
-    <PopoverSurface className="dw-grid-columns"><div className="dw-grid-column-heading"><strong>列管理</strong><Button size="small" onClick={layout.reset}>恢复默认</Button></div>
-      <Input size="small" aria-label="搜索列" placeholder="搜索列名" value={search} onChange={(_,d)=>setSearch(d.value)}/>
+  return <Popover open={layout.columnsOpen} onOpenChange={(_,data)=>layout.setColumnsOpen(data.open)} positioning={{position:'below',align:'end'}}><PopoverTrigger disableButtonEnhancement><Button size="small" appearance="secondary" className="dw-grid-toolbar-action" aria-label={tr("列管理")} title={tr("列管理")} icon={<TableSettingsRegular/>} disabled={!grid}>{tr("列管理")}</Button></PopoverTrigger>
+    <PopoverSurface className="dw-grid-columns"><div className="dw-grid-column-heading"><strong>{tr("列管理")}</strong><Button size="small" onClick={layout.reset}>{tr("恢复默认")}</Button></div>
+      <Input size="small" aria-label={tr("搜索列")} placeholder={tr("搜索列名")} value={search} onChange={(_,d)=>setSearch(d.value)}/>
       <div className="dw-grid-column-list">{states.map((s,index)=>{const c=columns[Number(s.colId.slice(1))];if(!c||!c.name.toLowerCase().includes(search.toLowerCase()))return null;
         return <div className="dw-grid-column-item" key={s.colId}>
-          <Checkbox aria-label={`显示列 ${c.name}`} checked={!s.hide} disabled={!s.hide&&visible<=1} onChange={(_,d)=>change({colId:s.colId,hide:!d.checked})}/>
+          <Checkbox aria-label={tr("显示列 {0}", c.name)} checked={!s.hide} disabled={!s.hide&&visible<=1} onChange={(_,d)=>change({colId:s.colId,hide:!d.checked})}/>
           <span title={`${c.name} · ${c.rawType}`}>{c.name}<small>{c.rawType}</small></span>
-          <Select size="small" aria-label={`冻结列 ${c.name}`} value={s.pinned==='left'||s.pinned==='right'?s.pinned:''} onChange={(_,d)=>change({colId:s.colId,pinned:d.value==='left'?'left':d.value==='right'?'right':null})}><option value="">不冻结</option><option value="left">左侧</option><option value="right">右侧</option></Select>
-          <Button size="small" aria-label={`上移列 ${c.name}`} disabled={index===0} onClick={()=>{grid?.moveColumns([s.colId],Math.max(0,(grid.getAllGridColumns().findIndex(c=>c.getColId()===s.colId)??1)-1));layout.persist();}}>↑</Button>
-          <Button size="small" aria-label={`下移列 ${c.name}`} disabled={index===states.length-1} onClick={()=>{grid?.moveColumns([s.colId],(grid.getAllGridColumns().findIndex(c=>c.getColId()===s.colId)??0)+1);layout.persist();}}>↓</Button>
+          <Select size="small" aria-label={tr("冻结列 {0}", c.name)} value={s.pinned==='left'||s.pinned==='right'?s.pinned:''} onChange={(_,d)=>change({colId:s.colId,pinned:d.value==='left'?'left':d.value==='right'?'right':null})}><option value="">{tr("不冻结")}</option><option value="left">{tr("左侧")}</option><option value="right">{tr("右侧")}</option></Select>
+          <Button size="small" aria-label={tr("上移列 {0}", c.name)} disabled={index===0} onClick={()=>{grid?.moveColumns([s.colId],Math.max(0,(grid.getAllGridColumns().findIndex(c=>c.getColId()===s.colId)??1)-1));layout.persist();}}>↑</Button>
+          <Button size="small" aria-label={tr("下移列 {0}", c.name)} disabled={index===states.length-1} onClick={()=>{grid?.moveColumns([s.colId],(grid.getAllGridColumns().findIndex(c=>c.getColId()===s.colId)??0)+1);layout.persist();}}>↓</Button>
         </div>;
-      })}</div><small>拖动表头也可调整顺序；至少保留一列。</small>
+      })}</div><small>{tr("拖动表头也可调整顺序；至少保留一列。")}</small>
     </PopoverSurface></Popover>;
 }
 
@@ -123,7 +124,7 @@ export function GridWorkbench({children,tools,inspector,onClose,layout,toolbarHo
   const drag=useRef<{start:number;initial:number;scale:number;size:DockSize}|null>(null);
   const notify=useNotify();
   useEffect(()=>{if(savedSize)return;let alive=true;void api.settingsGet('dw.gridDock.v1').then(text=>{if(!alive||touched.current||!text)return;try{const v=JSON.parse(text);const next:DockSize={side:v.side==='right'?'right':'bottom',height:Math.max(140,Math.min(900,Number(v.height)||240)),width:Math.max(260,Math.min(1200,Number(v.width)||440))};savedSize=next;setSize(next);}catch{/* 默认尺寸 */}}).catch(()=>{});return()=>{alive=false;};},[]);
-  const save=(v:DockSize)=>{touched.current=true;savedSize=v;setSize(v);void api.settingsSet('dw.gridDock.v1',JSON.stringify(v)).catch(e=>notify.error(e,'详情布局保存失败'));};
+  const save=(v:DockSize)=>{touched.current=true;savedSize=v;setSize(v);void api.settingsSet('dw.gridDock.v1',JSON.stringify(v)).catch(e=>notify.error(e,tr("详情布局保存失败")));};
   return <div ref={root} className="dw-grid-workbench"><div className="dw-grid-tools" data-external={!!toolbarHost}><GridFind grid={grid} root={root} buttonHost={toolbarHost}/>{toolbarHost?createPortal(tools,toolbarHost):tools}</div><div className={`dw-grid-split dw-grid-split-${size.side}`}>
     <div className="dw-grid-main"
       onContextMenuCapture={event => {
@@ -142,25 +143,25 @@ export function GridWorkbench({children,tools,inspector,onClose,layout,toolbarHo
       {children}
     </div>
     {columnMenu && menuColumn && (
-      <ActionContextMenu label="网格右键菜单" x={columnMenu.x} y={columnMenu.y} onClose={()=>setColumnMenu(null)}>
-        <ContextMenuSubmenu label="冻结" icon={<PinRegular/>}>
-          <MenuItem icon={<PanelLeftRegular/>} disabled={menuColumn.pinned === 'left'} onClick={()=>updateMenuColumn({pinned:'left'})}>冻结在左侧</MenuItem>
-          <MenuItem icon={<PanelRightRegular/>} disabled={menuColumn.pinned === 'right'} onClick={()=>updateMenuColumn({pinned:'right'})}>冻结在右侧</MenuItem>
-          <MenuItem icon={<PinOffRegular/>} disabled={!menuColumn.pinned} onClick={()=>updateMenuColumn({pinned:null})}>取消冻结</MenuItem>
+      <ActionContextMenu label={tr("网格右键菜单")} x={columnMenu.x} y={columnMenu.y} onClose={()=>setColumnMenu(null)}>
+        <ContextMenuSubmenu label={tr("冻结")} icon={<PinRegular/>}>
+          <MenuItem icon={<PanelLeftRegular/>} disabled={menuColumn.pinned === 'left'} onClick={()=>updateMenuColumn({pinned:'left'})}>{tr("冻结在左侧")}</MenuItem>
+          <MenuItem icon={<PanelRightRegular/>} disabled={menuColumn.pinned === 'right'} onClick={()=>updateMenuColumn({pinned:'right'})}>{tr("冻结在右侧")}</MenuItem>
+          <MenuItem icon={<PinOffRegular/>} disabled={!menuColumn.pinned} onClick={()=>updateMenuColumn({pinned:null})}>{tr("取消冻结")}</MenuItem>
         </ContextMenuSubmenu>
-        <MenuItem icon={<EyeOffRegular/>} disabled={visibleColumns.length <= 1} onClick={()=>updateMenuColumn({hide:true})}>隐藏此列</MenuItem>
+        <MenuItem icon={<EyeOffRegular/>} disabled={visibleColumns.length <= 1} onClick={()=>updateMenuColumn({hide:true})}>{tr("隐藏此列")}</MenuItem>
         <MenuItem icon={<TableSettingsRegular/>} onClick={()=>{
           setColumnMenu(null);
           layout.setColumnsOpen(true);
-        }}>列管理…</MenuItem>
+        }}>{tr("列管理…")}</MenuItem>
       </ActionContextMenu>
     )}
-    {inspector&&<><div role="separator" aria-label="调整单元格详情尺寸" aria-orientation={size.side==='bottom'?'horizontal':'vertical'} tabIndex={0} className="dw-grid-splitter"
+    {inspector&&<><div role="separator" aria-label={tr("调整单元格详情尺寸")} aria-orientation={size.side==='bottom'?'horizontal':'vertical'} tabIndex={0} className="dw-grid-splitter"
       onPointerDown={e=>{const r=root.current!;drag.current={start:size.side==='bottom'?e.clientY:e.clientX,initial:size.side==='bottom'?size.height:size.width,scale:r.getBoundingClientRect().width/r.offsetWidth,size};e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{const d=drag.current;if(!d)return;const delta=(d.start-(size.side==='bottom'?e.clientY:e.clientX))/d.scale;const next={...size,[size.side==='bottom'?'height':'width']:Math.max(size.side==='bottom'?140:260,Math.min(size.side==='bottom'?900:1200,d.initial+delta))};touched.current=true;setSize(next);}}
       onPointerUp={e=>{if(drag.current){drag.current=null;save(size);e.currentTarget.releasePointerCapture(e.pointerId);}}}
       onPointerCancel={()=>{if(drag.current)setSize(drag.current.size);drag.current=null;}}
       onKeyDown={e=>{const delta=e.key==='ArrowUp'||e.key==='ArrowLeft'?20:e.key==='ArrowDown'||e.key==='ArrowRight'?-20:0;if(delta){e.preventDefault();save({...size,[size.side==='bottom'?'height':'width']:Math.max(size.side==='bottom'?140:260,Math.min(size.side==='bottom'?900:1200,(size.side==='bottom'?size.height:size.width)+delta))});}}}/>
-      <section aria-label="单元格详情" className="dw-grid-inspector" style={size.side==='bottom'?{height:size.height}:{width:size.width}}><div className="dw-grid-inspector-bar"><strong>单元格详情</strong><span/><GridIconButton label={size.side==='bottom'?'停靠右侧':'停靠底部'} icon={size.side==='bottom'?<PanelRightRegular/>:<PanelBottomRegular/>} onClick={()=>save({...size,side:size.side==='bottom'?'right':'bottom'})}/><GridIconButton label="关闭单元格详情" icon={<DismissRegular/>} onClick={onClose}/></div>{inspector}</section></>}
+      <section aria-label={tr("单元格详情")} className="dw-grid-inspector" style={size.side==='bottom'?{height:size.height}:{width:size.width}}><div className="dw-grid-inspector-bar"><strong>{tr("单元格详情")}</strong><span/><GridIconButton label={size.side==='bottom'?tr("停靠右侧"):tr("停靠底部")} icon={size.side==='bottom'?<PanelRightRegular/>:<PanelBottomRegular/>} onClick={()=>save({...size,side:size.side==='bottom'?'right':'bottom'})}/><GridIconButton label={tr("关闭单元格详情")} icon={<DismissRegular/>} onClick={onClose}/></div>{inspector}</section></>}
   </div></div>;
 }

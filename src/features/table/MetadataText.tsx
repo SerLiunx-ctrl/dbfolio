@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../../ipc";
 import type { ColumnMeta, ForeignKeyMeta, TableMeta } from "../../ipc/types";
@@ -11,9 +12,9 @@ export function TypedColumns({ names, columns, suffixes = [], onColumnClick, lin
     const column = columns?.find(c => c.name === name);
     return <Fragment key={i}>{i > 0 && ", "}<span
       className="dw-metadata-column"
-      title={column ? `${name} · ${column.rawType}` : `${name} · 类型未获取`}
+      title={column ? `${name} · ${column.rawType}` : tr("{0} · 类型未获取", name)}
     ><span className="dw-metadata-name">{column && onColumnClick ? <button type="button" className="dw-metadata-column-link"
-      aria-label={linkLabel?.(name) ?? `在结构中定位字段 ${name}`} title={linkLabel?.(name) ?? `在结构中定位字段 ${name}`}
+      aria-label={linkLabel?.(name) ?? tr("在结构中定位字段 {0}", name)} title={linkLabel?.(name) ?? tr("在结构中定位字段 {0}", name)}
       onClick={event => { event.stopPropagation(); onColumnClick(name); }}
       onDoubleClick={event => event.stopPropagation()}
       onKeyDown={event => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}
@@ -23,11 +24,11 @@ export function TypedColumns({ names, columns, suffixes = [], onColumnClick, lin
 
 export function MetadataTag({ value, category }: { value: string; category: "index" | "method" | "rule" }) {
   const colors: Record<string, string> = category === "index"
-    ? { "主键": "number", "唯一": "date", "普通": "text" }
+    ? { [tr("主键")]: "number", [tr("唯一")]: "date", [tr("普通")]: "text" }
     : category === "method"
       ? { BTREE: "number", HASH: "date", FULLTEXT: "text", GIN: "document", GIST: "boolean", SPGIST: "boolean", BRIN: "text", RTREE: "document" }
       : { CASCADE: "boolean", "SET NULL": "date", "SET DEFAULT": "document", RESTRICT: "text", "NO ACTION": "number" };
-  const color = colors[value.toUpperCase()];
+  const color = colors[category === "index" ? value : value.toUpperCase()];
   return <span className="dw-metadata-tag" style={color ? { color: `var(--dw-value-${color})` } : undefined}>{value || "—"}</span>;
 }
 

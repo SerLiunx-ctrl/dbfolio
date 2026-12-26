@@ -1,1 +1,9 @@
-<!doctype html><html><head><meta charset="UTF-8"></head><body style="margin:0"><div id="root"></div><script type="module" src="/tests/fixtures/readonly-actions.tsx"></script></body></html>
+<!doctype html><html><head><meta charset="UTF-8"></head><body style="margin:0"><div id="root"></div><script type="module">
+  if (new URLSearchParams(location.search).get("lang") === "en") {
+    const { configureLanguage } = await import("/src/i18n.ts");
+    document.documentElement.lang = "en";
+    configureLanguage("en", "en", (await import("/src/i18n/en.ts")).default);
+    await import("/src/english.css");
+  }
+  await import("./readonly-actions.tsx");
+</script></body></html>

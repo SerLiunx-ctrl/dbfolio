@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { api } from "../../ipc";
 import { trackedInvoke } from "../../ipc/taskInvoke";
@@ -73,7 +74,7 @@ export function newDocument(): DesignDocument {
 export function importedDocument(imported: ImportBaseline): DesignDocument {
   return {
     ...newDocument(),
-    name: `${imported.design.database} 迁移方案`,
+    name: tr("{0} 迁移方案", imported.design.database),
     design: normalizeDesign(structuredClone(imported.design)),
     imported,
   };
@@ -82,7 +83,7 @@ export function importedDocument(imported: ImportBaseline): DesignDocument {
 export function normalizeDesign(design: DesignPlan): DesignPlan {
   if (!design || !Object.prototype.hasOwnProperty.call(designEngines, design.engine) ||
       typeof design.database !== "string" || !Array.isArray(design.tables)) {
-    throw Error("数据库设计方案格式无效");
+    throw Error(tr("数据库设计方案格式无效"));
   }
   const strings = (values: string[] | undefined) => Array.isArray(values) ? values.filter(value => typeof value === "string") : [];
   const baseline = newColumn(design.engine);
@@ -98,7 +99,7 @@ export function normalizeDesign(design: DesignPlan): DesignPlan {
             index.columns.some(column => !column || typeof column.name !== "string")) ||
           table.foreignKeys.some(key => !key || typeof key.name !== "string" || typeof key.refTable !== "string" ||
             !Array.isArray(key.columns) || !Array.isArray(key.refColumns))) {
-        throw Error("数据库设计的表结构格式无效");
+        throw Error(tr("数据库设计的表结构格式无效"));
       }
       const ids = new Set<string>();
       const columns = table.columns.map(column => {
@@ -115,17 +116,17 @@ export async function readDesigns(): Promise<DesignDocument[]> {
   const raw = await api.settingsGet(libraryKey);
   if (raw === null) return [];
   const saved = JSON.parse(raw) as { version: number; items: DesignDocument[] };
-  if (saved?.version !== 1 || !Array.isArray(saved.items)) throw Error("已保存方案格式无效，原记录仍保留");
+  if (saved?.version !== 1 || !Array.isArray(saved.items)) throw Error(tr("已保存方案格式无效，原记录仍保留"));
   const ids = new Set<string>();
   return saved.items.map(item => {
     if (!item || typeof item.id !== "string" || ids.has(item.id) || typeof item.name !== "string" ||
         typeof item.requirement !== "string" || typeof item.savedAt !== "string") {
-      throw Error("已保存方案记录损坏，原记录仍保留");
+      throw Error(tr("已保存方案记录损坏，原记录仍保留"));
     }
     const design = normalizeDesign(item.design);
     if (item.imported !== undefined) {
       validateImported(item.imported);
-      if (design.engine !== "mysql" || design.database !== item.imported.design.database) throw Error("迁移方案与导入的原始结构不匹配");
+      if (design.engine !== "mysql" || design.database !== item.imported.design.database) throw Error(tr("迁移方案与导入的原始结构不匹配"));
     }
     ids.add(item.id);
     return { ...item, design };
@@ -138,7 +139,7 @@ function validateImported(baseline: ImportBaseline) {
       !strings(baseline.reservedNames) || !strings(baseline.warnings) || !baseline.protectedTables ||
       typeof baseline.protectedTables !== "object" || Array.isArray(baseline.protectedTables) ||
       !Object.values(baseline.protectedTables).every(strings)) {
-    throw Error("导入的原始结构格式无效");
+    throw Error(tr("导入的原始结构格式无效"));
   }
   normalizeDesign(baseline.design);
 }
@@ -150,7 +151,7 @@ export function persistDesign(document: DesignDocument) {
     const items = [saved, ...current.filter(item => item.id !== saved.id)];
     const raw = JSON.stringify({ version: 1, items });
     if (items.length > 100 || new TextEncoder().encode(raw).byteLength > 2 * 1024 * 1024) {
-      throw Error("最多保存 100 个方案，总大小不超过 2 MiB");
+      throw Error(tr("最多保存 100 个方案，总大小不超过 2 MiB"));
     }
     await api.settingsSet(libraryKey, raw);
     return { saved, items };

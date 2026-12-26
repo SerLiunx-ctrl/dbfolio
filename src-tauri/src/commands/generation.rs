@@ -51,7 +51,7 @@ pub async fn generation_describe(
             adapters::resolve(&state, &target).await?.describe().await
         })
         .await
-        .map_err(|_| g::invalid("读取目标结构超时"))?
+        .map_err(|_| g::invalid(crate::i18n::tr!("读取目标结构超时")))?
     })
     .await
 }
@@ -93,7 +93,7 @@ pub async fn generation_write(
     task_id: Option<String>,
 ) -> AppResult<WriteReport> {
     if state.generation.get(&id)?.plan.target.session_id != session_id {
-        return Err(g::invalid("批次会话不匹配"));
+        return Err(g::invalid(crate::i18n::tr!("批次会话不匹配")));
     }
     state.tasks.scope(task_id, g::write(&state, &id)).await
 }
@@ -107,7 +107,7 @@ pub async fn generation_export(
     task_id: Option<String>,
 ) -> AppResult<serde_json::Value> {
     if state.generation.get(&id)?.plan.target.session_id != session_id {
-        return Err(g::invalid("批次会话不匹配"));
+        return Err(g::invalid(crate::i18n::tr!("批次会话不匹配")));
     }
     state
         .tasks
@@ -130,7 +130,7 @@ pub async fn generation_suggest(
 pub async fn generation_template_read(path: String) -> AppResult<String> {
     let meta = tokio::fs::metadata(&path).await?;
     if meta.len() > 128 * 1024 {
-        return Err(g::invalid("模板超过 128 KiB"));
+        return Err(g::invalid(crate::i18n::tr!("模板超过 128 KiB")));
     }
     Ok(tokio::fs::read_to_string(path).await?)
 }
@@ -138,11 +138,11 @@ pub async fn generation_template_read(path: String) -> AppResult<String> {
 pub async fn generation_template_write(path: String, text: String) -> AppResult<()> {
     let value: serde_json::Value = serde_json::from_str(&text)?;
     if text.len() > 128 * 1024 || value["version"] != 1 {
-        return Err(g::invalid("模板格式无效"));
+        return Err(g::invalid(crate::i18n::tr!("模板格式无效")));
     }
     let path = std::path::Path::new(&path);
     if !path.is_absolute() {
-        return Err(g::invalid("请选择绝对路径"));
+        return Err(g::invalid(crate::i18n::tr!("请选择绝对路径")));
     }
     let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
     use std::io::Write;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { DbValue } from "../../ipc/types";
 import { quoteIdent } from "../grid/value";
 
@@ -11,7 +12,7 @@ export function integerCursor(value: DbValue | undefined): string | null {
   return /^-?\d+$/.test(text) ? text : null;
 }
 export function keysetSql(sql: string, engine: string, key: string, cursor: string | null): string {
-  if (cursor !== null && !/^-?\d+$/.test(cursor)) throw new Error("无效的分页游标");
+  if (cursor !== null && !/^-?\d+$/.test(cursor)) throw new Error(tr("无效的分页游标"));
   const column = quoteIdent(engine, key);
   return `${sql}${cursor === null ? "" : ` WHERE ${column} > ${cursor}`} ORDER BY ${column} ASC`;
 }

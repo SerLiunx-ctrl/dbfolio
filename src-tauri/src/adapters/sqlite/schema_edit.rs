@@ -21,7 +21,7 @@ pub async fn run(
     spec: &DdlSpec,
     apply: bool,
 ) -> AppResult<Vec<String>> {
-    let table = target(spec).ok_or_else(|| invalid("不支持的 SQLite 结构操作"))?;
+    let table = target(spec).ok_or_else(|| invalid(crate::i18n::tr!("不支持的 SQLite 结构操作")))?;
     // 独立连接上的 PRAGMA 不污染查询连接；事务错误/取消时由 Transaction 自动回滚。
     let options = SqliteConnectOptions::new()
         .filename(path)
@@ -35,9 +35,9 @@ pub async fn run(
             .bind(table)
             .fetch_optional(&mut *tx)
             .await?
-            .ok_or_else(|| invalid("表不存在或为视图"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("表不存在或为视图")))?;
     if meta.raw_ddl.as_deref() != Some(raw.as_str()) {
-        return Err(invalid("表结构已变化，请刷新后重试"));
+        return Err(invalid(crate::i18n::tr!("表结构已变化，请刷新后重试")));
     }
     let mut statements = Vec::new();
     let mut renames = Vec::new();
@@ -75,7 +75,7 @@ pub async fn run(
                         .columns
                         .iter()
                         .position(|c| c.name.value == *column)
-                        .ok_or_else(|| invalid("字段不存在"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr!("字段不存在")))?;
                     let item = create.columns.remove(pos);
                     let index = if position.first {
                         0
@@ -84,7 +84,7 @@ pub async fn run(
                             .columns
                             .iter()
                             .position(|c| &c.name.value == after)
-                            .ok_or_else(|| invalid("目标位置不存在"))?
+                            .ok_or_else(|| invalid(crate::i18n::tr!("目标位置不存在")))?
                             + 1
                     } else {
                         create.columns.len()
@@ -121,7 +121,7 @@ pub async fn run(
                                 .any(|c| c.name.value.eq_ignore_ascii_case(alias))
                         })
                         .ok_or_else(|| {
-                            invalid("所有隐藏 rowid 别名均被占用，无法保留行标识，请通过 SQL 管理")
+                            invalid(crate::i18n::tr!("所有隐藏 rowid 别名均被占用，无法保留行标识，请通过 SQL 管理"))
                         })?;
                     columns.insert(0, ident(rowid));
                 }
@@ -170,7 +170,7 @@ pub async fn run(
         }
     }
     if statements.is_empty() {
-        return Err(invalid("没有需要保存的列修改"));
+        return Err(invalid(crate::i18n::tr!("没有需要保存的列修改")));
     }
     if apply {
         for sql in &statements {
@@ -181,8 +181,8 @@ pub async fn run(
             .await?;
         if let Some(row) = violations.first() {
             let name: String = row.try_get(0)?;
-            return Err(invalid(format!(
-                "外键检查未通过（{name}），本次全部修改已回滚"
+            return Err(invalid(crate::i18n::fmt!(
+                "外键检查未通过（{name}），本次全部修改已回滚", name = name
             )));
         }
         tx.commit().await?;

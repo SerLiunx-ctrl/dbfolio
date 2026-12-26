@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Button, Dropdown, Input, Option, Spinner, tokens } from "@fluentui/react-components";
 import { SearchRegular, StarRegular, TargetRegular } from "@fluentui/react-icons";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -139,7 +140,7 @@ export function ObjectFinder({ sessionId, redis, databases, preferredDatabase, v
     if (version !== fieldVersion.current) return;
     setFields({ key: fieldKey, matches: found });
     setFieldSearchKey(undefined);
-    if (failed) notify.error("有 " + failed + " 个对象的字段读取失败，搜索结果不完整。", "字段搜索部分失败");
+    if (failed) notify.error(tr("有 ") + failed + tr(" 个对象的字段读取失败，搜索结果不完整。"), tr("字段搜索部分失败"));
   };
 
   const resetSearch = () => {
@@ -167,7 +168,7 @@ export function ObjectFinder({ sessionId, redis, databases, preferredDatabase, v
   return <div className="dw-object-finder">
     <div className="dw-object-finder-row">
       <Button appearance="subtle" size="small" icon={<StarRegular />} aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(value => !value)}>
-        {sessionFavorites.length ? "收藏 · " + sessionFavorites.length : "收藏"}
+        {sessionFavorites.length ? tr("收藏 · ") + sessionFavorites.length : tr("收藏")}
       </Button>
       {redis && visibilityControl}
     </div>
@@ -180,44 +181,44 @@ export function ObjectFinder({ sessionId, redis, databases, preferredDatabase, v
           </Button>
           <FavoriteButton item={item} />
         </div>;
-      }) : <span style={{ fontSize: 12, color: tokens.colorNeutralForeground3 }}>悬停对象并点击星标，即可添加收藏。</span>}
+      }) : <span style={{ fontSize: 12, color: tokens.colorNeutralForeground3 }}>{tr("悬停对象并点击星标，即可添加收藏。")}</span>}
     </div>}
     {!redis && <>
       <div className="dw-object-finder-row">
         <Input ref={input} size="small" className="dw-object-search-input" contentBefore={<SearchRegular />}
-          aria-label="搜索表名或注释" placeholder="搜索表名 / 注释" value={query}
+          aria-label={tr("搜索表名或注释")} placeholder={tr("搜索表名 / 注释")} value={query}
           onChange={(_, data) => setQuery(data.value)} onKeyDown={event => navigateResults(event, -1)} />
         {visibilityControl}
       </div>
       {search && <div className="dw-object-finder-row">
-        <span className="dw-object-search-note">搜索范围</span>
-        <Dropdown size="small" className="dw-object-search-scope" aria-label="搜索范围"
-          placeholder="暂无可见数据库" disabled={!databases.length}
-          value={databases.length ? (scopeValue === "all" ? "当前会话的可见数据库" : selectedDatabase?.name ?? "当前数据库 · " + currentDatabase?.name) : undefined}
+        <span className="dw-object-search-note">{tr("搜索范围")}</span>
+        <Dropdown size="small" className="dw-object-search-scope" aria-label={tr("搜索范围")}
+          placeholder={tr("暂无可见数据库")} disabled={!databases.length}
+          value={databases.length ? (scopeValue === "all" ? tr("当前会话的可见数据库") : selectedDatabase?.name ?? tr("当前数据库 · ") + currentDatabase?.name) : undefined}
           selectedOptions={[scopeValue]} onOptionSelect={(_, data) => setScope(data.optionValue ?? "current")}>
-          <Option value="current">{currentDatabase ? "当前数据库 · " + currentDatabase.name : "当前数据库"}</Option>
-          <Option value="all">当前会话的可见数据库</Option>
+          <Option value="current">{currentDatabase ? tr("当前数据库 · ") + currentDatabase.name : tr("当前数据库")}</Option>
+          <Option value="all">{tr("当前会话的可见数据库")}</Option>
           {databases.map(item => <Option value={JSON.stringify(item.name)} key={item.name}>{item.name}</Option>)}
         </Dropdown>
       </div>}
       {search && scopeNames.length > 0 && <>
         <div className="dw-object-search-status">
-          <Button size="small" disabled={directoryBusy || fieldsBusy || !objects.length} onClick={() => void searchFields()}>同时搜索字段</Button>
-          {directoryBusy || fieldsBusy ? <Spinner size="tiny" label={fieldsBusy ? "搜索字段…" : "加载对象…"} /> :
-            <span className="dw-object-search-note" role="status">{matches.length} 个匹配{fieldMatches ? "（含字段）" : ""}</span>}
+          <Button size="small" disabled={directoryBusy || fieldsBusy || !objects.length} onClick={() => void searchFields()}>{tr("同时搜索字段")}</Button>
+          {directoryBusy || fieldsBusy ? <Spinner size="tiny" label={fieldsBusy ? tr("搜索字段…") : tr("加载对象…")} /> :
+            <span className="dw-object-search-note" role="status">{matches.length}{tr(" 个匹配")}{fieldMatches ? tr("（含字段）") : ""}</span>}
         </div>
         {directory?.key === directoryKey && directory.failed > 0 && <div className="dw-object-search-status">
-          <span className="dw-object-search-note" role="status">{directory.failed} 个数据库读取失败</span>
-          <Button size="small" appearance="subtle" onClick={() => setRetry(value => value + 1)}>重试</Button>
+          <span className="dw-object-search-note" role="status">{directory.failed}{tr(" 个数据库读取失败")}</span>
+          <Button size="small" appearance="subtle" onClick={() => setRetry(value => value + 1)}>{tr("重试")}</Button>
         </div>}
-        {matches.length > 0 && <ul ref={results} className="dw-object-search-results" aria-label="对象搜索结果">
+        {matches.length > 0 && <ul ref={results} className="dw-object-search-results" aria-label={tr("对象搜索结果")}>
           {matches.map((item, index) => {
             const { database, table } = item;
             const name = qualifiedName(item);
             const scopeLabel = [database, table.schema].filter(Boolean).join(".");
             const fieldsLabel = fieldMatches?.[objectKey(item)]?.join(", ");
             return <li key={objectKey(item)} className="dw-object-finder-row" onKeyDown={event => navigateResults(event, index)}>
-              <Button appearance="subtle" size="small" className="dw-object-search-open" aria-label={"打开 " + name}
+              <Button appearance="subtle" size="small" className="dw-object-search-open" aria-label={tr("打开 ") + name}
                 title={[name, table.comment, fieldsLabel].filter(Boolean).join(" · ")} onClick={() => openResult(item)}>
                 <span className="dw-object-search-label">
                   <span className="dw-object-ellipsis">{table.name}</span>
@@ -225,7 +226,7 @@ export function ObjectFinder({ sessionId, redis, databases, preferredDatabase, v
                 </span>
               </Button>
               <Button appearance="subtle" size="small" className="dw-object-search-locate" icon={<TargetRegular />}
-                aria-label={"在对象树中定位 " + name} title="在对象树中定位"
+                aria-label={tr("在对象树中定位 ") + name} title={tr("在对象树中定位")}
                 onClick={() => { setQuery(""); onLocate(database, table); }} />
               <FavoriteButton item={{ sessionId, database, schema: table.schema, kind: "table", name: table.name }} />
             </li>;

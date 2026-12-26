@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import Markdown from 'react-markdown';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useNotify } from '../../app/toast';
@@ -13,9 +14,9 @@ export function ReleaseNotes({text}:{text:string}) {
   return <div className="dw-release-notes"><Markdown skipHtml urlTransform={url=>externalUrl(url)??''} components={{
     a:({href,children})=>{
       const url=externalUrl(href);
-      return url?<a href={url} onClick={event=>{event.preventDefault();void openUrl(url).catch(e=>notify.error(e,'打开链接失败'));}}>{children}</a>:<span>{children}</span>;
+      return url?<a href={url} onClick={event=>{event.preventDefault();void openUrl(url).catch(e=>notify.error(e,tr("打开链接失败")));}}>{children}</a>:<span>{children}</span>;
     },
     // 发布说明只呈现文字；不执行 HTML，也不自动请求外部图片。
-    img:({alt})=><span>{alt??'图片'}</span>,
-  }}>{text||'此版本未提供更新说明。'}</Markdown></div>;
+    img:({alt})=><span>{alt??tr("图片")}</span>,
+  }}>{text||tr("此版本未提供更新说明。")}</Markdown></div>;
 }

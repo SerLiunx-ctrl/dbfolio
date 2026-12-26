@@ -1,19 +1,20 @@
+import { tr } from "../i18n";
 import { isMacDesktopApp } from "./platform";
 
 export const SHORTCUTS = [
-  { id: "save", label: "保存当前编辑内容", scope: "编辑工作区", key: "Ctrl+S" },
-  { id: "execute", label: "执行 SQL / 查询 / 命令", scope: "对应的查询输入区", key: "Ctrl+Enter" },
-  { id: "formatSql", label: "格式化 SQL", scope: "SQL 编辑器", key: "Ctrl+Shift+F" },
-  { id: "findData", label: "查找已加载数据", scope: "数据浏览网格", key: "Ctrl+F" },
-  { id: "quickOpen", label: "快速打开", scope: "应用窗口", key: "Ctrl+P" },
-  { id: "focus", label: "切换专注模式", scope: "应用窗口", key: "Ctrl+Shift+J" },
-  { id: "reopen", label: "重新打开关闭的页签", scope: "应用窗口", key: "Ctrl+Shift+T" },
-  { id: "undoLocal", label: "撤销本地收藏、分组和布局操作", scope: "应用窗口", key: "Ctrl+Alt+Z" },
-  { id: "settings", label: "打开首选项", scope: "应用窗口", key: "Ctrl+," },
-  { id: "sidebar", label: "展开 / 收起侧栏", scope: "应用窗口", key: "Ctrl+B" },
-  { id: "zoomIn", label: "放大", scope: "ER 画布优先，其余为界面", key: "Ctrl+=" },
-  { id: "zoomOut", label: "缩小", scope: "ER 画布优先，其余为界面", key: "Ctrl+-" },
-  { id: "zoomReset", label: "恢复 100%", scope: "ER 画布优先，其余为界面", key: "Ctrl+0" },
+  { id: "save", label: tr("保存当前编辑内容"), scope: tr("编辑工作区"), key: "Ctrl+S" },
+  { id: "execute", label: tr("执行 SQL / 查询 / 命令"), scope: tr("对应的查询输入区"), key: "Ctrl+Enter" },
+  { id: "formatSql", label: tr("格式化 SQL"), scope: tr("SQL 编辑器"), key: "Ctrl+Shift+F" },
+  { id: "findData", label: tr("查找已加载数据"), scope: tr("数据浏览网格"), key: "Ctrl+F" },
+  { id: "quickOpen", label: tr("快速打开"), scope: tr("应用窗口"), key: "Ctrl+P" },
+  { id: "focus", label: tr("切换专注模式"), scope: tr("应用窗口"), key: "Ctrl+Shift+J" },
+  { id: "reopen", label: tr("重新打开关闭的页签"), scope: tr("应用窗口"), key: "Ctrl+Shift+T" },
+  { id: "undoLocal", label: tr("撤销本地收藏、分组和布局操作"), scope: tr("应用窗口"), key: "Ctrl+Alt+Z" },
+  { id: "settings", label: tr("打开首选项"), scope: tr("应用窗口"), key: "Ctrl+," },
+  { id: "sidebar", label: tr("展开 / 收起侧栏"), scope: tr("应用窗口"), key: "Ctrl+B" },
+  { id: "zoomIn", label: tr("放大"), scope: tr("ER 画布优先，其余为界面"), key: "Ctrl+=" },
+  { id: "zoomOut", label: tr("缩小"), scope: tr("ER 画布优先，其余为界面"), key: "Ctrl+-" },
+  { id: "zoomReset", label: tr("恢复 100%"), scope: tr("ER 画布优先，其余为界面"), key: "Ctrl+0" },
 ] as const;
 
 export type ShortcutId = typeof SHORTCUTS[number]["id"];
@@ -39,7 +40,7 @@ const MAC_GLYPHS: Record<string, string> = {
 };
 
 export function displayShortcut(key: string, platform = getShortcutPlatform()): string {
-  if (!key) return "未设置";
+  if (!key) return tr("未设置");
   if (platform === "windows") return key.replace(/=$/, "+");
   const parts = key.split("+");
   const base = parts.pop() ?? "";
@@ -103,19 +104,19 @@ export function bindingError(key: string, id: ShortcutId, platform = getShortcut
   const mac = platform === "macos";
   if (mac && (MAC_SYSTEM.has(key) || (key === MAC_SETTINGS_SHORTCUT && id !== "settings")
     || key === "Cmd+`" || key === "Cmd+Shift+`")) {
-    return "此组合由 macOS 或应用菜单保留，请选择其它按键";
+    return tr("此组合由 macOS 或应用菜单保留，请选择其它按键");
   }
   const allowedModifiers = mac ? MODIFIERS : MODIFIERS.slice(1);
   const canonical = allowedModifiers.filter(modifier => parts.includes(modifier));
   const command = parts.includes("Ctrl") || (mac ? parts.includes("Cmd") : parts.includes("Alt"));
   if (parts.join("+") !== canonical.join("+") || (!command && !/^F(?:[1-9]|1[0-2])$/.test(base))) {
-    return mac ? "请使用 Command / Control 组合或 F1～F12 功能键" : "请使用 Ctrl / Alt 组合或 F1～F12 功能键";
+    return mac ? tr("请使用 Command / Control 组合或 F1～F12 功能键") : tr("请使用 Ctrl / Alt 组合或 F1～F12 功能键");
   }
-  if (!BASE_KEY.test(base)) return "不支持此按键，请重新录入";
-  if (!mac && WINDOWS_SYSTEM.has(key)) return "此组合由 Windows 保留，请选择其它按键";
+  if (!BASE_KEY.test(base)) return tr("不支持此按键，请重新录入");
+  if (!mac && WINDOWS_SYSTEM.has(key)) return tr("此组合由 Windows 保留，请选择其它按键");
   if (CTRL_EDITOR.has(key) || (mac && MAC_EDITOR.has(key))
     || (id !== "findData" && (key === "Ctrl+F" || (mac && key === "Cmd+F")))) {
-    return "此组合保留给编辑器的文本操作";
+    return tr("此组合保留给编辑器的文本操作");
   }
   return "";
 }
@@ -126,9 +127,9 @@ export function bindingsErrors(bindings: Bindings, platform = getShortcutPlatfor
   for (const { id, label } of SHORTCUTS) {
     const key = bindings[id];
     const error = bindingError(key, id, platform);
-    if (error) errors.push(`${label}：${error}`);
+    if (error) errors.push(tr("{0}：{1}", label, error));
     if (!key) continue;
-    if (used.has(key)) errors.push(`${label}与${used.get(key)}使用相同按键 ${displayShortcut(key, platform)}`);
+    if (used.has(key)) errors.push(tr("{0}与{1}使用相同按键 {2}", label, used.get(key), displayShortcut(key, platform)));
     used.set(key, label);
   }
   return errors;

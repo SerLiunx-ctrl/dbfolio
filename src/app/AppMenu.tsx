@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -104,7 +105,7 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
     tasks: () => emit("dw:tasks"),
     about: () => window.dispatchEvent(new CustomEvent("dw:about", { detail: { nativeMenu: native } })),
     updates: () => emit("dw:updates"),
-    quit: () => void getCurrentWindow().close().catch(error => notify.error(error, "退出失败")),
+    quit: () => void getCurrentWindow().close().catch(error => notify.error(error, tr("退出失败"))),
   }), [native, notify, onNewSession, onSettings, onSync]);
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
       if (disposed) stop();
       else unlisten = stop;
     }).catch(error => {
-      if (!disposed) notify.error(error, "接收系统菜单操作失败");
+      if (!disposed) notify.error(error, tr("接收系统菜单操作失败"));
     });
     return () => { disposed = true; unlisten?.(); };
   }, [actions, native, notify]);
@@ -144,47 +145,47 @@ export function AppMenu({ onNewSession, onSync, onSettings, native = false }: Ap
         canImport, canManageObjects, canGenerate, canReopen, sidebarCollapsed: collapsed, focusActive: focus,
         settingsShortcut: settingsShortcut === MAC_SETTINGS_SHORTCUT && !recording,
       },
-    }).catch(error => notify.error(error, "同步系统菜单状态失败"));
+    }).catch(error => notify.error(error, tr("同步系统菜单状态失败")));
   }, [canImport, canManageObjects, canGenerate, canReopen, collapsed, focus, native, notify, recording, settingsShortcut]);
 
   if (native) return null;
-  return <nav className={styles.menu} aria-label="应用菜单">
-    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>文件</Button></MenuTrigger>
+  return <nav className={styles.menu} aria-label={tr("应用菜单")}>
+    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>{tr("文件")}</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<AddRegular />} onClick={actions["new-session"]}>新建连接…</MenuItem>
-        <MenuItem icon={<ArrowDownloadRegular />} disabled={!canImport} onClick={actions["import-sql"]}>导入 SQL 文件…</MenuItem>
-        <MenuItem icon={<ArrowExportRegular />} onClick={actions["export-sql"]}>导出 SQL 文件…</MenuItem>
+        <MenuItem icon={<AddRegular />} onClick={actions["new-session"]}>{tr("新建连接…")}</MenuItem>
+        <MenuItem icon={<ArrowDownloadRegular />} disabled={!canImport} onClick={actions["import-sql"]}>{tr("导入 SQL 文件…")}</MenuItem>
+        <MenuItem icon={<ArrowExportRegular />} onClick={actions["export-sql"]}>{tr("导出 SQL 文件…")}</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<SettingsRegular />} secondaryContent={settingsKey} onClick={actions.settings}>首选项</MenuItem>
+        <MenuItem icon={<SettingsRegular />} secondaryContent={settingsKey} onClick={actions.settings}>{tr("首选项")}</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
-    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>视图</Button></MenuTrigger>
+    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>{tr("视图")}</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<PanelLeftRegular />} secondaryContent={sidebarKey} onClick={actions["toggle-sidebar"]}>{collapsed || focus ? "显示" : "收起"}会话栏</MenuItem>
-        <MenuItem icon={<FullScreenMaximizeRegular />} secondaryContent={focusKey} onClick={actions["toggle-focus"]}>{focus ? "退出" : "进入"}专注模式</MenuItem>
-        <MenuItem icon={<AppFolderRegular />} onClick={actions["workspace-layouts"]}>工作区布局…</MenuItem>
+        <MenuItem icon={<PanelLeftRegular />} secondaryContent={sidebarKey} onClick={actions["toggle-sidebar"]}>{collapsed || focus ? tr("显示会话栏") : tr("收起会话栏")}</MenuItem>
+        <MenuItem icon={<FullScreenMaximizeRegular />} secondaryContent={focusKey} onClick={actions["toggle-focus"]}>{focus ? tr("退出专注模式") : tr("进入专注模式")}</MenuItem>
+        <MenuItem icon={<AppFolderRegular />} onClick={actions["workspace-layouts"]}>{tr("工作区布局…")}</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<ArrowResetRegular />} secondaryContent={reopenKey} disabled={!canReopen} onClick={actions["reopen-tab"]}>重新打开关闭的页签</MenuItem>
+        <MenuItem icon={<ArrowResetRegular />} secondaryContent={reopenKey} disabled={!canReopen} onClick={actions["reopen-tab"]}>{tr("重新打开关闭的页签")}</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
-    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>工具</Button></MenuTrigger>
-      <MenuPopover><MenuList aria-label="工具">
-        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.sync}>数据同步…</MenuItem>
-        <MenuItem icon={<AddRegular />} disabled={!canGenerate} onClick={actions.generation}>数据生成…</MenuItem>
-        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={actions["manage-mysql-objects"]}>MySQL 数据库对象…</MenuItem>
+    <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" className={styles.trigger}>{tr("工具")}</Button></MenuTrigger>
+      <MenuPopover><MenuList aria-label={tr("工具")}>
+        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.sync}>{tr("数据同步…")}</MenuItem>
+        <MenuItem icon={<AddRegular />} disabled={!canGenerate} onClick={actions.generation}>{tr("数据生成…")}</MenuItem>
+        <MenuItem icon={<DatabaseRegular />} disabled={!canManageObjects} onClick={actions["manage-mysql-objects"]}>{tr("MySQL 数据库对象…")}</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<DataBarVerticalRegular />} onClick={actions.analysis}>数据分析…</MenuItem>
-        <MenuItem icon={<SparkleRegular />} onClick={actions["database-design"]}>AI 数据库设计</MenuItem>
+        <MenuItem icon={<DataBarVerticalRegular />} onClick={actions.analysis}>{tr("数据分析…")}</MenuItem>
+        <MenuItem icon={<SparkleRegular />} onClick={actions["database-design"]}>{tr("AI 数据库设计")}</MenuItem>
         <MenuDivider />
-        <MenuItem icon={<SearchRegular />} secondaryContent={quickOpenKey} onClick={actions["quick-open"]}>快速打开…</MenuItem>
-        <MenuItem icon={<HistoryRegular />} onClick={actions.history}>历史中心</MenuItem>
-        <MenuItem icon={<TaskListSquareLtrRegular />} onClick={actions.tasks}>任务中心</MenuItem>
+        <MenuItem icon={<SearchRegular />} secondaryContent={quickOpenKey} onClick={actions["quick-open"]}>{tr("快速打开…")}</MenuItem>
+        <MenuItem icon={<HistoryRegular />} onClick={actions.history}>{tr("历史中心")}</MenuItem>
+        <MenuItem icon={<TaskListSquareLtrRegular />} onClick={actions.tasks}>{tr("任务中心")}</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
-    <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} appearance="subtle" className={styles.trigger}>帮助</Button></MenuTrigger>
+    <Menu><MenuTrigger disableButtonEnhancement><Button {...aboutReturnFocus} appearance="subtle" className={styles.trigger}>{tr("帮助")}</Button></MenuTrigger>
       <MenuPopover><MenuList>
-        <MenuItem icon={<InfoRegular />} onClick={actions.about}>关于 DBFolio</MenuItem>
-        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.updates}>检查更新…</MenuItem>
+        <MenuItem icon={<InfoRegular />} onClick={actions.about}>{tr("关于 DBFolio")}</MenuItem>
+        <MenuItem icon={<ArrowSyncRegular />} onClick={actions.updates}>{tr("检查更新…")}</MenuItem>
       </MenuList></MenuPopover>
     </Menu>
   </nav>;

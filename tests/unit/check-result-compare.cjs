@@ -1,5 +1,5 @@
-const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
-function load(path){const module={exports:{}};new Function('require','module','exports',ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(()=>({}),module,module.exports);return module.exports;}
+const assert = require('node:assert/strict');
+const { load } = require('./load-ts.cjs');
 const {compareResults,snapshotResult}=load('src/features/compare/model.ts');
 const data=rows=>({columns:[{name:'id',rawType:'bigint'},{name:'amount',rawType:'decimal'}],rows,affected:null});
 const a=data([[['int','9007199254740993'],['decimal','1.00']],[['int','2'],['null',null]],[['int','3'],['text','old']]]);

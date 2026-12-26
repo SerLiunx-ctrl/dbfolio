@@ -86,7 +86,7 @@ impl Reader {
     fn new(sql: &str) -> AppResult<Self> {
         let tokens = Tokenizer::new(&MySqlDialect {}, sql)
             .tokenize()
-            .map_err(|e| invalid(format!("脚本解析失败：{e}")))?;
+            .map_err(|e| invalid(crate::i18n::fmt!("脚本解析失败：{e}", e = e)))?;
         Ok(Self {
             tokens: tokens
                 .into_iter()
@@ -100,35 +100,35 @@ impl Reader {
             .tokens
             .get(self.at)
             .cloned()
-            .ok_or_else(|| invalid("脚本语句不完整"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("脚本语句不完整")))?;
         self.at += 1;
         Ok(t)
     }
     fn word(&mut self) -> AppResult<String> {
         match self.take()? {
             Token::Word(w) => Ok(w.value.to_ascii_lowercase()),
-            _ => Err(invalid("脚本此处需要名称")),
+            _ => Err(invalid(crate::i18n::tr!("脚本此处需要名称"))),
         }
     }
     fn keyword(&mut self, word: &str) -> AppResult<()> {
         if self.word()? == word {
             Ok(())
         } else {
-            Err(invalid(format!("脚本此处需要 {word}")))
+            Err(invalid(crate::i18n::fmt!("脚本此处需要 {word}", word = word)))
         }
     }
     fn token(&mut self, token: Token) -> AppResult<()> {
         if self.take()? == token {
             Ok(())
         } else {
-            Err(invalid("脚本表达式格式不支持"))
+            Err(invalid(crate::i18n::tr!("脚本表达式格式不支持")))
         }
     }
     fn literal(&mut self) -> AppResult<String> {
         match self.take()? {
             Token::SingleQuotedString(s) => Ok(s),
             _ => Err(invalid(
-                "动态 SQL 目前需要单引号字符串；支持固定 SQL 或 IF(EXISTS(...), SQL, SQL)",
+                crate::i18n::tr!("动态 SQL 目前需要单引号字符串；支持固定 SQL 或 IF(EXISTS(...), SQL, SQL)"),
             )),
         }
     }
@@ -137,13 +137,13 @@ impl Reader {
         let value = match token {
             Token::Word(w) if w.quote_style.is_none() => w.value,
             Token::AtSign => format!("@{}", self.word()?),
-            _ => return Err(invalid("脚本需要 @变量名；不支持系统变量或服务器设置")),
+            _ => return Err(invalid(crate::i18n::tr!("脚本需要 @变量名；不支持系统变量或服务器设置"))),
         };
         let name = value
             .strip_prefix('@')
             .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
             .ok_or_else(|| {
-                invalid("脚本变量名仅支持 @ 后接字母、数字和下划线，不支持 @@ 系统变量")
+                invalid(crate::i18n::tr!("脚本变量名仅支持 @ 后接字母、数字和下划线，不支持 @@ 系统变量"))
             })?;
         Ok(name.to_ascii_lowercase())
     }
@@ -152,7 +152,7 @@ impl Reader {
             Ok(())
         } else {
             Err(invalid(
-                "脚本包含不支持的附加表达式；不会忽略或直接执行该内容",
+                crate::i18n::tr!("脚本包含不支持的附加表达式；不会忽略或直接执行该内容"),
             ))
         }
     }
@@ -172,7 +172,7 @@ impl Reader {
         let table = self.word()?;
         if !["columns", "statistics", "tables"].contains(&table.as_str()) {
             return Err(invalid(
-                "迁移条件仅支持当前数据库的 columns/statistics/tables 元数据存在性检查",
+                crate::i18n::tr!("迁移条件仅支持当前数据库的 columns/statistics/tables 元数据存在性检查"),
             ));
         }
         self.keyword("where")?;
@@ -183,12 +183,12 @@ impl Reader {
             self.token(Token::Eq)?;
             if column == "table_schema" {
                 if schema {
-                    return Err(invalid("元数据条件重复指定 table_schema"));
+                    return Err(invalid(crate::i18n::tr!("元数据条件重复指定 table_schema")));
                 }
                 schema = true;
                 if matches!(self.tokens.get(self.at), Some(Token::SingleQuotedString(_))) {
                     if self.literal()? != database {
-                        return Err(invalid("迁移元数据检查必须限定当前选中的数据库"));
+                        return Err(invalid(crate::i18n::tr!("迁移元数据检查必须限定当前选中的数据库")));
                     }
                 } else {
                     self.keyword("database")?;
@@ -201,7 +201,7 @@ impl Reader {
                     || table == "statistics" && column == "index_name";
                 if !permitted || filters.iter().any(|(c, _)| c == &column) {
                     return Err(invalid(
-                        "迁移元数据条件仅支持 table_name、column_name 或 index_name 的等值匹配",
+                        crate::i18n::tr!("迁移元数据条件仅支持 table_name、column_name 或 index_name 的等值匹配"),
                     ));
                 }
                 filters.push((column, self.literal()?));
@@ -213,7 +213,7 @@ impl Reader {
         }
         if !schema || !filters.iter().any(|(c, _)| c == "table_name") {
             return Err(invalid(
-                "迁移元数据检查必须包含 table_schema=DATABASE() 和 table_name 条件",
+                crate::i18n::tr!("迁移元数据检查必须包含 table_schema=DATABASE() 和 table_name 条件"),
             ));
         }
         self.token(Token::RParen)?;
@@ -281,9 +281,9 @@ fn validate_sql(
     force: bool,
 ) -> AppResult<()> {
     let mut script = mysql_script::Script::new(Cursor::new(sql.as_bytes()));
-    let statement = script.next()?.ok_or_else(|| invalid("动态 SQL 不能为空"))?;
+    let statement = script.next()?.ok_or_else(|| invalid(crate::i18n::tr!("动态 SQL 不能为空")))?;
     if script.next()?.is_some() {
-        return Err(invalid("每个动态 SQL 分支只允许一条语句"));
+        return Err(invalid(crate::i18n::tr!("每个动态 SQL 分支只允许一条语句")));
     }
     // No client directives, connection-state changes or nested dynamic evaluation.
     if ![
@@ -292,11 +292,11 @@ fn validate_sql(
     ]
     .contains(&query::first_keyword(&statement.sql).as_str())
     {
-        return Err(invalid("查询脚本仅支持查询、数据及表结构语句；事务控制、USE、服务器设置和存储程序请使用对应入口"));
+        return Err(invalid(crate::i18n::tr!("查询脚本仅支持查询、数据及表结构语句；事务控制、USE、服务器设置和存储程序请使用对应入口")));
     }
     if program_header(&statement.sql)? {
         return Err(invalid(
-            "查询脚本不支持存储程序定义或嵌套动态执行，请使用数据库对象管理或 SQL 文件导入",
+            crate::i18n::tr!("查询脚本不支持存储程序定义或嵌套动态执行，请使用数据库对象管理或 SQL 文件导入"),
         ));
     }
     database_access::sql(allowed, database, &statement.sql)?;
@@ -323,13 +323,13 @@ pub fn plan(
         return Ok(None);
     }
     if text.len() > 16 * 1024 * 1024 {
-        return Err(invalid("查询脚本超过 16 MiB，请使用 SQL 文件导入"));
+        return Err(invalid(crate::i18n::tr!("查询脚本超过 16 MiB，请使用 SQL 文件导入")));
     }
     let mut parser = mysql_script::Script::new(Cursor::new(text.as_bytes()));
     let mut statements = Vec::new();
     while let Some(s) = parser.next()? {
         if statements.len() >= 1000 {
-            return Err(invalid("查询脚本最多 1000 条语句，请使用 SQL 文件导入"));
+            return Err(invalid(crate::i18n::tr!("查询脚本最多 1000 条语句，请使用 SQL 文件导入")));
         }
         statements.push(s);
     }
@@ -371,7 +371,7 @@ pub fn plan(
                     let candidates = variables
                         .get(&variable)
                         .ok_or_else(|| {
-                            invalid("PREPARE 引用的变量未在本段脚本 SET；请选中完整脚本执行")
+                            invalid(crate::i18n::tr!("PREPARE 引用的变量未在本段脚本 SET；请选中完整脚本执行"))
                         })?
                         .clone();
                     prepared.insert(name.clone(), candidates);
@@ -381,7 +381,7 @@ pub fn plan(
                     let name = r.word()?;
                     r.end()?;
                     if !prepared.contains_key(&name) {
-                        return Err(invalid("EXECUTE 未在本段脚本 PREPARE；请选中完整脚本执行"));
+                        return Err(invalid(crate::i18n::tr!("EXECUTE 未在本段脚本 PREPARE；请选中完整脚本执行")));
                     }
                     Step::Execute(name)
                 }
@@ -390,7 +390,7 @@ pub fn plan(
                     let name = r.word()?;
                     r.end()?;
                     if prepared.remove(&name).is_none() {
-                        return Err(invalid("DEALLOCATE 引用了未准备的语句"));
+                        return Err(invalid(crate::i18n::tr!("DEALLOCATE 引用了未准备的语句")));
                     }
                     Step::Deallocate(name)
                 }
@@ -403,9 +403,9 @@ pub fn plan(
         })()
         .map_err(|e| match e {
             AppError::Dangerous(reason) => {
-                AppError::Dangerous(format!("脚本第 {} 行：{reason}；确认前整段未执行", s.line))
+                AppError::Dangerous(crate::i18n::fmt!("脚本第 {} 行：{reason}；确认前整段未执行", s.line, reason = reason))
             }
-            other => invalid(format!("脚本第 {} 行预检失败：{other}；整段未执行", s.line)),
+            other => invalid(crate::i18n::fmt!("脚本第 {} 行预检失败：{other}；整段未执行", s.line, other = other)),
         })?;
         steps.push((s.line, step));
     }
@@ -467,12 +467,12 @@ pub async fn execute(
         .await?;
     if mysql_script::nonstandard_quotes(&mode) {
         return Err(invalid(
-            "查询脚本暂不支持 ANSI_QUOTES 或 NO_BACKSLASH_ESCAPES；整段未执行",
+            crate::i18n::tr!("查询脚本暂不支持 ANSI_QUOTES 或 NO_BACKSLASH_ESCAPES；整段未执行"),
         ));
     }
     if autocommit != 1 {
         return Err(invalid(
-            "查询脚本需要默认自动提交连接；整段未执行，请使用手动事务入口管理事务",
+            crate::i18n::tr!("查询脚本需要默认自动提交连接；整段未执行，请使用手动事务入口管理事务"),
         ));
     }
     *ctx.conn_id.lock().await = Some(
@@ -485,12 +485,12 @@ pub async fn execute(
         for (index,(line,step)) in plan.steps.iter().enumerate(){
             let result=async {
                 crate::tasks::checkpoint()?;
-                if ctx.is_cancelled() {return Err(AppError::Cancelled("脚本已取消".into()));}
+                if ctx.is_cancelled() {return Err(AppError::Cancelled(crate::i18n::tr!("脚本已取消").into()));}
                 let sql=match step {
                     Step::Set(name,expr)=>{variables.insert(name.clone(),expr.evaluate(&mut conn,database).await?);None},
-                    Step::Prepare(name,variable)=>{prepared.insert(name.clone(),variables.get(variable).cloned().ok_or_else(||invalid("脚本变量不存在"))?);None},
+                    Step::Prepare(name,variable)=>{prepared.insert(name.clone(),variables.get(variable).cloned().ok_or_else(||invalid(crate::i18n::tr!("脚本变量不存在")))?);None},
                     Step::Deallocate(name)=>{prepared.remove(name);None},
-                    Step::Execute(name)=>Some(prepared.get(name).cloned().ok_or_else(||invalid("脚本准备语句不存在"))?),
+                    Step::Execute(name)=>Some(prepared.get(name).cloned().ok_or_else(||invalid(crate::i18n::tr!("脚本准备语句不存在")))?),
                     Step::Sql(sql)=>Some(sql.clone()),
                 };
                 if let Some(sql)=sql {
@@ -498,10 +498,10 @@ pub async fn execute(
                     let next=run_sql(&mut conn,&sql,limit).await?;affected=affected.saturating_add(next.affected.unwrap_or(0));outcome=next;
                 }
                 // KILL QUERY may make MySQL SLEEP return a value instead of an error.
-                if ctx.is_cancelled() {return Err(AppError::Cancelled("脚本已取消，后续语句未执行".into()));}
+                if ctx.is_cancelled() {return Err(AppError::Cancelled(crate::i18n::tr!("脚本已取消，后续语句未执行").into()));}
                 Ok::<_,AppError>(())
             }.await;
-            if let Err(e)=result {return Err(AppError::Database(format!("脚本第 {} 条（第 {line} 行）失败：{e}。此前 {index} 条已处理，后续未执行；已完成的写入或 DDL 不会自动回滚，请核对后再操作",index+1)));}
+            if let Err(e)=result {return Err(AppError::Database(crate::i18n::fmt!("脚本第 {} 条（第 {line} 行）失败：{e}。此前 {index} 条已处理，后续未执行；已完成的写入或 DDL 不会自动回滚，请核对后再操作",index+1, line = line, e = e, index = index)));}
         }
         outcome.affected=Some(affected);outcome.script_statements=Some(plan.steps.len());Ok(outcome)
     }.await;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { RedisConsole } from "./RedisConsole";
 import { Tab, TabList, makeStyles, tokens } from "@fluentui/react-components";
 import { InfoRegular, KeyRegular, CodeRegular } from "@fluentui/react-icons";
@@ -45,13 +46,9 @@ export function RedisWorkspace({ tab }: Props) {
           selectedValue={view}
           onTabSelect={(_, data) => setView(data.value as "keys" | "overview")}
         >
-          <Tab value="keys" icon={<KeyRegular fontSize={14} />}>
-            键浏览
-          </Tab>
-          <Tab value="overview" icon={<InfoRegular fontSize={14} />}>
-            服务器概览
-          </Tab>
-          <Tab value="console" icon={<CodeRegular/>}>命令控制台</Tab>
+          <Tab value="keys" icon={<KeyRegular fontSize={14} />}>{tr("键浏览")}</Tab>
+          <Tab value="overview" icon={<InfoRegular fontSize={14} />}>{tr("服务器概览")}</Tab>
+          <Tab value="console" icon={<CodeRegular/>}>{tr("命令控制台")}</Tab>
         </TabList>
       </div>
       <div className={styles.pane} style={{ display: view === "keys" ? "flex" : "none" }}>

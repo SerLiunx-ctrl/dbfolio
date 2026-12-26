@@ -8,6 +8,8 @@
 
 面向 Windows 和 macOS 开发者的桌面数据库工作台。在一个应用中管理连接、编写 SQL、编辑数据和表结构、比较并同步数据库，以及分析和导出结果。
 
+客户端支持简体中文和英语，默认跟随系统。可在 **文件 → 首选项 → 外观 → 界面语言** 中切换，退出并重新打开应用后生效。macOS 从 DBFolio 菜单进入首选项。官网提供[中文版](https://db.serliunx.com/?lang=zh-CN)和[英文版](https://db.serliunx.com/en.html)。
+
 基于 **Tauri 2、React、TypeScript 和 Rust** 构建，支持 **MySQL、MariaDB、PostgreSQL、SQLite、达梦 DM8、Redis、MongoDB、Kafka、RabbitMQ 和 RocketMQ**，采用 **MIT 协议**开源。
 
 > 项目仍在持续迭代。各数据库共用一致的操作原则，能力覆盖和成熟度不同。执行写入、同步或导出前，请先阅读下方的[支持范围与使用边界](#support)。
@@ -303,16 +305,16 @@ npm run app:portable
 npm run app:build:fast
 ```
 
-对外版本从 `1.0.0-alpha` 起算，后续 alpha 迭代使用 `1.0.0-alpha.1`、`1.0.0-alpha.2`。产物按版本归档，例如：
+Windows 首个正式版为 `1.0.0`。构建产物按版本归档。
 
 ```text
 release/
-  1.0.0-alpha/
-    DBFolio_1.0.0-alpha_windows_x64_setup.exe
-    DBFolio_1.0.0-alpha_windows_x64_setup_SHA256SUMS.txt
-    DBFolio_1.0.0-alpha_windows_x64_portable.zip
-    DBFolio_1.0.0-alpha_windows_x64_portable_SHA256SUMS.txt
-    DBFolio_1.0.0-alpha_windows_x64_portable/
+  1.0.0/
+    DBFolio_1.0.0_windows_x64_setup.exe
+    DBFolio_1.0.0_windows_x64_setup_SHA256SUMS.txt
+    DBFolio_1.0.0_windows_x64_portable.zip
+    DBFolio_1.0.0_windows_x64_portable_SHA256SUMS.txt
+    DBFolio_1.0.0_windows_x64_portable/
       DBFolio.exe
       web/                    # HTML、CSS、JavaScript、编辑器等前端资源
       LICENSE
@@ -325,7 +327,7 @@ release/
 - **不再发布单文件 EXE。** 前端资源从 EXE 同目录的 `web/` 加载，EXE 只内置资源摘要清单；不要单独移动 EXE。程序启动时校验资源，缺失、损坏或版本混用会提示重新解压/安装。开发热重载仍使用 Vite。
 - 安装版使用 NSIS，按当前用户安装；缺少 WebView2 时需联网下载安装运行时。便携包不包含 WebView2。
 - 手动更新便携版时，先退出应用，将新包解压到新目录并整体替换程序文件；本地会话和凭据不在程序目录内。安装版可运行新版安装包升级。
-- **签名在线更新：**「帮助 → 检查更新」及「首选项 → 软件更新」提供稳定/预览通道、可关闭的自动检查、代理、跳过版本和任务中心下载进度。安装版使用 NSIS；便携版退出后整体替换 EXE 与 web，保留旧版和本地配置快照。首次带更新器的版本需手动安装一次；alpha.33 预览索引现已公开，选择预览通道即可检查；稳定通道等待首个正式版索引。本版公开下载、签名和资源预检通过，R06 仍待完整跨版本与隔离安装升级验收。发布步骤见 [更新说明](updates/README.md)。更新包验签已配置，Windows 代码签名仍未配置。
+- **签名在线更新：**「帮助 → 检查更新」及「首选项 → 软件更新」提供稳定/预览通道、可关闭的自动检查、代理、跳过版本和任务中心下载进度。安装版使用 NSIS；便携版退出后整体替换 EXE 与 web，保留旧版和本地配置快照。正式版默认使用稳定通道，升级时保留已保存的通道偏好。如只希望接收正式版，请在软件更新设置中选择稳定通道。从 alpha.101 便携版升级请先退出旧版，将完整 ZIP 解压至新目录，再使用原 Windows 账户运行。发布步骤见 [更新说明](updates/README.md)。更新包验签已配置，Windows 代码签名仍未配置。
 
 <a id="local-data"></a>
 ## 本地数据与使用边界

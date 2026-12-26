@@ -19,10 +19,10 @@ pub fn columns(
     for c in changes {
         let old = meta.columns.iter().find(|old| old.name == c.name).unwrap();
         if c.unsigned.is_some() || c.on_update.is_some() {
-            return Err(invalid("达梦不支持 UNSIGNED / ON UPDATE 列属性"));
+            return Err(invalid(crate::i18n::tr!("达梦不支持 UNSIGNED / ON UPDATE 列属性")));
         }
         if c.auto_increment.is_some() {
-            return Err(invalid("达梦已建表的 IDENTITY 属性请通过 SQL 管理"));
+            return Err(invalid(crate::i18n::tr!("达梦已建表的 IDENTITY 属性请通过 SQL 管理")));
         }
         let name = adapter.quote_ident(&c.name);
         if let Some(ty) = &c.data_type {
@@ -37,7 +37,7 @@ pub fn columns(
         }
         if c.default_mode.is_some() {
             if old.auto_increment {
-                return Err(invalid("自动增长列的默认值由 IDENTITY 管理"));
+                return Err(invalid(crate::i18n::tr!("自动增长列的默认值由 IDENTITY 管理")));
             }
             statements.push(format!(
                 "ALTER TABLE {target} ALTER COLUMN {name} {}",

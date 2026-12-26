@@ -38,7 +38,7 @@ async fn run_query(
     sql: &str,
 ) -> AppResult<AnalysisResult> {
     if sql.len() > 200_000 {
-        return Err(AppError::InvalidInput("分析 SQL 超过 200 KB".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("分析 SQL 超过 200 KB").into()));
     }
     let sql = crate::services::explain::analysis_sql(adapter.engine(), &sql)?;
     let wrapped = format!("SELECT * FROM (\n{sql}\n) AS _dw_analysis LIMIT 5001");
@@ -52,7 +52,7 @@ async fn run_query(
         ),
     )
     .await
-    .map_err(|_| AppError::Message("分析查询超过 60 秒，请缩小范围或先在数据库聚合".into()))??;
+    .map_err(|_| AppError::Message(crate::i18n::tr!("分析查询超过 60 秒，请缩小范围或先在数据库聚合").into()))??;
     let limited = result.rows.len() > 5000;
     result.rows.truncate(5000);
     crate::tasks::checkpoint()?;
@@ -75,7 +75,7 @@ async fn run_query(
         > 8 * 1024 * 1024
     {
         return Err(AppError::InvalidInput(
-            "分析结果超过 8 MiB，请减少字段或在数据库中聚合".into(),
+            crate::i18n::tr!("分析结果超过 8 MiB，请减少字段或在数据库中聚合").into(),
         ));
     }
     Ok(AnalysisResult {
@@ -93,26 +93,26 @@ fn write_export(path: &Path, bytes: &[u8]) -> AppResult<()> {
         .to_ascii_lowercase();
     if !path.is_absolute() || !matches!(ext.as_str(), "png" | "csv" | "json") {
         return Err(AppError::InvalidInput(
-            "请选择 .png / .csv / .json 绝对路径".into(),
+            crate::i18n::tr!("请选择 .png / .csv / .json 绝对路径").into(),
         ));
     }
     if bytes.len() > 16 * 1024 * 1024 {
-        return Err(AppError::InvalidInput("分析导出不能超过 16 MiB".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("分析导出不能超过 16 MiB").into()));
     }
     if ext == "png" && !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        return Err(AppError::InvalidInput("PNG 数据无效".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("PNG 数据无效").into()));
     }
     if ext != "png" {
         let text = std::str::from_utf8(bytes)
-            .map_err(|_| AppError::InvalidInput("导出内容不是 UTF-8".into()))?;
+            .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("导出内容不是 UTF-8").into()))?;
         if ext == "json" {
             serde_json::from_str::<serde_json::Value>(text)
-                .map_err(|_| AppError::InvalidInput("JSON 无效".into()))?;
+                .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("JSON 无效").into()))?;
         }
     }
     let parent = path
         .parent()
-        .ok_or_else(|| AppError::InvalidInput("路径无效".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("路径无效").into()))?;
     let mut temp =
         tempfile::NamedTempFile::new_in(parent).map_err(|e| AppError::Message(e.to_string()))?;
     temp.write_all(bytes)

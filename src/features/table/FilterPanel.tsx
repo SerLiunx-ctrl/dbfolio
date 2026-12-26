@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {FilterValueInput} from "./FilterValueInput";
 import {loadedFilterValues} from "./filterValues";
 import type {DbValue} from "../../ipc/types";
@@ -89,23 +90,23 @@ const useStyles = makeStyles({
 /** 列名（注释），注释用括号包裹；过长截断 */
 function columnLabel(column: ColumnMeta): string {
   const comment = column.comment?.trim();
-  return comment ? `${column.name}（${comment}）` : column.name;
+  return comment ? column.name+tr("（{0}）",comment) : column.name;
 }
 
 const OPERATORS: Array<{ value: FilterOperator; label: string }> = [
-  { value: "eq", label: "=（等于）" },
-  { value: "ne", label: "!=（不等于）" },
-  { value: "gt", label: ">（大于）" },
-  { value: "ge", label: ">=（大于等于）" },
-  { value: "lt", label: "<（小于）" },
-  { value: "le", label: "<=（小于等于）" },
-  { value: "contains", label: "LIKE（包含）" },
-  { value: "startsWith", label: "LIKE x%（开头是）" },
-  { value: "endsWith", label: "LIKE %x（结尾是）" },
-  { value: "isNull", label: "IS NULL（为空）" },
-  { value: "isNotNull", label: "IS NOT NULL（不为空）" },
-  { value: "in", label: "IN（在列表中）" },
-  { value: "between", label: "BETWEEN（区间）" },
+  { value: "eq", label: tr("=（等于）") },
+  { value: "ne", label: tr("!=（不等于）") },
+  { value: "gt", label: tr(">（大于）") },
+  { value: "ge", label: tr(">=（大于等于）") },
+  { value: "lt", label: tr("<（小于）") },
+  { value: "le", label: tr("<=（小于等于）") },
+  { value: "contains", label: tr("LIKE（包含）") },
+  { value: "startsWith", label: tr("LIKE x%（开头是）") },
+  { value: "endsWith", label: tr("LIKE %x（结尾是）") },
+  { value: "isNull", label: tr("IS NULL（为空）") },
+  { value: "isNotNull", label: tr("IS NOT NULL（不为空）") },
+  { value: "in", label: tr("IN（在列表中）") },
+  { value: "between", label: tr("BETWEEN（区间）") },
 ];
 
 function operatorLabel(value: string): string {
@@ -143,13 +144,13 @@ function ColumnCombobox({ columns, value, onChange, className }: ColumnComboboxP
     <Combobox
       size="small"
       className={`${className ?? ""} dw-filter-column`}
-      aria-label="筛选字段"
+      aria-label={tr("筛选字段")}
       title={display}
       listbox={{className:"dw-listbox-compact dw-filter-column-options"}}
       positioning={POSITIONING}
       selectedOptions={value ? [value] : []}
       value={query.length > 0 ? query : display}
-      placeholder="搜索列名或注释…"
+      placeholder={tr("搜索列名或注释…")}
       onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
       onBlur={() => setQuery("")}
       onOptionSelect={(_, data) => {
@@ -160,9 +161,7 @@ function ColumnCombobox({ columns, value, onChange, className }: ColumnComboboxP
       }}
     >
       {filtered.length === 0 && (
-        <Option key="__empty" value="" disabled text="无匹配列">
-          无匹配列
-        </Option>
+        <Option key="__empty" value="" disabled text={tr("无匹配列")}>{tr("无匹配列")}</Option>
       )}
       {filtered.map((column) => {
         const label = columnLabel(column);
@@ -170,7 +169,7 @@ function ColumnCombobox({ columns, value, onChange, className }: ColumnComboboxP
           <Option key={column.name} value={column.name} text={label}>
             <span className="dw-filter-field-label" title={label}>
               <span>{column.name}</span>
-              {column.comment?.trim()&&<small>（{column.comment.trim()}）</small>}
+              {column.comment?.trim()&&<small>{tr("（{0}）",column.comment.trim())}</small>}
             </span>
           </Option>
         );
@@ -228,41 +227,41 @@ export function FilterPanel({
 
   return (
     <div className={`${styles.root} dw-filter-panel`}>
-      <details className="dw-filter-presets"><summary>筛选方案</summary>
+      <details className="dw-filter-presets"><summary>{tr("筛选方案")}</summary>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        <Input aria-label="筛选方案名称" placeholder="筛选方案名称" value={presetName} onChange={(_,d)=>setPresetName(d.value)} />
-        <Button disabled={saving||!presetName.trim()||!filters.length} onClick={()=>{setSaving(true);void saveFilterPreset({id:crypto.randomUUID(),scope,name:presetName.trim(),filters,conjunction}).then(()=>notify.success("筛选方案已保存")).catch(e=>notify.error(e)).finally(()=>setSaving(false));}}>保存方案</Button>
+        <Input aria-label={tr("筛选方案名称")} placeholder={tr("筛选方案名称")} value={presetName} onChange={(_,d)=>setPresetName(d.value)} />
+        <Button disabled={saving||!presetName.trim()||!filters.length} onClick={()=>{setSaving(true);void saveFilterPreset({id:crypto.randomUUID(),scope,name:presetName.trim(),filters,conjunction}).then(()=>notify.success(tr("筛选方案已保存"))).catch(e=>notify.error(e)).finally(()=>setSaving(false));}}>{tr("保存方案")}</Button>
       </div>
-      {presets.filter(p=>p.scope===scope).map(p=><div key={p.id} style={{display:"flex",gap:8}}><Button size="small" onClick={()=>{if(p.filters.some(f=>f.enabled!==false&&!columns.some(c=>c.name===f.column))){notify.error(Error("方案中的字段已不存在，请重新设置"));return;}setFilters(p.filters);setConjunction(p.conjunction);setPresetName(p.name);}}>载入：{p.name}</Button><Button size="small" icon={<DeleteRegular/>} aria-label={"删除方案 "+p.name} onClick={()=>void deleteFilterPreset(p.id).catch(e=>notify.error(e))}/></div>)}
-      <InfoHint label="筛选方案说明">方案按连接、库、schema 和表保存；载入后点击「应用筛选」。同名保存会覆盖原方案。</InfoHint>
+      {presets.filter(p=>p.scope===scope).map(p=><div key={p.id} style={{display:"flex",gap:8}}><Button size="small" onClick={()=>{if(p.filters.some(f=>f.enabled!==false&&!columns.some(c=>c.name===f.column))){notify.error(Error(tr("方案中的字段已不存在，请重新设置")));return;}setFilters(p.filters);setConjunction(p.conjunction);setPresetName(p.name);}}>{tr("载入：{0}",p.name)}</Button><Button size="small" icon={<DeleteRegular/>} aria-label={tr("删除方案 ")+p.name} onClick={()=>void deleteFilterPreset(p.id).catch(e=>notify.error(e))}/></div>)}
+      <InfoHint label={tr("筛选方案说明")}>{tr("方案按连接、库、schema 和表保存；载入后点击「应用筛选」。同名保存会覆盖原方案。")}</InfoHint>
       </details>
       <div className={styles.header}>
-        <span>条件匹配</span>
+        <span>{tr("条件匹配")}</span>
         <Dropdown
           size="small"
           listbox={LISTBOX_PROPS}
               positioning={POSITIONING}
           selectedOptions={[conjunction]}
           style={{minWidth:0,width:150}}
-          value={conjunction === "and" ? "AND（全部条件）" : "OR（任一条件）"}
+          value={conjunction === "and" ? tr("AND（全部条件）") : tr("OR（任一条件）")}
           onOptionSelect={(_, data) => {
             if (data.optionValue) setConjunction(data.optionValue as "and" | "or");
           }}
         >
-          <Option value="and">AND（全部条件）</Option>
-          <Option value="or">OR（任一条件）</Option>
+          <Option value="and">{tr("AND（全部条件）")}</Option>
+          <Option value="or">{tr("OR（任一条件）")}</Option>
         </Dropdown>
-        <span style={{marginLeft:"auto"}}>已启用 {enabledCount}/{filters.length}</span>
+        <span style={{marginLeft:"auto"}}>{tr("已启用 ")}{enabledCount}/{filters.length}</span>
       </div>
 
-      <div className="dw-filter-labels"><span>启用</span><span>字段</span><span>关系</span><span>值</span><span/></div>
+      <div className="dw-filter-labels"><span>{tr("启用")}</span><span>{tr("字段")}</span><span>{tr("关系")}</span><span>{tr("值")}</span><span/></div>
       <div className={styles.rows}>
         {filters.map((filter, index) => (
           <div key={index} className={`${styles.row} dw-filter-row`} data-enabled={filter.enabled !== false}>
             <Checkbox
               size="medium"
-              aria-label={`启用筛选条件 ${index + 1}`}
-              title={filter.enabled === false ? "已停用，条件保留；勾选后参与筛选" : "已启用，取消勾选可暂时停用"}
+              aria-label={tr("启用筛选条件 {0}", index + 1)}
+              title={filter.enabled === false ? tr("已停用，条件保留；勾选后参与筛选") : tr("已启用，取消勾选可暂时停用")}
               checked={filter.enabled !== false}
               onChange={(_, data) => update(index, { enabled: data.checked === true })}
             />
@@ -277,7 +276,7 @@ export function FilterPanel({
               className={styles.control}
               listbox={LISTBOX_PROPS}
               positioning={POSITIONING}
-              aria-label="筛选关系"
+              aria-label={tr("筛选关系")}
               selectedOptions={[filter.operator]}
               value={operatorLabel(filter.operator)}
               onOptionSelect={(_, data) => {
@@ -298,18 +297,18 @@ export function FilterPanel({
                 disabled={!needsValue(filter.operator)}
                 choices={valueChoices.get(filter.column)??[]}
                 listMode={filter.operator==='in'}
-                placeholder={filter.operator==='in'?'值1, 值2, …':filter.operator==='between'?'起始值':'输入或选择值'}
+                placeholder={filter.operator==='in'?tr("值1, 值2, …"):filter.operator==='between'?tr("起始值"):tr("输入或选择值")}
                 onChange={value=>update(index,{value,literal:undefined})}
                 onSelect={(literal,value)=>update(index,literal[0]==='null'?{operator:'isNull',value:'',literal:undefined}:{value,literal:['eq','ne','gt','ge','lt','le'].includes(filter.operator)?literal:undefined})}
               />
-              {filter.operator==='between'&&<FilterValueInput value={filter.value2??''} choices={(valueChoices.get(filter.column)??[]).filter(c=>c.value[0]!=='null')} placeholder="结束值" onChange={value2=>update(index,{value2})} onSelect={(_,value2)=>update(index,{value2})}/>}
+              {filter.operator==='between'&&<FilterValueInput value={filter.value2??''} choices={(valueChoices.get(filter.column)??[]).filter(c=>c.value[0]!=='null')} placeholder={tr("结束值")} onChange={value2=>update(index,{value2})} onSelect={(_,value2)=>update(index,{value2})}/>}
 
             </div>
             <Button
               appearance="subtle"
               size="small"
               icon={<DeleteRegular />}
-              aria-label="删除条件"
+              aria-label={tr("删除条件")}
               onClick={() =>
                 setFilters((current) => current.filter((_, i) => i !== index))
               }
@@ -334,18 +333,14 @@ export function FilterPanel({
             },
           ])
         }
-      >
-        添加条件
-      </Button>
+      >{tr("添加条件")}</Button>
 
       <div className={styles.footer}>
         <Button
           appearance="primary"
           size="small"
           onClick={() => onApply(filters, conjunction)}
-        >
-          应用筛选
-        </Button>
+        >{tr("应用筛选")}</Button>
         <Button
           appearance="secondary"
           size="small"
@@ -360,11 +355,9 @@ export function FilterPanel({
             ]);
             onClear();
           }}
-        >
-          清空筛选
-        </Button>
+        >{tr("清空筛选")}</Button>
         <div className={styles.spacer} />
-        <InfoHint label="筛选值说明">仅勾选的条件参与筛选；未勾选的条件保留且可继续编辑，全部停用后应用将显示全部数据。保存方案会保留启用状态。候选值仅来自当前已加载的 {loadedRows.length} 行，去重显示，不额外查询数据库。长值仅缩略显示，选择时保留完整内容；截断预览不可直接选择。IN 使用逗号分隔；LIKE 支持 % 和 _ 通配符。</InfoHint>
+        <InfoHint label={tr("筛选值说明")}>{tr("仅勾选的条件参与筛选；未勾选的条件保留且可继续编辑，全部停用后应用将显示全部数据。保存方案会保留启用状态。候选值仅来自当前已加载的 ")}{loadedRows.length}{tr(" 行，去重显示，不额外查询数据库。长值仅缩略显示，选择时保留完整内容；截断预览不可直接选择。IN 使用逗号分隔；LIKE 支持 % 和 _ 通配符。")}</InfoHint>
       </div>
     </div>
   );

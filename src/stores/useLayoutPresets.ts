@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { create } from "zustand";
 import { api } from "../ipc";
 import { DEFAULT_DOCK, normalizeDock, useDockStore, type DockState } from "./useDockStore";
@@ -18,9 +19,9 @@ export function captureLayout(): LayoutSnapshot {
   return { dock: { ...useDockStore.getState().layout }, sidebarWidth: s.sidebarWidth, rightSidebarWidth: s.rightSidebarWidth, sidebarSplit: s.sidebarSplit, sidebarCollapsed: s.sidebarCollapsed };
 }
 export const BUILTIN_LAYOUTS: LayoutPreset[] = [
-  { name: "经典左栏", layout: normalizeLayout({ dock: DEFAULT_DOCK }) },
-  { name: "左右分栏", layout: normalizeLayout({ dock: { sessions: "left", explorer: "right", first: "sessions" } }) },
-  { name: "右侧工具栏", layout: normalizeLayout({ dock: { sessions: "right", explorer: "right", first: "sessions" } }) },
+  { name: tr("经典左栏"), layout: normalizeLayout({ dock: DEFAULT_DOCK }) },
+  { name: tr("左右分栏"), layout: normalizeLayout({ dock: { sessions: "left", explorer: "right", first: "sessions" } }) },
+  { name: tr("右侧工具栏"), layout: normalizeLayout({ dock: { sessions: "right", explorer: "right", first: "sessions" } }) },
 ];
 async function restore(layout: LayoutSnapshot) {
   const next = normalizeLayout(layout);
@@ -37,7 +38,7 @@ export function applyLayout(layout: LayoutSnapshot) {
   const job = applying.catch(() => {}).then(async () => {
     const previous = captureLayout();
     await restore(layout);
-    rememberUndo("切换工作区布局", () => restore(previous));
+    rememberUndo(tr("切换工作区布局"), () => restore(previous));
   });
   applying = job; return job;
 }
@@ -46,7 +47,7 @@ export const flushLayoutPresets = async () => { await applying.catch(() => {}); 
 export function loadLayoutPresets() {
   return loading ??= (async () => {
     const raw = await api.settingsGet(KEY), values = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(values)) throw Error("布局预设格式无效");
+    if (!Array.isArray(values)) throw Error(tr("布局预设格式无效"));
     useLayoutPresets.setState({ presets: values.filter(v => v && typeof v.name === "string" && v.name.trim()).slice(0, 12).map(v => ({ name: v.name.slice(0, 40), layout: normalizeLayout(v.layout) })) });
   })().catch(e => { loading = undefined; throw e; });
 }
@@ -61,20 +62,20 @@ function update(change: (values: LayoutPreset[]) => LayoutPreset[]) {
 }
 export function saveLayoutPreset(name: string) {
   const title = name.trim();
-  if (!title || title.length > 40) return Promise.reject(Error("请输入 1–40 字的布局名称"));
+  if (!title || title.length > 40) return Promise.reject(Error(tr("请输入 1–40 字的布局名称")));
   const layout = captureLayout();
   return update(values => {
-    if (values.some(v => v.name === title)) throw Error("已有同名布局，请换一个名称");
-    if (values.length >= 12) throw Error("最多保存 12 个布局，请先删除不需要的布局");
+    if (values.some(v => v.name === title)) throw Error(tr("已有同名布局，请换一个名称"));
+    if (values.length >= 12) throw Error(tr("最多保存 12 个布局，请先删除不需要的布局"));
     return [...values, { name: title, layout }];
   });
 }
 export async function deleteLayoutPreset(name: string) {
   let removed: LayoutPreset | undefined;
   await update(values => { removed = values.find(v => v.name === name); return values.filter(v => v.name !== name); });
-  if (removed) rememberUndo("删除布局：" + name, () => update(values => {
-    if (values.some(v => v.name === name)) throw Error("已有同名布局，请先重命名或删除后再撤销");
-    if (values.length >= 12) throw Error("布局数量已达上限，请删除一个布局后再撤销");
+  if (removed) rememberUndo(tr("删除布局：") + name, () => update(values => {
+    if (values.some(v => v.name === name)) throw Error(tr("已有同名布局，请先重命名或删除后再撤销"));
+    if (values.length >= 12) throw Error(tr("布局数量已达上限，请删除一个布局后再撤销"));
     return [...values, removed!];
   }));
 }

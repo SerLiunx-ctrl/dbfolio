@@ -21,7 +21,7 @@ impl Http {
     pub async fn connect(p: &ConnectionParams) -> AppResult<Self> {
         let host = p.host.as_deref().unwrap_or("");
         if host.contains(['/', '?', '#', '@']) {
-            return Err(invalid("管理主机只填写主机名或 IP，路径前缀请单独设置"));
+            return Err(invalid(crate::i18n::tr!("管理主机只填写主机名或 IP，路径前缀请单独设置")));
         }
         let port = p.port.unwrap_or(if p.engine == Engine::Rabbitmq {
             15672
@@ -42,7 +42,7 @@ impl Http {
                 .unwrap_or("")
                 .trim_end_matches('/')
         ))
-        .map_err(|_| invalid("管理接口地址无效"))?;
+        .map_err(|_| invalid(crate::i18n::tr!("管理接口地址无效")))?;
         let mut builder = Client::builder()
             .retry(reqwest::retry::never())
             .no_proxy()
@@ -50,26 +50,26 @@ impl Http {
             .connect_timeout(Duration::from_secs(p.network.connect_timeout()))
             .timeout(Duration::from_secs(p.network.query_timeout()));
         if let Some(path) = &p.network.ca_file {
-            let bytes = std::fs::read(path).map_err(|_| invalid("无法读取 CA 文件"))?;
+            let bytes = std::fs::read(path).map_err(|_| invalid(crate::i18n::tr!("无法读取 CA 文件")))?;
             for cert in reqwest::Certificate::from_pem_bundle(&bytes)
-                .map_err(|_| invalid("CA PEM 证书无效"))?
+                .map_err(|_| invalid(crate::i18n::tr!("CA PEM 证书无效")))?
             {
                 builder = builder.add_root_certificate(cert);
             }
         }
         if let (Some(cert), Some(key)) = (&p.network.client_cert, &p.network.client_key) {
-            let mut pem = std::fs::read(cert).map_err(|_| invalid("无法读取客户端证书"))?;
+            let mut pem = std::fs::read(cert).map_err(|_| invalid(crate::i18n::tr!("无法读取客户端证书")))?;
             pem.extend_from_slice(b"\n");
-            pem.extend(std::fs::read(key).map_err(|_| invalid("无法读取客户端私钥"))?);
+            pem.extend(std::fs::read(key).map_err(|_| invalid(crate::i18n::tr!("无法读取客户端私钥")))?);
             builder = builder.identity(
                 reqwest::Identity::from_pem(&pem)
-                    .map_err(|_| invalid("客户端证书/私钥 PEM 无效"))?,
+                    .map_err(|_| invalid(crate::i18n::tr!("客户端证书/私钥 PEM 无效")))?,
             );
         }
         let this = Self {
             client: builder
                 .build()
-                .map_err(|_| invalid("无法创建管理接口客户端"))?,
+                .map_err(|_| invalid(crate::i18n::tr!("无法创建管理接口客户端")))?,
             base,
             engine: p.engine,
             username: p.username.clone().filter(|s| !s.is_empty()),
@@ -86,7 +86,7 @@ impl Http {
                 let username = this
                     .username
                     .as_deref()
-                    .ok_or_else(|| invalid("RocketMQ Dashboard 已启用登录，请填写账号和密码"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr!("RocketMQ Dashboard 已启用登录，请填写账号和密码")))?;
                 let url = this.url(&["login", "login.do"])?;
                 let body = reqwest::Url::parse_with_params(
                     "http://local",
@@ -127,7 +127,7 @@ impl Http {
                 read_json(response, true).await?;
                 if cookies.is_empty() {
                     return Err(invalid(
-                        "Dashboard 登录未返回会话 Cookie，请检查版本与认证配置",
+                        crate::i18n::tr!("Dashboard 登录未返回会话 Cookie，请检查版本与认证配置"),
                     ));
                 }
                 this.merge_cookies(&cookies).await;
@@ -182,14 +182,14 @@ impl Http {
             let value = read_json(response, true).await?;
             let header = value["headerName"]
                 .as_str()
-                .ok_or_else(|| invalid("Dashboard CSRF 响应缺少请求头名称"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("Dashboard CSRF 响应缺少请求头名称")))?;
             let token = value["token"]
                 .as_str()
-                .ok_or_else(|| invalid("Dashboard CSRF 响应缺少令牌"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("Dashboard CSRF 响应缺少令牌")))?;
             if !header.eq_ignore_ascii_case("X-XSRF-TOKEN")
                 && !header.eq_ignore_ascii_case("X-CSRF-TOKEN")
             {
-                return Err(invalid("Dashboard 返回不支持的 CSRF 请求头"));
+                return Err(invalid(crate::i18n::tr!("Dashboard 返回不支持的 CSRF 请求头")));
             }
             self.merge_cookies(&cookies).await;
             *self.csrf.write().await = Some((header.into(), token.into()));
@@ -202,7 +202,7 @@ impl Http {
         {
             let mut p = url
                 .path_segments_mut()
-                .map_err(|_| invalid("管理接口基础路径无效"))?;
+                .map_err(|_| invalid(crate::i18n::tr!("管理接口基础路径无效")))?;
             p.pop_if_empty();
             for segment in segments {
                 p.push(segment);
@@ -245,19 +245,19 @@ impl Http {
     }
 }
 fn http_error(e: reqwest::Error) -> AppError {
-    AppError::Connection(format!("管理接口请求失败：{}", e.without_url()))
+    AppError::Connection(crate::i18n::fmt!("管理接口请求失败：{}", e.without_url()))
 }
 async fn read_json(mut response: reqwest::Response, envelope: bool) -> AppResult<Value> {
     let status = response.status();
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(http_error)? {
         if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
-            return Err(invalid("管理接口响应超过 8 MiB，请缩小范围"));
+            return Err(invalid(crate::i18n::tr!("管理接口响应超过 8 MiB，请缩小范围")));
         }
         bytes.extend_from_slice(&chunk);
     }
     if !status.is_success() {
-        return Err(AppError::Connection(format!(
+        return Err(AppError::Connection(crate::i18n::fmt!(
             "管理接口 HTTP {}；操作被拒绝，请核对对象状态、权限、地址和认证",
             status.as_u16()
         )));
@@ -266,16 +266,16 @@ async fn read_json(mut response: reqwest::Response, envelope: bool) -> AppResult
         return Ok(Value::Null);
     }
     let value: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| invalid("管理接口没有返回 JSON；请核对管理端口及路径前缀"))?;
+        .map_err(|_| invalid(crate::i18n::tr!("管理接口没有返回 JSON；请核对管理端口及路径前缀")))?;
     if envelope {
         if value.get("status").is_some() {
             if value["status"].as_i64() != Some(0) {
-                return Err(AppError::Database(format!(
+                return Err(AppError::Database(crate::i18n::fmt!(
                     "Dashboard 请求失败：{}",
                     value["errMsg"]
                         .as_str()
                         .or_else(|| value["message"].as_str())
-                        .unwrap_or("服务器拒绝请求")
+                        .unwrap_or(crate::i18n::tr!("服务器拒绝请求"))
                         .chars()
                         .take(400)
                         .collect::<String>()

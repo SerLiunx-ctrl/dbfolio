@@ -43,24 +43,24 @@ pub struct IndexColumnSpec {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all="camelCase", deny_unknown_fields)]
 pub struct TableOptions { pub name:Option<String>, pub comment:Option<String>, pub engine:Option<String>, pub charset:Option<String>, pub collation:Option<String>, pub auto_increment:Option<String>, pub row_format:Option<String> }
-fn option_word(value:&str)->AppResult<&str>{if value.is_empty()||!value.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'_'){return Err(AppError::InvalidInput("表选项包含无效字符".into()));}Ok(value)}
+fn option_word(value:&str)->AppResult<&str>{if value.is_empty()||!value.bytes().all(|c|c.is_ascii_alphanumeric()||c==b'_'){return Err(AppError::InvalidInput(crate::i18n::tr!("表选项包含无效字符").into()));}Ok(value)}
 fn table_options(adapter:&dyn DbAdapter,database:&str,schema:Option<&str>,table:&str,o:&TableOptions)->AppResult<Vec<String>> {
  let target=table_ref(adapter,database,schema,table);let engine=adapter.engine();
- if !matches!(engine,Engine::Mysql|Engine::Postgres|Engine::Sqlite|Engine::Dameng){return Err(AppError::InvalidInput("该引擎不支持表属性修改".into()));}
- if let Some(name)=&o.name {if name.trim().is_empty()||name.contains('\0'){return Err(AppError::InvalidInput("表名不能为空或包含空字符".into()));}if o.comment.is_some()||o.engine.is_some()||o.charset.is_some()||o.collation.is_some()||o.auto_increment.is_some()||o.row_format.is_some(){return Err(AppError::InvalidInput("请先单独保存表名，再修改其他选项".into()));}return Ok(vec![format!("ALTER TABLE {} RENAME TO {}",target,quote(adapter,name))]);}
+ if !matches!(engine,Engine::Mysql|Engine::Postgres|Engine::Sqlite|Engine::Dameng){return Err(AppError::InvalidInput(crate::i18n::tr!("该引擎不支持表属性修改").into()));}
+ if let Some(name)=&o.name {if name.trim().is_empty()||name.contains('\0'){return Err(AppError::InvalidInput(crate::i18n::tr!("表名不能为空或包含空字符").into()));}if o.comment.is_some()||o.engine.is_some()||o.charset.is_some()||o.collation.is_some()||o.auto_increment.is_some()||o.row_format.is_some(){return Err(AppError::InvalidInput(crate::i18n::tr!("请先单独保存表名，再修改其他选项").into()));}return Ok(vec![format!("ALTER TABLE {} RENAME TO {}",target,quote(adapter,name))]);}
  if engine!=Engine::Mysql {
-  if o.engine.is_some()||o.charset.is_some()||o.collation.is_some()||o.auto_increment.is_some()||o.row_format.is_some(){return Err(AppError::InvalidInput("该数据库不支持这些表选项".into()));}
+  if o.engine.is_some()||o.charset.is_some()||o.collation.is_some()||o.auto_increment.is_some()||o.row_format.is_some(){return Err(AppError::InvalidInput(crate::i18n::tr!("该数据库不支持这些表选项").into()));}
   if matches!(engine,Engine::Postgres|Engine::Dameng) {if let Some(comment)=&o.comment{return Ok(vec![format!("COMMENT ON TABLE {} IS '{}'",target,escape(engine,comment))]);}}
-  return Err(AppError::InvalidInput("没有可用的表选项修改".into()));
+  return Err(AppError::InvalidInput(crate::i18n::tr!("没有可用的表选项修改").into()));
  }
  let mut parts=Vec::new();
  if let Some(v)=&o.comment{parts.push(format!("COMMENT='{}'",escape(engine,v)));}
  if let Some(v)=&o.engine{parts.push(format!("ENGINE={}",option_word(v)?));}
  if let Some(v)=&o.charset{parts.push(format!("DEFAULT CHARACTER SET={}",option_word(v)?));}
  if let Some(v)=&o.collation{parts.push(format!("COLLATE={}",option_word(v)?));}
- if let Some(v)=&o.auto_increment{let n=v.parse::<u64>().map_err(|_|AppError::InvalidInput("自增起始值必须是正整数".into()))?;if n==0{return Err(AppError::InvalidInput("自增起始值必须大于 0".into()));}parts.push(format!("AUTO_INCREMENT={n}"));}
- if let Some(v)=&o.row_format{if !["DEFAULT","DYNAMIC","COMPACT","REDUNDANT","COMPRESSED","FIXED","DYNAMIC"].contains(&v.as_str()){return Err(AppError::InvalidInput("记录行格式无效".into()));}parts.push(format!("ROW_FORMAT={v}"));}
- if parts.is_empty(){return Err(AppError::InvalidInput("没有需要保存的修改".into()));}Ok(vec![format!("ALTER TABLE {} {}",target,parts.join(", "))])
+ if let Some(v)=&o.auto_increment{let n=v.parse::<u64>().map_err(|_|AppError::InvalidInput(crate::i18n::tr!("自增起始值必须是正整数").into()))?;if n==0{return Err(AppError::InvalidInput(crate::i18n::tr!("自增起始值必须大于 0").into()));}parts.push(format!("AUTO_INCREMENT={n}"));}
+ if let Some(v)=&o.row_format{if !["DEFAULT","DYNAMIC","COMPACT","REDUNDANT","COMPRESSED","FIXED","DYNAMIC"].contains(&v.as_str()){return Err(AppError::InvalidInput(crate::i18n::tr!("记录行格式无效").into()));}parts.push(format!("ROW_FORMAT={v}"));}
+ if parts.is_empty(){return Err(AppError::InvalidInput(crate::i18n::tr!("没有需要保存的修改").into()));}Ok(vec![format!("ALTER TABLE {} {}",target,parts.join(", "))])
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -417,9 +417,9 @@ fn move_column(
 ) -> AppResult<Vec<String>> {
     let engine = adapter.engine();
     match engine {
-        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput("非 SQL 引擎不支持结构变更".into())),
+        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(crate::i18n::tr!("非 SQL 引擎不支持结构变更").into())),
         Engine::Postgres | Engine::Dameng => Err(AppError::InvalidInput(
-            "该数据库不支持调整列顺序（列顺序由创建时确定）".into(),
+            crate::i18n::tr!("该数据库不支持调整列顺序（列顺序由创建时确定）").into(),
         )),
         Engine::Mysql => {
             let target = table_ref(adapter, database, schema, table);
@@ -427,7 +427,7 @@ fn move_column(
                 .columns
                 .iter()
                 .find(|item| item.name == column)
-                .ok_or_else(|| AppError::NotFound(format!("列不存在: {column}")))?;
+                .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("列不存在: {column}", column = column)))?;
             Ok(vec![format!(
                 "ALTER TABLE {} MODIFY COLUMN {}{}",
                 target,
@@ -440,7 +440,7 @@ fn move_column(
             let index = columns
                 .iter()
                 .position(|item| item.name == column)
-                .ok_or_else(|| AppError::NotFound(format!("列不存在: {column}")))?;
+                .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("列不存在: {column}", column = column)))?;
             let moved = columns.remove(index);
             if position.first {
                 columns.insert(0, moved);
@@ -681,15 +681,15 @@ fn render_create_table(
     columns: &[ColumnSpec],
 ) -> AppResult<String> {
     if columns.is_empty() {
-        return Err(AppError::InvalidInput("至少需要一个列".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("至少需要一个列").into()));
     }
     let mut names = std::collections::HashSet::new();
     for column in columns {
         if column.name.trim().is_empty() {
-            return Err(AppError::InvalidInput("列名不能为空".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("列名不能为空").into()));
         }
         if !names.insert(column.name.clone()) {
-            return Err(AppError::InvalidInput(format!("列名重复: {}", column.name)));
+            return Err(AppError::InvalidInput(crate::i18n::fmt!("列名重复: {}", column.name)));
         }
     }
 
@@ -701,7 +701,7 @@ fn render_create_table(
                 || (engine == Engine::Sqlite && (!c.primary_key || primary.len() != 1)))
     }) {
         return Err(AppError::InvalidInput(
-            "自增需要整数列；SQLite 还需要单列整数主键".into(),
+            crate::i18n::tr!("自增需要整数列；SQLite 还需要单列整数主键").into(),
         ));
     }
     let sqlite_int_pk = engine == Engine::Sqlite
@@ -900,10 +900,10 @@ fn build_modify(
         .columns
         .iter()
         .find(|c| c.name == spec.name)
-        .ok_or_else(|| AppError::NotFound(format!("列不存在: {}", spec.name)))?;
+        .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("列不存在: {}", spec.name)))?;
 
     match engine {
-        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput("非 SQL 引擎不支持结构变更".into())),
+        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(crate::i18n::tr!("非 SQL 引擎不支持结构变更").into())),
         Engine::Dameng => Ok(vec![format!("ALTER TABLE {} MODIFY {}",target,column_def(adapter,spec))]),
  Engine::Mysql => Ok(vec![format!(
             "ALTER TABLE {} MODIFY COLUMN {}",
@@ -1008,11 +1008,11 @@ fn build_drop_column(
     let engine = adapter.engine();
     let target = table_ref(adapter, database, schema, table);
     if !meta.columns.iter().any(|c| c.name == column) {
-        return Err(AppError::NotFound(format!("列不存在: {column}")));
+        return Err(AppError::NotFound(crate::i18n::fmt!("列不存在: {column}", column = column)));
     }
 
     match engine {
-        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput("非 SQL 引擎不支持结构变更".into())),
+        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(crate::i18n::tr!("非 SQL 引擎不支持结构变更").into())),
         Engine::Mysql | Engine::Postgres | Engine::Dameng => Ok(vec![format!(
             "ALTER TABLE {} DROP COLUMN {}",
             target,
@@ -1026,7 +1026,7 @@ fn build_drop_column(
                 .cloned()
                 .collect();
             if columns.is_empty() {
-                return Err(AppError::InvalidInput("不能删除最后一列".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("不能删除最后一列").into()));
             }
             let primary_key: Vec<String> = meta
                 .primary_key
@@ -1052,22 +1052,22 @@ fn build_drop_column(
 pub struct ColumnFlags {pub name:String,pub nullable:bool,pub unsigned:Option<bool>,pub new_name:Option<String>,pub data_type:Option<String>,pub comment:Option<String>,pub default_mode:Option<String>,pub default_value:Option<String>,pub auto_increment:Option<bool>,pub on_update:Option<String>}
 fn mysql_column_flags(raw:&str,changes:&[ColumnFlags])->AppResult<Vec<String>> {
  use sqlparser::{parser::Parser,dialect::MySqlDialect,ast::{Statement,ColumnOption}};
- let fail=|e:String|AppError::InvalidInput(format!("无法安全修改列属性：{e}"));
+ let fail=|e:String|AppError::InvalidInput(crate::i18n::fmt!("无法安全修改列属性：{e}", e = e));
  let mut result=Vec::new();
  for change in changes {
   let definition=super::mysql_schema::column_definition(raw,&change.name)?;
-  let mut parsed=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x ({definition})")).map_err(|e|fail(format!("字段 {} 含暂不支持可视化编辑的服务器属性，请通过 SQL 修改：{e}",change.name)))?;
-  let Some(Statement::CreateTable(create))=parsed.first_mut() else{return Err(fail("无法解析列定义".into()));};
-  let col=create.columns.iter_mut().find(|c|c.name.value==change.name).ok_or_else(||fail("列不存在".into()))?;
+  let mut parsed=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x ({definition})")).map_err(|e|fail(crate::i18n::fmt!("字段 {} 含暂不支持可视化编辑的服务器属性，请通过 SQL 修改：{e}",change.name, e = e)))?;
+  let Some(Statement::CreateTable(create))=parsed.first_mut() else{return Err(fail(crate::i18n::tr!("无法解析列定义").into()));};
+  let col=create.columns.iter_mut().find(|c|c.name.value==change.name).ok_or_else(||fail(crate::i18n::tr!("列不存在").into()))?;
   if let Some(name)=&change.new_name {super::column_edit::validate_column_name(Engine::Mysql,name)?;for option in &mut col.options {if let ColumnOption::Check(expr)=&mut option.option {*expr=super::mysql_schema::rename_check(expr,&change.name,name)?;}}col.name=sqlparser::ast::Ident::with_quote('`',name);}
   if let Some(ty)=&change.data_type {
    let p=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x (c {ty})")).map_err(|e|fail(e.to_string()))?;
-   if p.len()!=1{return Err(fail("类型包含额外语句".into()));}
-   let Statement::CreateTable(t)=&p[0] else{return Err(fail("类型无效".into()));};
-   if t.columns.len()!=1||!t.columns[0].options.is_empty()||!t.constraints.is_empty(){return Err(fail("类型/长度只能包含类型定义".into()));}col.data_type=t.columns[0].data_type.clone();
+   if p.len()!=1{return Err(fail(crate::i18n::tr!("类型包含额外语句").into()));}
+   let Statement::CreateTable(t)=&p[0] else{return Err(fail(crate::i18n::tr!("类型无效").into()));};
+   if t.columns.len()!=1||!t.columns[0].options.is_empty()||!t.constraints.is_empty(){return Err(fail(crate::i18n::tr!("类型/长度只能包含类型定义").into()));}col.data_type=t.columns[0].data_type.clone();
   }
   if let Some(comment)=&change.comment{col.options.retain(|o|!matches!(o.option,ColumnOption::Comment(_)));col.options.push(sqlparser::ast::ColumnOptionDef{name:None,option:ColumnOption::Comment(comment.clone())});}
-  let parse_option=|text:&str|->AppResult<sqlparser::ast::ColumnOptionDef>{let p=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x (c INT {text})")).map_err(|e|fail(e.to_string()))?;let Statement::CreateTable(t)=&p[0] else{return Err(fail("属性无效".into()));};if p.len()!=1||t.columns.len()!=1||t.columns[0].options.len()!=1{return Err(fail("属性包含额外内容".into()));}Ok(t.columns[0].options[0].clone())};
+  let parse_option=|text:&str|->AppResult<sqlparser::ast::ColumnOptionDef>{let p=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x (c INT {text})")).map_err(|e|fail(e.to_string()))?;let Statement::CreateTable(t)=&p[0] else{return Err(fail(crate::i18n::tr!("属性无效").into()));};if p.len()!=1||t.columns.len()!=1||t.columns[0].options.len()!=1{return Err(fail(crate::i18n::tr!("属性包含额外内容").into()));}Ok(t.columns[0].options[0].clone())};
   // 调整时间精度时同步保留 CURRENT_TIMESTAMP 的精度，避免旧默认值使 ALTER 失败。
   if change.data_type.is_some() {
    let ty=col.data_type.to_string();
@@ -1082,21 +1082,21 @@ fn mysql_column_flags(raw:&str,changes:&[ColumnFlags])->AppResult<Vec<String>> {
     }
    }
   }
-  if !change.nullable && change.default_mode.as_deref()==Some("null"){return Err(fail("不可空字段不能使用 NULL 默认值".into()));}
+  if !change.nullable && change.default_mode.as_deref()==Some("null"){return Err(fail(crate::i18n::tr!("不可空字段不能使用 NULL 默认值").into()));}
   if let Some(mode)=&change.default_mode {
    col.options.retain(|o|!matches!(o.option,ColumnOption::Default(_)));
-   let text=match mode.as_str(){"none"=>None,"null"=>Some("DEFAULT NULL".to_string()),"literal"=>Some(format!("DEFAULT '{}'",escape(Engine::Mysql,change.default_value.as_deref().unwrap_or("")))),"timestamp"=>Some(format!("DEFAULT {}",super::column_edit::current_timestamp(Engine::Mysql,&col.data_type.to_string())?)),_=>return Err(fail("默认值模式无效".into()))};
+   let text=match mode.as_str(){"none"=>None,"null"=>Some("DEFAULT NULL".to_string()),"literal"=>Some(format!("DEFAULT '{}'",escape(Engine::Mysql,change.default_value.as_deref().unwrap_or("")))),"timestamp"=>Some(format!("DEFAULT {}",super::column_edit::current_timestamp(Engine::Mysql,&col.data_type.to_string())?)),_=>return Err(fail(crate::i18n::tr!("默认值模式无效").into()))};
    if let Some(text)=text{col.options.push(parse_option(&text)?);}
   }
-  if let Some(value)=&change.on_update {col.options.retain(|o|!matches!(o.option,ColumnOption::OnUpdate(_)));if !value.is_empty(){if value!="CURRENT_TIMESTAMP"{return Err(fail("ON UPDATE 值无效".into()));}col.options.push(parse_option(&format!("ON UPDATE {}",super::column_edit::current_timestamp(Engine::Mysql,&col.data_type.to_string())?))?);}}
+  if let Some(value)=&change.on_update {col.options.retain(|o|!matches!(o.option,ColumnOption::OnUpdate(_)));if !value.is_empty(){if value!="CURRENT_TIMESTAMP"{return Err(fail(crate::i18n::tr!("ON UPDATE 值无效").into()));}col.options.push(parse_option(&format!("ON UPDATE {}",super::column_edit::current_timestamp(Engine::Mysql,&col.data_type.to_string())?))?);}}
   if let Some(enabled)=change.auto_increment {col.options.retain(|o|!matches!(&o.option,ColumnOption::DialectSpecific(tokens) if tokens.iter().any(|t|t.to_string().eq_ignore_ascii_case("AUTO_INCREMENT"))));if enabled{col.options.push(parse_option("AUTO_INCREMENT")?);}}
   if let Some(unsigned)=change.unsigned.filter(|enabled| *enabled || {
    let ty=col.data_type.to_string();let first=ty.split(|c:char|!c.is_ascii_alphabetic()).next().unwrap_or("").to_ascii_uppercase();
    ["TINYINT","SMALLINT","MEDIUMINT","INT","INTEGER","BIGINT","DECIMAL","NUMERIC","FLOAT","DOUBLE","REAL"].contains(&first.as_str())
   }) {
    let ty=col.data_type.to_string();let first=ty.split(|c:char|!c.is_ascii_alphabetic()).next().unwrap_or("").to_ascii_uppercase();
-   if !["TINYINT","SMALLINT","MEDIUMINT","INT","INTEGER","BIGINT","DECIMAL","NUMERIC","FLOAT","DOUBLE","REAL"].contains(&first.as_str()){return Err(fail("只有 MySQL 数值列支持 UNSIGNED".into()));}
-   if ty.to_ascii_uppercase().contains("ZEROFILL")&&!unsigned{return Err(fail("ZEROFILL 列需先在列编辑中移除 ZEROFILL".into()));}
+   if !["TINYINT","SMALLINT","MEDIUMINT","INT","INTEGER","BIGINT","DECIMAL","NUMERIC","FLOAT","DOUBLE","REAL"].contains(&first.as_str()){return Err(fail(crate::i18n::tr!("只有 MySQL 数值列支持 UNSIGNED").into()));}
+   if ty.to_ascii_uppercase().contains("ZEROFILL")&&!unsigned{return Err(fail(crate::i18n::tr!("ZEROFILL 列需先在列编辑中移除 ZEROFILL").into()));}
    let ty=ty.to_ascii_uppercase().replace(" UNSIGNED","");
    let probe=format!("CREATE TABLE x (c {}{})",ty,if unsigned{" UNSIGNED"}else{""});
    let p=Parser::parse_sql(&MySqlDialect{},&probe).map_err(|e|fail(e.to_string()))?;
@@ -1104,7 +1104,7 @@ fn mysql_column_flags(raw:&str,changes:&[ColumnFlags])->AppResult<Vec<String>> {
   }
   col.options.retain(|o|!matches!(o.option,ColumnOption::Null|ColumnOption::NotNull));
   col.options.push(sqlparser::ast::ColumnOptionDef{name:None,option:if change.nullable{ColumnOption::Null}else{ColumnOption::NotNull}});
-  if change.auto_increment==Some(true)&&change.nullable{return Err(fail("自增列不能可空".into()));}
+  if change.auto_increment==Some(true)&&change.nullable{return Err(fail(crate::i18n::tr!("自增列不能可空").into()));}
   // sqlparser 的 COMMENT Display 不转义引号/反斜杠；单独序列化并验证语义往返。
   let comments=col.options.iter().filter_map(|o|if let ColumnOption::Comment(text)=&o.option{Some((o.clone(),text.clone()))}else{None}).collect::<Vec<_>>();
   col.options.retain(|o|!matches!(o.option,ColumnOption::Comment(_)));
@@ -1115,8 +1115,8 @@ fn mysql_column_flags(raw:&str,changes:&[ColumnFlags])->AppResult<Vec<String>> {
   for (option,text) in comments {rendered.push_str(&format!(" COMMENT '{}'",escape(Engine::Mysql,&text)));col.options.push(option);}
   for check in checks {rendered.push_str(&format!(" {}",check));col.options.push(check);}
   let check=Parser::parse_sql(&MySqlDialect{},&format!("CREATE TABLE x ({rendered})")).map_err(|e|fail(e.to_string()))?;
-  if check.len()!=1{return Err(fail("列定义包含额外语句".into()));}
-  if let Statement::CreateTable(t)=&check[0]{if t.columns.len()!=1||t.columns[0]!=*col{return Err(fail("列定义含无法安全往返保留的转义内容，请通过 SQL 修改".into()));}}
+  if check.len()!=1{return Err(fail(crate::i18n::tr!("列定义包含额外语句").into()));}
+  if let Statement::CreateTable(t)=&check[0]{if t.columns.len()!=1||t.columns[0]!=*col{return Err(fail(crate::i18n::tr!("列定义含无法安全往返保留的转义内容，请通过 SQL 修改").into()));}}
   result.push(if change.new_name.as_ref().is_some_and(|n|n!=&change.name){format!("CHANGE COLUMN `{}` {rendered}",change.name.replace('`',"``"))}else{format!("MODIFY COLUMN {rendered}")});
  }
  Ok(result)
@@ -1150,11 +1150,11 @@ pub async fn preview(
             super::add_column::render(adapter.engine(),&table_ref(adapter,database,schema.as_deref(),table),&meta,column,*key,position.as_ref())
         },
         DdlSpec::ColumnFlags {schema,table,changes} => {
-            if changes.is_empty(){return Err(AppError::InvalidInput("没有列属性修改".into()));}
+            if changes.is_empty(){return Err(AppError::InvalidInput(crate::i18n::tr!("没有列属性修改").into()));}
             let meta=adapter.introspect_table(database,schema.as_deref(),table).await?;
-            if meta.kind!=TableKind::Table{return Err(AppError::InvalidInput("视图不支持列属性修改".into()));}
+            if meta.kind!=TableKind::Table{return Err(AppError::InvalidInput(crate::i18n::tr!("视图不支持列属性修改").into()));}
             super::column_edit::validate_changes(adapter.engine(), &meta, changes)?;
-            for c in changes {let column=meta.columns.iter().find(|v|v.name==c.name).ok_or_else(||AppError::InvalidInput("列不存在".into()))?;if c.nullable&&!column.nullable&&(column.auto_increment||meta.primary_key.contains(&c.name)){return Err(AppError::InvalidInput("主键或自增列不能设为可空".into()));}}
+            for c in changes {let column=meta.columns.iter().find(|v|v.name==c.name).ok_or_else(||AppError::InvalidInput(crate::i18n::tr!("列不存在").into()))?;if c.nullable&&!column.nullable&&(column.auto_increment||meta.primary_key.contains(&c.name)){return Err(AppError::InvalidInput(crate::i18n::tr!("主键或自增列不能设为可空").into()));}}
             let target=table_ref(adapter,database,schema.as_deref(),table);
             match adapter.engine(){
  Engine::Dameng=>super::dameng_schema::columns(adapter,&target,&meta,changes),
@@ -1164,15 +1164,15 @@ pub async fn preview(
                         if change.comment.is_none(){change.comment=meta.columns.iter().find(|c|c.name==change.name).and_then(|c|c.comment.clone());}
                         change
                     }).collect::<Vec<_>>();
-                    Ok(vec![format!("ALTER TABLE {} {}",target,mysql_column_flags(meta.raw_ddl.as_deref().ok_or_else(||AppError::InvalidInput("缺少原始建表定义".into()))?,&changes)?.join(", "))])
+                    Ok(vec![format!("ALTER TABLE {} {}",target,mysql_column_flags(meta.raw_ddl.as_deref().ok_or_else(||AppError::InvalidInput(crate::i18n::tr!("缺少原始建表定义").into()))?,&changes)?.join(", "))])
                 },
                 Engine::Postgres=>super::column_edit::postgres_columns(adapter,&target,&meta,changes),
-                _=>Err(AppError::InvalidInput("该引擎暂不支持直接勾选修改列属性".into()))
+                _=>Err(AppError::InvalidInput(crate::i18n::tr!("该引擎暂不支持直接勾选修改列属性").into()))
             }
         },
         DdlSpec::TableOptions {schema,table,options} => {
             let meta=adapter.introspect_table(database,schema.as_deref(),table).await?;
-            if meta.kind!=TableKind::Table{return Err(AppError::InvalidInput("仅支持修改表属性".into()));}
+            if meta.kind!=TableKind::Table{return Err(AppError::InvalidInput(crate::i18n::tr!("仅支持修改表属性").into()));}
             table_options(adapter,database,schema.as_deref(),table,options)
         },
         DdlSpec::CreateTable {
@@ -1195,7 +1195,7 @@ pub async fn preview(
         } => {
             super::column_edit::validate_column_name(adapter.engine(), &column.name)?;
             if adapter.engine() == Engine::Sqlite && column.comment.as_ref().is_some_and(|v| !v.is_empty()) {
-                return Err(AppError::InvalidInput("SQLite 不支持列注释元数据".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("SQLite 不支持列注释元数据").into()));
             }
             if adapter.engine() == Engine::Sqlite
                 && !column.nullable
@@ -1206,7 +1206,7 @@ pub async fn preview(
                     .unwrap_or(true)
             {
                 return Err(AppError::InvalidInput(
-                    "SQLite 添加 NOT NULL 列时必须提供默认值".into(),
+                    crate::i18n::tr!("SQLite 添加 NOT NULL 列时必须提供默认值").into(),
                 ));
             }
             let target = table_ref(adapter, database, schema.as_deref(), table);
@@ -1282,7 +1282,7 @@ pub async fn preview(
             unique,
         } => {
             if columns.is_empty() {
-                return Err(AppError::InvalidInput("索引至少需要一列".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("索引至少需要一列").into()));
             }
             let target = table_ref(adapter, database, schema.as_deref(), table);
             Ok(vec![render_create_index(
@@ -1298,14 +1298,14 @@ pub async fn preview(
             unique,
         } => {
             if columns.is_empty() {
-                return Err(AppError::InvalidInput("索引至少需要一列".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("索引至少需要一列").into()));
             }
             if matches!(adapter.engine(),Engine::Postgres|Engine::Mysql|Engine::Dameng) {
                 let meta = adapter.introspect_table(database, schema.as_deref(), table).await?;
                 let index = meta.indexes.iter().find(|index| &index.name == old_name)
-                    .ok_or_else(|| AppError::InvalidInput("索引已不存在，请刷新结构".into()))?;
+                    .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("索引已不存在，请刷新结构").into()))?;
                 if index.primary || index.edit_unsupported_reason.is_some() {
-                    return Err(AppError::InvalidInput(index.edit_unsupported_reason.clone().unwrap_or_else(|| "主键索引请通过 SQL 管理".into())));
+                    return Err(AppError::InvalidInput(index.edit_unsupported_reason.clone().unwrap_or_else(|| crate::i18n::tr!("主键索引请通过 SQL 管理").into())));
                 }
             }
             let target = table_ref(adapter, database, schema.as_deref(), table);
@@ -1440,7 +1440,7 @@ fn render_drop_index(
             Ok(format!("DROP INDEX {index_ref}"))
         }
         Engine::Sqlite => Ok(format!("DROP INDEX {}", adapter.quote_ident(name))),
-        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput("非 SQL 引擎不支持索引操作".into())),
+        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(crate::i18n::tr!("非 SQL 引擎不支持索引操作").into())),
     }
 }
 
@@ -1458,18 +1458,18 @@ fn render_add_foreign_key(
 ) -> AppResult<String> {
     if adapter.engine() == Engine::Sqlite {
         return Err(AppError::InvalidInput(
-            "SQLite 不支持通过 ALTER 添加外键，需要重建表".into(),
+            crate::i18n::tr!("SQLite 不支持通过 ALTER 添加外键，需要重建表").into(),
         ));
     }
     if columns.is_empty() || columns.len() != ref_columns.len() {
         return Err(AppError::InvalidInput(
-            "外键的本地列与引用列数量必须一致".into(),
+            crate::i18n::tr!("外键的本地列与引用列数量必须一致").into(),
         ));
     }
     for action in [on_delete, on_update] {
         if !["NO ACTION", "RESTRICT", "CASCADE", "SET NULL", "SET DEFAULT"].iter().any(|allowed| action.eq_ignore_ascii_case(allowed))
             || adapter.engine() == Engine::Mysql && action.eq_ignore_ascii_case("SET DEFAULT") {
-            return Err(AppError::InvalidInput("外键规则不受支持".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("外键规则不受支持").into()));
         }
     }
     let column_list: Vec<String> = columns
@@ -1510,9 +1510,9 @@ fn render_drop_foreign_key(adapter: &dyn DbAdapter, target: &str, name: &str) ->
             adapter.quote_ident(name)
         )),
         Engine::Sqlite => Err(AppError::InvalidInput(
-            "SQLite 不支持通过 ALTER 删除外键，需要重建表".into(),
+            crate::i18n::tr!("SQLite 不支持通过 ALTER 删除外键，需要重建表").into(),
         )),
-        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput("非 SQL 引擎不支持外键操作".into())),
+        Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(crate::i18n::tr!("非 SQL 引擎不支持外键操作").into())),
     }
 }
 
@@ -1526,20 +1526,20 @@ pub async fn apply(
     let record = state.local.get_session(session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止结构变更".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止结构变更").into(),
         ));
     }
 
     if !force {
         match spec {
             DdlSpec::DropTable { table, .. } => {
-                return Err(AppError::Dangerous(format!(
-                    "即将删除表 {table}，数据不可恢复"
+                return Err(AppError::Dangerous(crate::i18n::fmt!(
+                    "即将删除表 {table}，数据不可恢复", table = table
                 )));
             }
             DdlSpec::DropColumn { column, .. } => {
-                return Err(AppError::Dangerous(format!(
-                    "即将删除列 {column}，数据不可恢复"
+                return Err(AppError::Dangerous(crate::i18n::fmt!(
+                    "即将删除列 {column}，数据不可恢复", column = column
                 )));
             }
             _ => {}
@@ -1573,12 +1573,12 @@ pub async fn create_database(
     let record = state.local.get_session(session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止创建数据库".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止创建数据库").into(),
         ));
     }
     let name = name.trim();
     if name.is_empty() {
-        return Err(AppError::InvalidInput("数据库名不能为空".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("数据库名不能为空").into()));
     }
     let connected = state.connected(session_id).await?;
     let adapter = connected.adapter.as_ref();
@@ -1597,12 +1597,12 @@ pub async fn create_database(
  Engine::Dameng=>vec![format!("CREATE SCHEMA {}",quote(adapter,name))],
         Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => {
             return Err(AppError::InvalidInput(
-                "Redis 使用逻辑库（0-15），不支持创建数据库".into(),
+                crate::i18n::tr!("Redis 使用逻辑库（0-15），不支持创建数据库").into(),
             ));
         }
         Engine::Sqlite => {
             return Err(AppError::InvalidInput(
-                "SQLite 不支持创建数据库，请新建数据库文件后添加会话".into(),
+                crate::i18n::tr!("SQLite 不支持创建数据库，请新建数据库文件后添加会话").into(),
             ));
         }
     };
@@ -1619,12 +1619,12 @@ pub async fn drop_database(
     let record = state.local.get_session(session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止删除数据库".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止删除数据库").into(),
         ));
     }
     if !force {
-        return Err(AppError::Dangerous(format!(
-            "即将删除数据库 {name}，其中所有数据都将丢失"
+        return Err(AppError::Dangerous(crate::i18n::fmt!(
+            "即将删除数据库 {name}，其中所有数据都将丢失", name = name
         )));
     }
     let connected = state.connected(session_id).await?;
@@ -1637,10 +1637,10 @@ pub async fn drop_database(
             Ok(())
         }
         Engine::Sqlite => Err(AppError::InvalidInput(
-            "SQLite 不支持删除数据库，请直接删除数据库文件".into(),
+            crate::i18n::tr!("SQLite 不支持删除数据库，请直接删除数据库文件").into(),
         )),
         Engine::Redis | Engine::Mongodb | Engine::Kafka | Engine::Rabbitmq | Engine::Rocketmq => Err(AppError::InvalidInput(
-            "Redis 使用逻辑库（0-15），不支持删除数据库".into(),
+            crate::i18n::tr!("Redis 使用逻辑库（0-15），不支持删除数据库").into(),
         )),
     }
 }

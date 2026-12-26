@@ -44,3 +44,5 @@
 
 /* 密集步长只决定数值精度，避免每步 1px 的刻度间隔覆盖整个轨道。 */
 .dw-settings-content .fui-Slider__rail::before { content: none; }
+
+.dw-language-notice { font-size: 12px; color: var(--colorBrandForeground1); margin-top: 4px; }

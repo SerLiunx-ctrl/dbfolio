@@ -1,5 +1,6 @@
-const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
-const mod={exports:{}};new Function('module','exports',ts.transpileModule(fs.readFileSync('src/features/table/columnTypes.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(mod,mod.exports);const t=mod.exports;
+const assert = require('node:assert/strict');
+const { load } = require('./load-ts.cjs');
+const t = load('src/features/table/columnTypes.ts');
 for(const engine of ['mysql','postgres','sqlite']){
  const basic=t.availableTypeOptions(engine);assert(basic.every(v=>v.description.includes('未核验')));assert(!basic.some(v=>['json','jsonb','vector'].includes(v.name)));
  assert.equal(t.supportsIdentity(engine,'bigint'),engine!=='sqlite');assert.equal(t.defaultColumnType(engine),engine==='sqlite'?'text':'varchar');

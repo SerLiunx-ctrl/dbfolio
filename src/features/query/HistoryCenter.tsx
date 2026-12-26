@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import {
@@ -32,7 +33,7 @@ function executionTime(entry: HistoryEntry) {
 }
 
 function HistoryResult({ success }: { success: boolean }) {
-  return <Badge appearance="tint" color={success ? "success" : "danger"}>{success ? "成功" : "失败"}</Badge>;
+  return <Badge appearance="tint" color={success ? "success" : "danger"}>{success ? tr("成功") : tr("失败")}</Badge>;
 }
 
 export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -57,7 +58,7 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
   const savedIds = new Set(saved.map(entry => entry.id));
 
   useEffect(() => {
-    if (open) void loadLibrary().catch(error => notify.error(error, "读取收藏失败"));
+    if (open) void loadLibrary().catch(error => notify.error(error, tr("读取收藏失败")));
     else {
       setDetail(null);
       setPendingDelete(null);
@@ -72,7 +73,7 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
     const timer = setTimeout(async () => {
       try {
         const { text, sessionId, database, from, to, result } = filters;
-        if (from && to && from > to) throw new Error("开始日期不能晚于结束日期");
+        if (from && to && from > to) throw new Error(tr("开始日期不能晚于结束日期"));
         const success = result ? result === "success" : undefined;
         const query = text.trim().toLowerCase();
         const list = favoriteSource
@@ -120,7 +121,7 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
       await openSql(entry.sessionId, entry.database ?? "", entry.sql);
       onClose();
     } catch (error) {
-      notify.error(error, "重新打开失败");
+      notify.error(error, tr("重新打开失败"));
     } finally {
       setOpening(false);
     }
@@ -131,7 +132,7 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
     try {
       await toggleHistory(entry);
     } catch (error) {
-      notify.error(error, "更新收藏失败");
+      notify.error(error, tr("更新收藏失败"));
     } finally {
       setFavoriteBusy(null);
     }
@@ -145,7 +146,7 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
       setPendingDelete(null);
       setRevision(previous => previous + 1);
     } catch (error) {
-      notify.error(error, "删除查询历史失败");
+      notify.error(error, tr("删除查询历史失败"));
     } finally {
       setDeleting(false);
     }
@@ -165,53 +166,53 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
   }}>
     <DialogSurface style={{ width: "min(" + maxWidth + "px, 94vw)", maxWidth: "94vw" }}>
       <DialogBody>
-        <DialogTitle>{pendingDelete ? "删除查询历史" : detail ? "查询详情" : "查询历史中心"}</DialogTitle>
+        <DialogTitle>{pendingDelete ? tr("删除查询历史") : detail ? tr("查询详情") : tr("查询历史中心")}</DialogTitle>
         {!detail && !pendingDelete && <>
           <DialogContent className="dw-history-content">
             <div className="dw-history-filters">
-              <Field label="搜索 SQL" className="dw-history-search">
+              <Field label={tr("搜索 SQL")} className="dw-history-search">
                 <Input ref={searchInput} size="small" value={filters.text} onChange={(_, data) => changeFilters({ text: data.value })} />
               </Field>
-              <Field label="连接" className="dw-history-connection">
+              <Field label={tr("连接名称")} className="dw-history-connection">
                 <Select size="small" value={filters.sessionId} onChange={(_, data) => changeFilters({ sessionId: data.value })}>
-                  <option value="">全部连接</option>
+                  <option value="">{tr("全部连接")}</option>
                   {sessions.filter(session => ["mysql", "postgres", "sqlite", "dameng"].includes(session.engine)).map(session =>
                     <option key={session.id} value={session.id}>{session.name}</option>
                   )}
                 </Select>
               </Field>
-              <Field label="数据库（完整名称）">
+              <Field label={tr("数据库（完整名称）")}>
                 <Input size="small" value={filters.database} onChange={(_, data) => changeFilters({ database: data.value })} />
               </Field>
-              <Field label="开始日期（UTC）">
+              <Field label={tr("开始日期（UTC）")}>
                 <Input size="small" type="date" value={filters.from} onChange={(_, data) => changeFilters({ from: data.value })} />
               </Field>
-              <Field label="结束日期（UTC）">
+              <Field label={tr("结束日期（UTC）")}>
                 <Input size="small" type="date" value={filters.to} onChange={(_, data) => changeFilters({ to: data.value })} />
               </Field>
-              <Field label="执行结果">
+              <Field label={tr("执行结果")}>
                 <Select size="small" value={filters.result} onChange={(_, data) => changeFilters({ result: data.value })}>
-                  <option value="">全部结果</option>
-                  <option value="success">成功</option>
-                  <option value="error">失败</option>
+                  <option value="">{tr("全部结果")}</option>
+                  <option value="success">{tr("成功")}</option>
+                  <option value="error">{tr("失败")}</option>
                 </Select>
               </Field>
             </div>
             <div className="dw-history-controls">
-              <Checkbox label="仅收藏" checked={filters.favorites} onChange={(_, data) => changeFilters({ favorites: data.checked === true })} />
-              <InfoHint label="历史保存说明">历史保留上限可在首选项的「本机数据」中调整。收藏另行保存。重新打开只将 SQL 填入新页签。</InfoHint>
-              {busy && <Spinner size="tiny" label="加载记录…" />}
+              <Checkbox label={tr("仅收藏")} checked={filters.favorites} onChange={(_, data) => changeFilters({ favorites: data.checked === true })} />
+              <InfoHint label={tr("历史保存说明")}>{tr("历史保留上限可在首选项的「本机数据」中调整。收藏另行保存。重新打开只将 SQL 填入新页签。")}</InfoHint>
+              {busy && <Spinner size="tiny" label={tr("加载记录…")} />}
             </div>
-            <div className="dw-history-table-scroll" role="region" aria-label="查询历史列表" tabIndex={0} aria-busy={busy}>
-              <Table size="small" className="dw-history-table" aria-label="查询历史">
+            <div className="dw-history-table-scroll" role="region" aria-label={tr("查询历史列表")} tabIndex={0} aria-busy={busy}>
+              <Table size="small" className="dw-history-table" aria-label={tr("查询历史")}>
                 <TableHeader>
                   <TableRow>
-                    <TableHeaderCell>SQL 摘要</TableHeaderCell>
-                    <TableHeaderCell className="dw-history-context">连接 / 数据库</TableHeaderCell>
-                    <TableHeaderCell className="dw-history-result">结果</TableHeaderCell>
-                    <TableHeaderCell className="dw-history-duration">耗时</TableHeaderCell>
-                    <TableHeaderCell className="dw-history-time">时间（UTC）</TableHeaderCell>
-                    <TableHeaderCell className="dw-history-operation">操作</TableHeaderCell>
+                    <TableHeaderCell>{tr("SQL 摘要")}</TableHeaderCell>
+                    <TableHeaderCell className="dw-history-context">{tr("连接 / 数据库")}</TableHeaderCell>
+                    <TableHeaderCell className="dw-history-result">{tr("结果")}</TableHeaderCell>
+                    <TableHeaderCell className="dw-history-duration">{tr("耗时")}</TableHeaderCell>
+                    <TableHeaderCell className="dw-history-time">{tr("时间（UTC）")}</TableHeaderCell>
+                    <TableHeaderCell className="dw-history-operation">{tr("操作")}</TableHeaderCell>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -221,56 +222,56 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
                     return <TableRow key={entry.id}>
                       <TableCell><code className="dw-history-clip">{sqlPreview(entry.sql)}</code></TableCell>
                       <TableCell>
-                        <span className="dw-history-clip" title={sessionName}>{sessionName ?? "已删除连接"}</span>
+                        <span className="dw-history-clip" title={sessionName}>{sessionName ?? tr("已删除连接")}</span>
                         <span className="dw-history-clip dw-history-secondary" title={entry.database ?? undefined}>{entry.database || "—"}</span>
                       </TableCell>
                       <TableCell><HistoryResult success={entry.success} /></TableCell>
-                      <TableCell title="后端数据库请求及结果读取耗时">
+                      <TableCell title={tr("后端数据库请求及结果读取耗时")}>
                         {entry.durationMs == null ? "—" : entry.durationMs + " ms"}
                       </TableCell>
                       <TableCell><time dateTime={entry.executedAt}>{executionTime(entry)}</time></TableCell>
                       <TableCell><div className="dw-history-actions">
-                        <Button size="small" appearance="subtle" onClick={() => setDetail(entry)}>详情</Button>
+                        <Button size="small" appearance="subtle" onClick={() => setDetail(entry)}>{tr("详情")}</Button>
                         <Button size="small" appearance="subtle" icon={<OpenRegular />} disabled={!sessionName || opening}
-                          aria-label="重新打开" title="在新查询页签打开 SQL" onClick={() => void reopen(entry)} />
+                          aria-label={tr("重新打开")} title={tr("在新查询页签打开 SQL")} onClick={() => void reopen(entry)} />
                         <Button size="small" appearance="subtle" icon={favorite ? <StarFilled /> : <StarRegular />}
-                          aria-pressed={favorite} disabled={favoriteBusy !== null} aria-label={favorite ? "取消收藏" : "收藏"}
-                          title={favorite ? "取消收藏" : "收藏"} onClick={() => void changeFavorite(entry)} />
+                          aria-pressed={favorite} disabled={favoriteBusy !== null} aria-label={favorite ? tr("取消收藏") : tr("收藏")}
+                          title={favorite ? tr("取消收藏") : tr("收藏")} onClick={() => void changeFavorite(entry)} />
                         {!filters.favorites && <Button size="small" appearance="subtle" icon={<DeleteRegular />}
-                          aria-label="删除历史记录" title="删除历史记录" onClick={() => setPendingDelete(entry)} />}
+                          aria-label={tr("删除历史记录")} title={tr("删除历史记录")} onClick={() => setPendingDelete(entry)} />}
                       </div></TableCell>
                     </TableRow>;
                   })}
                 </TableBody>
               </Table>
               {error && <p role="alert" className="dw-history-empty">{error}</p>}
-              {!busy && !error && !rows.length && <p className="dw-history-empty">没有匹配记录</p>}
+              {!busy && !error && !rows.length && <p className="dw-history-empty">{tr("没有匹配记录")}</p>}
             </div>
           </DialogContent>
           <DialogActions className="dw-history-footer">
-            <div className="dw-history-pagination" role="group" aria-label="查询历史分页">
-              <Button size="small" disabled={!offset || busy} onClick={() => setOffset(offset - PAGE_SIZE)}>上一页</Button>
-              <span className="dw-history-page" aria-live="polite">第 {offset / PAGE_SIZE + 1} 页</span>
-              <Button size="small" disabled={!more || busy} onClick={() => setOffset(offset + PAGE_SIZE)}>下一页</Button>
+            <div className="dw-history-pagination" role="group" aria-label={tr("查询历史分页")}>
+              <Button size="small" disabled={!offset || busy} onClick={() => setOffset(offset - PAGE_SIZE)}>{tr("上一页")}</Button>
+              <span className="dw-history-page" aria-live="polite">{tr("第 {0} 页", offset / PAGE_SIZE + 1)}</span>
+              <Button size="small" disabled={!more || busy} onClick={() => setOffset(offset + PAGE_SIZE)}>{tr("下一页")}</Button>
             </div>
-            <Button size="small" disabled={opening} onClick={onClose}>关闭</Button>
+            <Button size="small" disabled={opening} onClick={onClose}>{tr("关闭")}</Button>
           </DialogActions>
         </>}
         {detail && <>
           <DialogContent className="dw-history-detail">
             <div className="dw-history-metadata">
               <HistoryResult success={detail.success} />
-              <span>{detailSession?.name ?? "已删除连接"}{detail.database && " / " + detail.database}</span>
+              <span>{detailSession?.name ?? tr("已删除连接")}{detail.database && " / " + detail.database}</span>
               <time dateTime={detail.executedAt}>{executionTime(detail)} UTC</time>
               {detail.durationMs != null && <span>{detail.durationMs} ms</span>}
-              {detail.rowsAffected != null && <span>记录行数 {detail.rowsAffected}</span>}
+              {detail.rowsAffected != null && <span>{tr("记录行数 ")}{detail.rowsAffected}</span>}
             </div>
-            {detail.errorCode && <div className="dw-history-error">错误代码 {detail.errorCode}</div>}
+            {detail.errorCode && <div className="dw-history-error">{tr("错误代码 ")}{detail.errorCode}</div>}
             <div className="dw-history-editor">
               <Editor language={sqlLanguage(detailSession?.engine)} value={detail.sql}
                 theme={theme.name} beforeMount={theme.beforeMount}
                 options={{
-                  ariaLabel: "历史 SQL", readOnly: true, domReadOnly: true, automaticLayout: true,
+                  ariaLabel: tr("历史 SQL"), readOnly: true, domReadOnly: true, automaticLayout: true,
                   minimap: { enabled: false }, lineNumbers: "on", fontSize: 13,
                   scrollBeyondLastLine: false, wordWrap: "on", tabSize: 2, renderLineHighlight: "none",
                 }} />
@@ -278,20 +279,19 @@ export function HistoryCenter({ open, onClose }: { open: boolean; onClose: () =>
           </DialogContent>
           <DialogActions>
             <Button size="small" icon={<CopyRegular />} onClick={() => void api.clipboardWriteText(detail.sql)
-              .then(() => notify.success("已复制 SQL")).catch(error => notify.error(error, "复制 SQL 失败"))}>复制 SQL</Button>
-            <Button size="small" icon={<OpenRegular />} disabled={!detailSession || opening} onClick={() => void reopen(detail)}>重新打开</Button>
-            <Button autoFocus size="small" appearance="primary" disabled={opening} onClick={closeView}>返回列表</Button>
+              .then(() => notify.success(tr("已复制 SQL"))).catch(error => notify.error(error, tr("复制 SQL 失败")))}>{tr("复制 SQL")}</Button>
+            <Button size="small" icon={<OpenRegular />} disabled={!detailSession || opening} onClick={() => void reopen(detail)}>{tr("重新打开")}</Button>
+            <Button autoFocus size="small" appearance="primary" disabled={opening} onClick={closeView}>{tr("返回列表")}</Button>
           </DialogActions>
         </>}
         {pendingDelete && <>
-          <DialogContent>
-            此操作将删除这条本机历史记录。{savedIds.has(pendingDelete.id) && "该 SQL 已收藏，仍可在收藏中查看。"}
+          <DialogContent>{tr("此操作将删除这条本机历史记录。")}{savedIds.has(pendingDelete.id) && tr("该 SQL 已收藏，仍可在收藏中查看。")}
             <code className="dw-history-delete-summary">{sqlPreview(pendingDelete.sql)}</code>
           </DialogContent>
           <DialogActions>
-            <Button autoFocus size="small" disabled={deleting} onClick={closeView}>取消</Button>
+            <Button autoFocus size="small" disabled={deleting} onClick={closeView}>{tr("取消")}</Button>
             <Button size="small" appearance="primary" disabled={deleting} onClick={() => void removeHistory(pendingDelete)}>
-              {deleting ? "删除中…" : "删除"}
+              {deleting ? tr("删除中…") : tr("删除")}
             </Button>
           </DialogActions>
         </>}

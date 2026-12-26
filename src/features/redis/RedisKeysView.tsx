@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useExplorerStore } from '../../stores/useExplorerStore';
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {InfoHint} from '../../common/InfoHint';
@@ -323,7 +324,7 @@ const sortDirection = (
 export function RedisKeysView({ tab }: Props) {
   const readOnly=useSessionReadOnly(tab.sessionId);
   const databaseComment=useExplorerStore(s=>s.databases[tab.sessionId]?.find(db=>db.name===tab.database)?.comment);
-  const totalKeys=databaseComment?.match(/^(\d+) 个键$/)?.[1]??'未知';
+  const totalKeys=databaseComment?.match(/^(\d+) (?:个键|keys?)$/)?.[1]??tr("未知");
   const styles = useStyles();
   const notify = useNotify();
   const redisTreeWidth = useSettingsStore((s) => s.redisTreeWidth);
@@ -405,7 +406,7 @@ export function RedisKeysView({ tab }: Props) {
         setKeys(collected);
         setDone(next === 0);
         // 计数来自服务器，不使用当前 SCAN 页或筛选结果代替总数。
-        if(reset)void useExplorerStore.getState().loadDatabases(tab.sessionId).catch(error=>notify.error(error,"刷新 Redis 数据库计数失败"));
+        if(reset)void useExplorerStore.getState().loadDatabases(tab.sessionId).catch(error=>notify.error(error,tr("刷新 Redis 数据库计数失败")));
         if (reset && !keepContext) {
           setSelectedKey(null);
           setActivePrefix(null);
@@ -419,7 +420,7 @@ export function RedisKeysView({ tab }: Props) {
           });
         }
       } catch (error) {
-        if (version === scanVersion.current) notify.error(error, "扫描键失败");
+        if (version === scanVersion.current) notify.error(error, tr("扫描键失败"));
       } finally {
         if (version === scanVersion.current) setScanning(false);
       }
@@ -544,13 +545,13 @@ export function RedisKeysView({ tab }: Props) {
     try {
       const keys = [...selected];
       const deleted = await api.redisDeleteKeys(tab.sessionId, databaseIndex, keys);
-      notify.success("批量删除完成", `删除 ${deleted} 个键`);
+      notify.success(tr("批量删除完成"), tr("删除 {0} 个键", deleted));
       if (selectedKey && keys.includes(selectedKey)) setSelectedKey(null);
       setSelected(new Set());
       setBatchOpen(false);
       await runScan(true, true);
     } catch (error) {
-      notify.error(error, "批量删除失败");
+      notify.error(error, tr("批量删除失败"));
     } finally {
       setBatchBusy(false);
     }
@@ -624,9 +625,9 @@ export function RedisKeysView({ tab }: Props) {
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
-        {compact && <Button size="small" icon={<FolderRegular />} aria-expanded={showTree} onClick={()=>setShowTree(value=>!value)}>{showTree ? "收起前缀" : "前缀筛选"}</Button>}
-        {narrow && showDetail && selectedKey && <Button size="small" icon={<ArrowLeftRegular />} onClick={()=>setShowDetail(false)}>返回键列表</Button>}
-        {narrow && !showDetail && selectedKey && <Button size="small" icon={<ArrowRightRegular />} onClick={()=>setShowDetail(true)}>查看详情</Button>}
+        {compact && <Button size="small" icon={<FolderRegular />} aria-expanded={showTree} onClick={()=>setShowTree(value=>!value)}>{showTree ? tr("收起前缀") : tr("前缀筛选")}</Button>}
+        {narrow && showDetail && selectedKey && <Button size="small" icon={<ArrowLeftRegular />} onClick={()=>setShowDetail(false)}>{tr("返回键列表")}</Button>}
+        {narrow && !showDetail && selectedKey && <Button size="small" icon={<ArrowRightRegular />} onClick={()=>setShowDetail(true)}>{tr("查看详情")}</Button>}
         <Badge appearance="outline" size="small">
           {tab.database}
         </Badge>
@@ -634,7 +635,7 @@ export function RedisKeysView({ tab }: Props) {
           size="small"
           className={styles.patternInput}
           value={patternInput}
-          placeholder="匹配模式，如 user:*"
+          placeholder={tr("匹配模式，如 user:*")}
           contentBefore={<SearchRegular fontSize={12} />}
           onChange={(_, data) => setPatternInput(data.value)}
           onKeyDown={(event) => {
@@ -646,14 +647,12 @@ export function RedisKeysView({ tab }: Props) {
           appearance="primary"
           onClick={() => applyPattern(patternInput)}
           disabled={scanning}
-        >
-          搜索
-        </Button>
+        >{tr("搜索")}</Button>
         <Dropdown
           size="small"
           style={{ minWidth: 120 }}
           selectedOptions={[keyType]}
-          value={REDIS_TYPE_OPTIONS.find((option) => option.value === keyType)?.label ?? "全部类型"}
+          value={REDIS_TYPE_OPTIONS.find((option) => option.value === keyType)?.label ?? tr("全部类型")}
           onOptionSelect={(_, data) => setKeyType(data.optionValue ?? "")}
         >
           {REDIS_TYPE_OPTIONS.map((option) => (
@@ -666,37 +665,29 @@ export function RedisKeysView({ tab }: Props) {
           size="small"
           appearance="subtle"
           icon={<AddRegular />}
-          disabled={readOnly} title={readOnly?"只读会话不能新建键":undefined}
+          disabled={readOnly} title={readOnly?tr("只读会话不能新建键"):undefined}
           onClick={async () => {if(!readOnly && await confirmEdits(e=>e.tabId===tab.id))setNewKeyOpen(true);}}
-        >
-          新建键
-        </Button>
-        <Button size="small" appearance="subtle" icon={<AddRegular/>} onClick={()=>window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:tab.sessionId,database:tab.database,object:"keys"}}))}>数据生成</Button>
+        >{tr("新建键")}</Button>
+        <Button size="small" appearance="subtle" icon={<AddRegular/>} onClick={()=>window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:tab.sessionId,database:tab.database,object:"keys"}}))}>{tr("数据生成")}</Button>
         <Button
           size="small"
           appearance="subtle"
           icon={<ArrowClockwiseRegular />}
           disabled={scanning}
           onClick={() => void runScan(true, true)}
-        >
-          刷新
-        </Button>
+        >{tr("刷新")}</Button>
         <div className={styles.spacer} />
         {selected.size > 0 && (
           <>
-            <span className={styles.status}>已选 {selected.size} 个键</span>
-            <Button size="small" appearance="subtle" onClick={() => setSelected(new Set())}>
-              清除选择
-            </Button>
+            <span className={styles.status}>{tr("已选 ")}{selected.size}{tr(" 个键")}</span>
+            <Button size="small" appearance="subtle" onClick={() => setSelected(new Set())}>{tr("清除选择")}</Button>
             <Button
               size="small"
               appearance="primary"
               icon={<DeleteRegular fontSize={14} />}
               disabled={readOnly}
               onClick={() => setBatchOpen(true)}
-            >
-              批量删除
-            </Button>
+            >{tr("批量删除")}</Button>
           </>
         )}
         {activePrefix && (
@@ -706,7 +697,7 @@ export function RedisKeysView({ tab }: Props) {
             icon={<DismissRegular fontSize={12} />}
             onClick={() => setActivePrefix(null)}
           >
-            {`前缀 ${activePrefix}:*`}
+            {tr("前缀 {0}:*", activePrefix)}
           </Button>
         )}
         <Button
@@ -714,16 +705,14 @@ export function RedisKeysView({ tab }: Props) {
           icon={scanning ? <Spinner size="tiny" /> : <ArrowSyncRegular />}
           disabled={scanning || done}
           onClick={() => void runScan(false)}
-        >
-          继续扫描
-        </Button>
+        >{tr("继续扫描")}</Button>
       </div>
 
       <div className={styles.body} ref={bodyRef} style={{position:"relative",overflow:"hidden"}}>
         <div className={styles.treePane} style={{ width: compact ? Math.min(240,bodyWidth) : redisTreeWidth, display:compact && !showTree ? "none" : undefined,
           ...(compact ? {position:"absolute",inset:"0 auto 0 0",zIndex:3,background:tokens.colorNeutralBackground1,boxShadow:tokens.shadow8} as const : {}) }}>
           <Tree
-            aria-label="键前缀树"
+            aria-label={tr("键前缀树")}
             className={styles.treeCompact}
             openItems={openFolders}
             onOpenChange={(_, data) => {
@@ -742,9 +731,7 @@ export function RedisKeysView({ tab }: Props) {
                 )}
                 iconBefore={<FolderRegular fontSize={14} />}
                 onClick={() => setActivePrefix(null)}
-              >
-                已加载键
-                <span className={styles.folderCount}>{tree.count}</span>
+              >{tr("已加载键")}<span className={styles.folderCount}>{tree.count}</span>
               </TreeItemLayout>
             </TreeItem>
             {renderFolders(tree)}
@@ -762,16 +749,14 @@ export function RedisKeysView({ tab }: Props) {
         <div className={styles.tablePane} style={{display:narrow && showDetail && selectedKey ? "none" : undefined,minWidth:0,flex:"1 1 280px"}}>
           {scanning && keys.length === 0 ? (
             <div className={styles.placeholder}>
-              <Spinner size="tiny" label="扫描键…" />
+              <Spinner size="tiny" label={tr("扫描键…")} />
             </div>
           ) : visibleKeys.length === 0 ? (
             <div className={styles.placeholder}>
-              {activePrefix ? "该前缀下暂无已加载键" : "没有匹配的键"}
-              <br />
-              （SCAN 在数据量大时可能需要多次「继续扫描」）
-            </div>
+              {activePrefix ? tr("该前缀下暂无已加载键") : tr("没有匹配的键")}
+              <br />{tr("（SCAN 在数据量大时可能需要多次「继续扫描」）")}</div>
           ) : (
-            <Table size="extra-small" aria-label="Redis 键列表" className={mergeClasses(styles.keyTable,"dw-redis-key-table")}>
+            <Table size="extra-small" aria-label={tr("Redis 键列表")} className={mergeClasses(styles.keyTable,"dw-redis-key-table")}>
               <TableHeader>
                 <TableRow>
                   <TableHeaderCell style={{ width: 36 }}>
@@ -784,17 +769,15 @@ export function RedisKeysView({ tab }: Props) {
                             : false
                       }
                       onChange={() => toggleAllVisible()}
-                      aria-label="全选当前列表"
+                      aria-label={tr("全选当前列表")}
                     />
                   </TableHeaderCell>
                   <TableHeaderCell
                     sortDirection={sortDirection(sort, "key")}
                     onClick={() => toggleSort("key")}
                     style={{ cursor: "pointer" }}
-                  >
-                    键名
-                  </TableHeaderCell>
-                  <TableHeaderCell style={{ width: 80 }}>类型</TableHeaderCell>
+                  >{tr("键名")}</TableHeaderCell>
+                  <TableHeaderCell style={{ width: 80 }}>{tr("类型")}</TableHeaderCell>
                   <TableHeaderCell
                     style={{ width: 110, cursor: "pointer" }}
                     sortDirection={sortDirection(sort, "ttl")}
@@ -806,10 +789,8 @@ export function RedisKeysView({ tab }: Props) {
                     style={{ width: 90, cursor: "pointer" }}
                     sortDirection={sortDirection(sort, "size")}
                     onClick={() => toggleSort("size")}
-                    title="键实际内存占用（MEMORY USAGE，扫描时采样）"
-                  >
-                    内存
-                  </TableHeaderCell>
+                    title={tr("键实际内存占用（MEMORY USAGE，扫描时采样）")}
+                  >{tr("内存")}</TableHeaderCell>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -836,7 +817,7 @@ export function RedisKeysView({ tab }: Props) {
                       <Checkbox
                         checked={selected.has(info.key)}
                         onChange={() => toggleRowSelected(info.key)}
-                        aria-label={`选择 ${info.key}`}
+                        aria-label={tr("选择 {0}", info.key)}
                       />
                     </TableCell>
                     <TableCell>
@@ -875,9 +856,7 @@ export function RedisKeysView({ tab }: Props) {
           />
         </div>
       </div>
-      <div className="dw-redis-counts" style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",padding:"3px 8px",fontSize:12,flexShrink:0}}><span>数据库总键数 {totalKeys}</span><span>已加载 {keys.length}</span><span>当前筛选 {visibleKeys.length}</span><span>{scanning?'扫描中':done?'本轮扫描完成':'扫描未完成，可继续扫描'}</span><InfoHint label="扫描与排序说明">
-        基于 SCAN 游标遍历；「继续扫描」按游标追加下一页。点击前缀节点仅筛选当前已加载键，不改变搜索模式；表头排序仅作用于已加载数据。
-      </InfoHint></div>
+      <div className="dw-redis-counts" style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",padding:"3px 8px",fontSize:12,flexShrink:0}}><span>{tr("数据库总键数 ")}{totalKeys}</span><span>{tr("已加载 ")}{keys.length}</span><span>{tr("当前筛选 ")}{visibleKeys.length}</span><span>{scanning?tr("扫描中"):done?tr("本轮扫描完成"):tr("扫描未完成，可继续扫描")}</span><InfoHint label={tr("扫描与排序说明")}>{tr("基于 SCAN 游标遍历；「继续扫描」按游标追加下一页。点击前缀节点仅筛选当前已加载键，不改变搜索模式；表头排序仅作用于已加载数据。")}</InfoHint></div>
 
       <RedisNewKeyDialog
         tab={tab}
@@ -901,10 +880,8 @@ export function RedisKeysView({ tab }: Props) {
       >
         <DialogSurface style={{ maxWidth: "520px" }}>
           <DialogBody>
-            <DialogTitle>批量删除键</DialogTitle>
-            <DialogContent>
-              确定要删除选中的 {selected.size} 个键吗？该操作不可恢复。
-              <div
+            <DialogTitle>{tr("批量删除键")}</DialogTitle>
+            <DialogContent>{tr("确定要删除选中的 ")}{selected.size}{tr(" 个键吗？该操作不可恢复。")}<div
                 className={styles.status}
                 style={{
                   marginTop: 8,
@@ -915,20 +892,16 @@ export function RedisKeysView({ tab }: Props) {
                 }}
               >
                 {[...selected].slice(0, 50).join("\n")}
-                {selected.size > 50 ? `\n… 其余 ${selected.size - 50} 个` : ""}
+                {selected.size > 50 ? tr("\n… 其余 {0} 个", selected.size - 50) : ""}
               </div>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={() => setBatchOpen(false)}>
-                取消
-              </Button>
+              <Button appearance="secondary" onClick={() => setBatchOpen(false)}>{tr("取消")}</Button>
               <Button
                 appearance="primary"
                 disabled={readOnly || batchBusy}
                 onClick={() => void handleBatchDelete()}
-              >
-                删除 {selected.size} 个键
-              </Button>
+              >{tr("删除 ")}{selected.size}{tr(" 个键")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -947,39 +920,31 @@ export function RedisKeysView({ tab }: Props) {
                   setMenu(null);
                 }}
               >
-                {readOnly ? "查看" : "查看 / 编辑"}
+                {readOnly ? tr("查看") : tr("查看 / 编辑")}
               </MenuItem>
               <MenuItem
                 icon={<CopyRegular />}
                 onClick={() => {
                   void navigator.clipboard.writeText(menu.key);
-                  notify.success("已复制键名", menu.key);
+                  notify.success(tr("已复制键名"), menu.key);
                   setMenu(null);
                 }}
-              >
-                复制键名
-              </MenuItem>
+              >{tr("复制键名")}</MenuItem>
               {!readOnly && (<MenuItem
                 icon={<RenameRegular />}
                 onClick={() => openKeyDialog("rename", menu.key)}
-              >
-                重命名
-              </MenuItem>)}
+              >{tr("重命名")}</MenuItem>)}
               {!readOnly && (<MenuItem
                 icon={<TimerRegular />}
                 onClick={() => openKeyDialog("ttl", menu.key)}
-              >
-                设置 TTL
-              </MenuItem>)}
+              >{tr("设置 TTL")}</MenuItem>)}
               <MenuItem
                 icon={<ArrowClockwiseRegular />}
                 onClick={() => {
                   void runScan(true, true);
                   setMenu(null);
                 }}
-              >
-                刷新列表
-              </MenuItem>
+              >{tr("刷新列表")}</MenuItem>
               {!readOnly && (<MenuItem
                 icon={<DeleteRegular />}
                 onClick={() => {
@@ -992,8 +957,8 @@ export function RedisKeysView({ tab }: Props) {
                 }}
               >
                 {selected.has(menu.key) && selected.size > 1
-                  ? `删除选中的 ${selected.size} 个键`
-                  : "删除"}
+                  ? tr("删除选中的 {0} 个键", selected.size)
+                  : tr("删除")}
               </MenuItem>)}
             </MenuList>
           </ContextMenuSurface>

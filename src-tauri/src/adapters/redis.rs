@@ -82,9 +82,9 @@ fn values_array(value: &redis::Value) -> Vec<redis::Value> {
 
 fn scan_reply(reply: &redis::Value) -> AppResult<(Option<String>, Vec<redis::Value>)> {
     let parts = values_array(reply);
-    let cursor = parts.first().and_then(value_str).ok_or_else(|| AppError::InvalidInput("扫描响应缺少游标".into()))?;
-    let numeric = cursor.parse::<u64>().map_err(|_| AppError::InvalidInput("扫描响应游标无效".into()))?;
-    let items = parts.get(1).ok_or_else(|| AppError::InvalidInput("扫描响应缺少成员".into()))?;
+    let cursor = parts.first().and_then(value_str).ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("扫描响应缺少游标").into()))?;
+    let numeric = cursor.parse::<u64>().map_err(|_| AppError::InvalidInput(crate::i18n::tr!("扫描响应游标无效").into()))?;
+    let items = parts.get(1).ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("扫描响应缺少成员").into()))?;
     Ok(((numeric != 0).then_some(cursor), values_array(items)))
 }
 
@@ -128,7 +128,7 @@ fn build_url(params: &ConnectionParams, db: u32) -> AppResult<String> {
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| AppError::InvalidInput("Redis 主机地址不能为空".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("Redis 主机地址不能为空").into()))?;
     let port = params.port.unwrap_or(DEFAULT_REDIS_PORT);
     let scheme = if params.tls.unwrap_or(false) {
         "rediss"
@@ -299,7 +299,7 @@ impl KeyValueAdapter for RedisAdapter {
 
     async fn command(&self, db: u32, args: &[String]) -> AppResult<serde_json::Value> {
         if args.is_empty() {
-            return Err(AppError::InvalidInput("命令不能为空".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("命令不能为空").into()));
         }
         let mut manager = self.manager_for(db).await?;
         let mut cmd = redis::cmd(&args[0]);
@@ -331,7 +331,7 @@ impl KeyValueAdapter for RedisAdapter {
         let value: redis::Value = cmd.query_async(&mut manager).await.map_err(redis_error)?;
         let parts = values_array(&value);
         if parts.len() < 2 {
-            return Err(AppError::Database("SCAN 返回格式异常".into()));
+            return Err(AppError::Database(crate::i18n::tr!("SCAN 返回格式异常").into()));
         }
         let next_cursor = value_str(&parts[0])
             .and_then(|text| text.parse::<u64>().ok())
@@ -394,7 +394,7 @@ impl KeyValueAdapter for RedisAdapter {
             .await
             .map_err(redis_error)?;
         if kind == "none" {
-            return Err(AppError::NotFound(format!("键 {key} 不存在")));
+            return Err(AppError::NotFound(crate::i18n::fmt!("键 {key} 不存在", key = key)));
         }
         let ttl_ms = redis::cmd("PTTL")
             .arg(key)
@@ -458,8 +458,8 @@ impl KeyValueAdapter for RedisAdapter {
                 }
             }
             "list" => {
-                let start = cursor.unwrap_or("0").parse::<u64>().map_err(|_| AppError::InvalidInput("无效的列表游标".into()))?;
-                let end = start.checked_add(entry_limit as u64).ok_or_else(|| AppError::InvalidInput("游标超出范围".into()))?;
+                let start = cursor.unwrap_or("0").parse::<u64>().map_err(|_| AppError::InvalidInput(crate::i18n::tr!("无效的列表游标").into()))?;
+                let end = start.checked_add(entry_limit as u64).ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("游标超出范围").into()))?;
                 let length: i64 = redis::cmd("LLEN")
                     .arg(key)
                     .query_async(&mut manager)
@@ -517,8 +517,8 @@ impl KeyValueAdapter for RedisAdapter {
                 }
             }
             "zset" => {
-                let start = cursor.unwrap_or("0").parse::<u64>().map_err(|_| AppError::InvalidInput("无效的有序集合游标".into()))?;
-                let end = start.checked_add(entry_limit as u64).ok_or_else(|| AppError::InvalidInput("游标超出范围".into()))?;
+                let start = cursor.unwrap_or("0").parse::<u64>().map_err(|_| AppError::InvalidInput(crate::i18n::tr!("无效的有序集合游标").into()))?;
+                let end = start.checked_add(entry_limit as u64).ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("游标超出范围").into()))?;
                 let length: i64 = redis::cmd("ZCARD")
                     .arg(key)
                     .query_async(&mut manager)
@@ -639,7 +639,7 @@ impl KeyValueAdapter for RedisAdapter {
             .await
             .map_err(redis_error)?;
         if exists > 0 {
-            return Err(AppError::InvalidInput(format!("键 {key} 已存在")));
+            return Err(AppError::InvalidInput(crate::i18n::fmt!("键 {key} 已存在", key = key)));
         }
         self.edit_key(db, key, op).await
     }
@@ -739,7 +739,7 @@ impl KeyValueAdapter for RedisAdapter {
             }
             RedisEditOp::StreamAdd { fields } => {
                 if fields.is_empty() {
-                    return Err(AppError::InvalidInput("流条目至少需要一个字段".into()));
+                    return Err(AppError::InvalidInput(crate::i18n::tr!("流条目至少需要一个字段").into()));
                 }
                 let mut cmd = redis::cmd("XADD");
                 cmd.arg(key).arg("*");
@@ -775,10 +775,10 @@ impl KeyValueAdapter for RedisAdapter {
 
     async fn rename_key(&self, db: u32, key: &str, new_key: &str) -> AppResult<()> {
         if new_key.trim().is_empty() {
-            return Err(AppError::InvalidInput("新键名不能为空".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("新键名不能为空").into()));
         }
         if new_key == key {
-            return Err(AppError::InvalidInput("新键名与当前键名相同".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("新键名与当前键名相同").into()));
         }
         let mut manager = self.manager_for(db).await?;
         let renamed: i64 = redis::cmd("RENAMENX")
@@ -788,7 +788,7 @@ impl KeyValueAdapter for RedisAdapter {
             .await
             .map_err(redis_error)?;
         if renamed == 0 {
-            return Err(AppError::InvalidInput(format!("目标键 {new_key} 已存在")));
+            return Err(AppError::InvalidInput(crate::i18n::fmt!("目标键 {new_key} 已存在", new_key = new_key)));
         }
         Ok(())
     }
@@ -804,7 +804,7 @@ impl KeyValueAdapter for RedisAdapter {
                     .await
                     .map_err(redis_error)?;
                 if applied == 0 {
-                    return Err(AppError::NotFound(format!("键 {key} 不存在")));
+                    return Err(AppError::NotFound(crate::i18n::fmt!("键 {key} 不存在", key = key)));
                 }
             }
             _ => {
@@ -820,7 +820,7 @@ impl KeyValueAdapter for RedisAdapter {
                         .await
                         .map_err(redis_error)?;
                     if exists == 0 {
-                        return Err(AppError::NotFound(format!("键 {key} 不存在")));
+                        return Err(AppError::NotFound(crate::i18n::fmt!("键 {key} 不存在", key = key)));
                     }
                 }
             }
@@ -889,22 +889,22 @@ impl DbAdapter for RedisAdapter {
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
         let info = KeyValueAdapter::server_info(self).await?;
         Ok([
-            ("服务器", "版本", "redis_version"),
-            ("服务器", "运行模式", "redis_mode"),
-            ("运行状态", "运行时间（秒）", "uptime_in_seconds"),
-            ("运行状态", "复制角色", "role"),
-            ("连接", "当前客户端数", "connected_clients"),
-            ("连接", "最大客户端数", "maxclients"),
-            ("连接", "阻塞客户端数", "blocked_clients"),
-            ("连接", "累计连接数", "total_connections_received"),
-            ("连接", "拒绝连接数", "rejected_connections"),
-            ("内存", "已用内存", "used_memory_human"),
-            ("内存", "峰值内存", "used_memory_peak_human"),
-            ("性能", "每秒操作数", "instantaneous_ops_per_sec"),
-            ("性能", "累计命令数", "total_commands_processed"),
-            ("性能", "累计键命中", "keyspace_hits"),
-            ("性能", "累计键未命中", "keyspace_misses"),
-            ("性能", "累计淘汰键数", "evicted_keys"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("版本"), "redis_version"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("运行模式"), "redis_mode"),
+            (crate::i18n::tr!("运行状态"), crate::i18n::tr!("运行时间（秒）"), "uptime_in_seconds"),
+            (crate::i18n::tr!("运行状态"), crate::i18n::tr!("复制角色"), "role"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("当前客户端数"), "connected_clients"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("最大客户端数"), "maxclients"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("阻塞客户端数"), "blocked_clients"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("累计连接数"), "total_connections_received"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("拒绝连接数"), "rejected_connections"),
+            (crate::i18n::tr!("内存"), crate::i18n::tr!("已用内存"), "used_memory_human"),
+            (crate::i18n::tr!("内存"), crate::i18n::tr!("峰值内存"), "used_memory_peak_human"),
+            (crate::i18n::tr!("性能"), crate::i18n::tr!("每秒操作数"), "instantaneous_ops_per_sec"),
+            (crate::i18n::tr!("性能"), crate::i18n::tr!("累计命令数"), "total_commands_processed"),
+            (crate::i18n::tr!("性能"), crate::i18n::tr!("累计键命中"), "keyspace_hits"),
+            (crate::i18n::tr!("性能"), crate::i18n::tr!("累计键未命中"), "keyspace_misses"),
+            (crate::i18n::tr!("性能"), crate::i18n::tr!("累计淘汰键数"), "evicted_keys"),
         ].into_iter().filter_map(|(section, label, key)| {
             let value = info.iter().find(|entry| entry.key == key)?.value.clone();
             Some(InfoEntry { section: section.into(), key: label.into(), value })
@@ -913,7 +913,7 @@ impl DbAdapter for RedisAdapter {
 
     async fn database_info(&self, _database: &str) -> AppResult<Vec<InfoEntry>> {
         Err(AppError::InvalidInput(
-            "Redis 不支持数据库信息（请查看服务器概览或在对象树浏览逻辑库）".into(),
+            crate::i18n::tr!("Redis 不支持数据库信息（请查看服务器概览或在对象树浏览逻辑库）").into(),
         ))
     }
 
@@ -934,7 +934,7 @@ impl DbAdapter for RedisAdapter {
                 name: format!("db{}", database.index),
                 charset: None,
                 collation: None,
-                comment: Some(format!("{} 个键", database.keys)),
+                comment: Some(crate::i18n::fmt!("{} 个键", database.keys)),
             })
             .collect())
     }
@@ -950,7 +950,7 @@ impl DbAdapter for RedisAdapter {
         _table: &str,
     ) -> AppResult<TableMeta> {
         Err(AppError::InvalidInput(
-            "Redis 不支持表结构内省（请使用键浏览）".into(),
+            crate::i18n::tr!("Redis 不支持表结构内省（请使用键浏览）").into(),
         ))
     }
 
@@ -971,23 +971,23 @@ impl DbAdapter for RedisAdapter {
         _limit: u32,
         _ctx: &QueryContext,
     ) -> AppResult<QueryOutcome> {
-        Err(AppError::InvalidInput("Redis 不支持 SQL 查询".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("Redis 不支持 SQL 查询").into()))
     }
 
     async fn execute_affected(&self, _database: &str, _sql: &str) -> AppResult<QueryOutcome> {
-        Err(AppError::InvalidInput("Redis 不支持 SQL 执行".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("Redis 不支持 SQL 执行").into()))
     }
 
     async fn execute_statements(&self, _database: &str, _statements: &[String]) -> AppResult<()> {
-        Err(AppError::InvalidInput("Redis 不支持 DDL".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("Redis 不支持 DDL").into()))
     }
 
     async fn execute_transaction(&self, _database: &str, _items: &[SqlParams]) -> AppResult<u64> {
-        Err(AppError::InvalidInput("Redis 不支持 SQL 事务".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("Redis 不支持 SQL 事务").into()))
     }
 
     async fn cancel(&self, _conn_id: u64) -> AppResult<()> {
-        Err(AppError::Message("Redis 命令暂不支持取消".into()))
+        Err(AppError::Message(crate::i18n::tr!("Redis 命令暂不支持取消").into()))
     }
 
     async fn fetch_full_value(
@@ -995,6 +995,6 @@ impl DbAdapter for RedisAdapter {
         _database: &str,
         _sql: &str,
     ) -> AppResult<Option<crate::meta::value::DbValue>> {
-        Err(AppError::InvalidInput("Redis 不支持该操作".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("Redis 不支持该操作").into()))
     }
 }

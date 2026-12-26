@@ -7,7 +7,7 @@ use crate::{
 use std::collections::HashSet;
 
 fn denied(message: &str) -> AppError {
-    AppError::InvalidInput(format!("数据库访问范围限制：{message}"))
+    AppError::InvalidInput(crate::i18n::fmt!("数据库访问范围限制：{message}", message = message))
 }
 pub fn validate(
     engine: Engine,
@@ -16,7 +16,7 @@ pub fn validate(
 ) -> AppResult<()> {
     if let Some(names) = allowed {
         if engine != Engine::Mysql {
-            return Err(denied("目前仅 MySQL 会话支持数据库白名单"));
+            return Err(denied(crate::i18n::tr!("目前仅 MySQL 会话支持数据库白名单")));
         }
         if names.is_empty()
             || names.len() > 500
@@ -25,7 +25,7 @@ pub fn validate(
                 .any(|n| n.trim() != n || n.is_empty() || n.contains('\0'))
         {
             return Err(denied(
-                "请填写至少一个完整数据库名（每行一个，最多 500 个）",
+                crate::i18n::tr!("请填写至少一个完整数据库名（每行一个，最多 500 个）"),
             ));
         }
         if let Some(db) = default.filter(|s| !s.trim().is_empty()) {
@@ -37,7 +37,7 @@ pub fn validate(
 pub fn check(allowed: Option<&[String]>, database: &str) -> AppResult<()> {
     if let Some(names) = allowed {
         if !names.iter().any(|name| name == database) {
-            return Err(denied(&format!("数据库「{database}」未在本会话允许列表中")));
+            return Err(denied(&crate::i18n::fmt!("数据库「{database}」未在本会话允许列表中", database = database)));
         }
     }
     Ok(())
@@ -82,13 +82,13 @@ fn tokens(sql: &str) -> AppResult<Vec<Token>> {
         }
         if c[i] == '/' && c.get(i + 1) == Some(&'*') {
             if matches!(c.get(i + 2), Some('!' | '+' | 'M' | 'm')) {
-                return Err(denied("受限会话不接受可执行注释或优化器提示"));
+                return Err(denied(crate::i18n::tr!("受限会话不接受可执行注释或优化器提示")));
             }
             i += 2;
             let mut closed = false;
             while i + 1 < c.len() {
                 if c[i] == '/' && c[i + 1] == '*' {
-                    return Err(denied("不接受嵌套注释"));
+                    return Err(denied(crate::i18n::tr!("不接受嵌套注释")));
                 }
                 if c[i] == '*' && c[i + 1] == '/' {
                     i += 2;
@@ -98,7 +98,7 @@ fn tokens(sql: &str) -> AppResult<Vec<Token>> {
                 i += 1;
             }
             if !closed {
-                return Err(denied("SQL 注释未闭合"));
+                return Err(denied(crate::i18n::tr!("SQL 注释未闭合")));
             }
             continue;
         }
@@ -110,7 +110,7 @@ fn tokens(sql: &str) -> AppResult<Vec<Token>> {
             while i < c.len() {
                 if c[i] == '\\' {
                     return Err(denied(
-                        "受限会话不接受含反斜杠转义的 SQL，请使用绑定参数或双写引号",
+                        crate::i18n::tr!("受限会话不接受含反斜杠转义的 SQL，请使用绑定参数或双写引号"),
                     ));
                 }
                 if c[i] == quote {
@@ -127,7 +127,7 @@ fn tokens(sql: &str) -> AppResult<Vec<Token>> {
                 i += 1;
             }
             if !closed {
-                return Err(denied("SQL 引号未闭合"));
+                return Err(denied(crate::i18n::tr!("SQL 引号未闭合")));
             }
             out.push(Token {
                 text: if quote == '\'' { String::new() } else { value },
@@ -156,7 +156,7 @@ fn tokens(sql: &str) -> AppResult<Vec<Token>> {
         out.pop();
     }
     if out.iter().any(|t| t.is(";")) {
-        return Err(denied("此入口只接受一条 SQL；多语句请在查询页选中完整脚本执行，数据库范围仍会逐条检查"));
+        return Err(denied(crate::i18n::tr!("此入口只接受一条 SQL；多语句请在查询页选中完整脚本执行，数据库范围仍会逐条检查")));
     }
     Ok(out)
 }
@@ -245,20 +245,20 @@ pub fn sql(allowed: Option<&[String]>, database: &str, text: &str) -> AppResult<
     };
     check(allowed, database)?;
     let t = tokens(text)?;
-    let first = t.first().ok_or_else(|| denied("SQL 为空"))?;
+    let first = t.first().ok_or_else(|| denied(crate::i18n::tr!("SQL 为空")))?;
     if first.is("SHOW") {
         return match show_scope(&t) {
             Some(ShowScope::Database(db)) => check(allowed, db.unwrap_or(database)),
             Some(ShowScope::Processlist) => Err(denied(
-                "本会话已启用「仅允许指定数据库」。SHOW PROCESSLIST 查看实例连接，无法按选中的数据库限定。",
+                crate::i18n::tr!("本会话已启用「仅允许指定数据库」。SHOW PROCESSLIST 查看实例连接，无法按选中的数据库限定。"),
             )),
             None => Err(denied(
-                "本会话已启用「仅允许指定数据库」。SHOW 仅支持可限定到库或表的元数据查询（可用字面量 LIKE）。",
+                crate::i18n::tr!("本会话已启用「仅允许指定数据库」。SHOW 仅支持可限定到库或表的元数据查询（可用字面量 LIKE）。"),
             )),
         };
     }
     if first.is("USE") {
-        return Err(denied("本会话已启用「仅允许指定数据库」。请用查询页的数据库选择器切换数据库。"));
+        return Err(denied(crate::i18n::tr!("本会话已启用「仅允许指定数据库」。请用查询页的数据库选择器切换数据库。")));
     }
     let ddl = first.is("CREATE") || first.is("ALTER") || first.is("DROP");
     if ddl {
@@ -267,7 +267,7 @@ pub fn sql(allowed: Option<&[String]>, database: &str, text: &str) -> AppResult<
         });
         if !object.is_some_and(|x| x.is("TABLE") || x.is("INDEX")) {
             return Err(denied(
-                "受限会话仅支持表及索引 DDL，不能执行数据库或服务器级命令",
+                crate::i18n::tr!("受限会话仅支持表及索引 DDL，不能执行数据库或服务器级命令"),
             ));
         }
     } else if ![
@@ -277,7 +277,7 @@ pub fn sql(allowed: Option<&[String]>, database: &str, text: &str) -> AppResult<
     .iter()
     .any(|w| first.is(w))
     {
-        return Err(denied("本会话已启用「仅允许指定数据库」。无法验证该命令只访问允许的数据库。"));
+        return Err(denied(crate::i18n::tr!("本会话已启用「仅允许指定数据库」。无法验证该命令只访问允许的数据库。")));
     }
     if t.iter().any(|x| {
         [
@@ -297,13 +297,13 @@ pub fn sql(allowed: Option<&[String]>, database: &str, text: &str) -> AppResult<
         .iter()
         .any(|w| x.is(w))
     }) {
-        return Err(denied("不允许动态 SQL、存储程序、文件访问或远程表"));
+        return Err(denied(crate::i18n::tr!("不允许动态 SQL、存储程序、文件访问或远程表")));
     }
     if t.iter().any(|x| x.is("{") || x.is("}"))
         || t.windows(2)
             .any(|w| w[0].is("FOR") && w[1].is("CONNECTION"))
     {
-        return Err(denied("无法验证该扩展语法的数据库范围"));
+        return Err(denied(crate::i18n::tr!("无法验证该扩展语法的数据库范围")));
     }
     let mut aliases = HashSet::new();
     let mut relation_list = false;

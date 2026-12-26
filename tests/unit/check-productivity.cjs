@@ -1,9 +1,9 @@
-const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
-const moduleText=fs.readFileSync('src/features/query/sqlText.ts','utf8');const mod={exports:{}};
-const damengText=fs.readFileSync('src/features/query/damengStatement.ts','utf8');const damengMod={exports:{}};
-new Function('module','exports',ts.transpileModule(damengText,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(damengMod,damengMod.exports);
-new Function('require','module','exports',ts.transpileModule(moduleText,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(name=>{assert.equal(name,'./damengStatement');return damengMod.exports;},mod,mod.exports);
-const {currentStatement,namedParameters,fillParameters,formatSql,tableReferences,sqlTokens}=mod.exports;
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-ts.cjs');
+const settings = new Map();
+const api = { settingsGet: async key => settings.get(key) ?? null, settingsSet: async (key,value) => settings.set(key,value) };
+const load = createLoader({ '../ipc': { api } });
+const {currentStatement,namedParameters,fillParameters,formatSql,tableReferences,sqlTokens}=load('src/features/query/sqlText.ts');
 assert.equal(currentStatement('SELECT 1;\n',10),'SELECT 1');
 assert.equal(currentStatement('SELECT 1;SELECT 2;',9),'SELECT 2');
 const sql="SELECT ';' AS x; -- ; :ignored\nSELECT :id, ':literal', col::text FROM public.items AS i WHERE i.id=:id; SELECT 3";
@@ -23,9 +23,6 @@ const meaningful=s=>sqlTokens(s,'postgres').filter(t=>t.kind!=='space').map(t=>[
 assert.deepEqual(meaningful(formatted),meaningful("SELECT 'from; :name', id FROM t WHERE id=:id; -- comment\nSELECT 2"),'格式化必须保留所有非空白 token');
 console.log('通过：当前语句边界、引号/注释/dollar-quote、方言转义、重复命名参数、类型转换、别名/schema 与格式化原文保护。');
 
-const path=require('node:path'),cache=new Map(),settings=new Map();
-const api={settingsGet:async key=>settings.get(key)??null,settingsSet:async(key,value)=>settings.set(key,value)};
-function load(file){file=path.resolve(file);if(file.endsWith(path.join('src','ipc.ts')))return {api};if(cache.has(file))return cache.get(file).exports;const m={exports:{}};cache.set(file,m);const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;new Function('require','module','exports',code)(name=>name.startsWith('.')?load(path.resolve(path.dirname(file),name)+'.ts'):require(name),m,m.exports);return m.exports;}
 (async()=>{
   const library=load('src/stores/useLibrary.ts');
   const entry={id:10,sql:'SELECT 1',sessionId:'s1',database:'db',executedAt:'2026-09-16',success:true};

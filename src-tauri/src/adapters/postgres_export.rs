@@ -26,12 +26,12 @@ async fn read_page(conn: &mut PgConnection, sql: &str) -> AppResult<QueryOutcome
     let mut rows = Vec::with_capacity(records.len());
     for record in records {
         if record.len() != columns.len() {
-            return Err(AppError::Database("导出期间结果列发生变化，请重新执行查询".into()));
+            return Err(AppError::Database(crate::i18n::tr!("导出期间结果列发生变化，请重新执行查询").into()));
         }
         let mut values = Vec::with_capacity(columns.len());
         for (index, column) in columns.iter().enumerate() {
             let value = export_value(&record, index, &column.raw_type).map_err(|e| {
-                AppError::Database(format!("无法完整导出列 {}（{}）：{e}", column.name, column.raw_type))
+                AppError::Database(crate::i18n::fmt!("无法完整导出列 {}（{}）：{e}", column.name, column.raw_type, e = e))
             })?;
             values.push(value);
         }
@@ -46,14 +46,14 @@ fn export_value(row: &PgRow, index: usize, data_type: &str) -> Result<DbValue, S
         return Ok(DbValue::Null);
     }
     if raw.format() != PgValueFormat::Text {
-        return Err("服务器未返回文本表示".into());
+        return Err(crate::i18n::tr!("服务器未返回文本表示").into());
     }
     let value = raw.as_str().map_err(|e| e.to_string())?;
     match data_type {
         "BOOL" => match value {
             "t" => Ok(DbValue::Bool(true)),
             "f" => Ok(DbValue::Bool(false)),
-            _ => Err("无效的布尔值".into()),
+            _ => Err(crate::i18n::tr!("无效的布尔值").into()),
         },
         "INT2" | "INT4" | "INT8" => value.parse().map(DbValue::Int).map_err(|e: std::num::ParseIntError| e.to_string()),
         "FLOAT4" | "FLOAT8" => {

@@ -35,8 +35,8 @@ fn filter_enabled_by_default() -> bool { true }
 pub fn value_literal(engine: crate::meta::Engine, value: &crate::meta::value::DbValue) -> AppResult<String> {
     use crate::meta::value::DbValue;
     match value {
-        DbValue::Decimal(text) if text.trim()!=text || text.is_empty() || !text.chars().all(|c| c.is_ascii_digit() || "+-.eE".contains(c)) || text.parse::<f64>().map(|v| !v.is_finite()).unwrap_or(true) => return Err(AppError::InvalidInput("数字格式无效".into())),
-        DbValue::Truncated(_) | DbValue::ReadOnly(_) => return Err(AppError::InvalidInput("截断或只读类型值不能作为参数或筛选值".into())),
+        DbValue::Decimal(text) if text.trim()!=text || text.is_empty() || !text.chars().all(|c| c.is_ascii_digit() || "+-.eE".contains(c)) || text.parse::<f64>().map(|v| !v.is_finite()).unwrap_or(true) => return Err(AppError::InvalidInput(crate::i18n::tr!("数字格式无效").into())),
+        DbValue::Truncated(_) | DbValue::ReadOnly(_) => return Err(AppError::InvalidInput(crate::i18n::tr!("截断或只读类型值不能作为参数或筛选值").into())),
         _ => (),
     }
     Ok(crate::adapters::render_literal(engine,value))
@@ -138,7 +138,7 @@ pub fn build_where_clause(
                 )
             }
             other => {
-                return Err(AppError::InvalidInput(format!("未知的筛选操作符: {other}")));
+                return Err(AppError::InvalidInput(crate::i18n::fmt!("未知的筛选操作符: {other}", other = other)));
             }
         };
         parts.push(piece);
@@ -256,26 +256,26 @@ pub async fn execute(state: &AppState, opts: ExecuteOptions) -> AppResult<QueryO
     let sql = opts.sql.trim().to_string();
 
     if sql.is_empty() {
-        return Err(AppError::InvalidInput("SQL 不能为空".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("SQL 不能为空").into()));
     }
 
     let script = super::query_script::plan(connected.adapter.engine(), &sql, &opts.database, record.allowed_databases.as_deref(), record.read_only, opts.force)?;
     let dameng_script = if connected.adapter.engine() == crate::meta::Engine::Dameng {
         let plan = super::dameng_script::plan(&sql)?;
         if let Some(plan) = &plan {
-            if record.allowed_databases.is_some() { return Err(AppError::InvalidInput("受限会话暂不支持达梦脚本执行".into())); }
+            if record.allowed_databases.is_some() { return Err(AppError::InvalidInput(crate::i18n::tr!("受限会话暂不支持达梦脚本执行").into())); }
             super::dameng_script::preflight(plan, &opts.database, record.read_only, opts.force)?;
         }
         plan
     } else { None };
     let is_script = script.is_some() || dameng_script.is_some();
     if !is_script && matches!(first_keyword(&sql).as_str(), "BEGIN"|"START"|"COMMIT"|"ROLLBACK"|"SAVEPOINT"|"RELEASE"|"END") {
-        return Err(AppError::InvalidInput("请使用查询页的开启事务、提交事务、回滚事务按钮；普通查询使用连接池，不能用独立 SQL 管理事务".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请使用查询页的开启事务、提交事务、回滚事务按钮；普通查询使用连接池，不能用独立 SQL 管理事务").into()));
     }
     if !is_script && first_keyword(&sql)=="SET" {
         if let Ok((_,words))=super::explain::scan_sql(connected.adapter.engine(),&sql) {
             if words.split_whitespace().any(|w|w.eq_ignore_ascii_case("autocommit")||w.eq_ignore_ascii_case("transaction")) {
-                return Err(AppError::InvalidInput("请使用手动事务按钮管理提交模式，普通查询连接不能修改事务设置".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("请使用手动事务按钮管理提交模式，普通查询连接不能修改事务设置").into()));
             }
         }
     }
@@ -314,8 +314,8 @@ pub async fn execute(state: &AppState, opts: ExecuteOptions) -> AppResult<QueryO
     let result = match tokio::time::timeout(QUERY_TIMEOUT, execution).await {
         Ok(inner) => inner,
         Err(_) => Err(AppError::Database(if is_script {
-            format!("脚本超过 {} 秒未完成，已中断等待；可能已部分执行，已完成写入/DDL 不会自动回滚，请核对服务器结果",QUERY_TIMEOUT.as_secs())
-        } else {format!("查询超过 {} 秒未完成，已中断等待；请优化查询或缩小范围",QUERY_TIMEOUT.as_secs())})),
+            crate::i18n::fmt!("脚本超过 {} 秒未完成，已中断等待；可能已部分执行，已完成写入/DDL 不会自动回滚，请核对服务器结果",QUERY_TIMEOUT.as_secs())
+        } else {crate::i18n::fmt!("查询超过 {} 秒未完成，已中断等待；请优化查询或缩小范围",QUERY_TIMEOUT.as_secs())})),
     };
     state.clear_running(&opts.session_id).await;
     let duration_ms = started.elapsed().as_millis() as i64;
@@ -385,7 +385,7 @@ pub async fn fetch_page(
     .await
     {
         Ok(inner) => inner,
-        Err(_) => Err(AppError::Database(format!(
+        Err(_) => Err(AppError::Database(crate::i18n::fmt!(
             "查询超过 {} 秒未完成，已中断等待",
             QUERY_TIMEOUT.as_secs()
         ))),
@@ -398,7 +398,7 @@ pub async fn cancel(state: &AppState, session_id: &str) -> AppResult<()> {
     let connected = state.connected(session_id).await?;
     match state.take_running_conn_id(session_id).await {
         Some(conn_id) => connected.adapter.cancel(conn_id).await,
-        None => Err(AppError::Message("当前没有正在执行的查询".into())),
+        None => Err(AppError::Message(crate::i18n::tr!("当前没有正在执行的查询").into())),
     }
 }
 

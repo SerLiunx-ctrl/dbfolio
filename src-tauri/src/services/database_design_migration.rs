@@ -97,7 +97,7 @@ impl Migration {
         render: impl FnOnce() -> AppResult<String>,
     ) {
         if let Some(reasons) = protection {
-            self.manual(change, format!("表包含需保留的定义，请手动审阅：{}", reasons.join("、")));
+            self.manual(change, crate::i18n::fmt!("表包含需保留的定义，请手动审阅：{}", reasons.join("、")));
             return;
         }
         match render() {
@@ -105,7 +105,7 @@ impl Migration {
                 self.changes.push(change.item(ChangeStatus::Ready, description.into()));
                 self.statements.push((stage, sql));
             }
-            Ok(_) => self.manual(change, "定义含反斜线或空字符，其含义可能随 MySQL 会话设置变化，请手动审阅"),
+            Ok(_) => self.manual(change, crate::i18n::tr!("定义含反斜线或空字符，其含义可能随 MySQL 会话设置变化，请手动审阅")),
             Err(error) => self.manual(change, error.to_string()),
         }
     }
@@ -118,7 +118,7 @@ impl Migration {
             self.statements.sort_by_key(|(stage, _)| *stage);
             let statements = self.statements.into_iter().map(|(_, sql)| sql).collect::<Vec<_>>();
             let count = statements.len();
-            let prefix = "-- DBFolio MySQL 结构迁移\n-- 执行前请核对导入后源库结构是否变化，并在开发环境验证数据和权限。\n-- MySQL 结构变更可能隐式提交。\n\n";
+            let prefix = crate::i18n::tr!("-- DBFolio MySQL 结构迁移\n-- 执行前请核对导入后源库结构是否变化，并在开发环境验证数据和权限。\n-- MySQL 结构变更可能隐式提交。\n\n");
             (Some(format!("{prefix}{};\n", statements.join(";\n\n"))), count)
         };
         MigrationPreview { changes: self.changes, sql, statements }
@@ -138,7 +138,7 @@ fn by_name<'a, T>(values: &'a [T], name: impl Fn(&T) -> &str, kind: &str) -> App
     for value in values {
         let name = name(value);
         if entries.insert(key(name), value).is_some() {
-            return Err(invalid(format!("{kind}名称重复：{name}")));
+            return Err(invalid(crate::i18n::fmt!("{kind}名称重复：{name}", kind = kind, name = name)));
         }
     }
     Ok(entries)
@@ -220,35 +220,35 @@ fn needs_special_index_or_default(column: &DraftColumn) -> bool {
 
 fn validate_literal_default(column: &DraftColumn) -> AppResult<()> {
     if column.default_mode == "literal" && needs_special_index_or_default(column) {
-        return Err(invalid("该字段类型的非空默认值需要表达式，暂请手动审阅"));
+        return Err(invalid(crate::i18n::tr!("该字段类型的非空默认值需要表达式，暂请手动审阅")));
     }
     Ok(())
 }
 
 fn render_default(database: &str, table: &TableDraft, column: &DraftColumn) -> AppResult<String> {
-    identifier(Engine::Mysql, "表", &table.table)?;
-    identifier(Engine::Mysql, "字段", &column.name)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("表"), &table.table)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("字段"), &column.name)?;
     if column.auto_increment {
-        return Err(invalid("自增字段的默认值需要手动审阅"));
+        return Err(invalid(crate::i18n::tr!("自增字段的默认值需要手动审阅")));
     }
     validate_literal_default(column)?;
     let clause = match default_mode(column) {
         "none" => "DROP DEFAULT".into(),
         "literal" => format!("SET DEFAULT {}", quoted_string(&column.default_value)),
         "timestamp" => format!("SET DEFAULT {}", column_edit::current_timestamp(Engine::Mysql, &column.data_type)?),
-        _ => return Err(invalid("当前默认值定义需要手动审阅")),
+        _ => return Err(invalid(crate::i18n::tr!("当前默认值定义需要手动审阅"))),
     };
     Ok(format!("ALTER TABLE {} ALTER COLUMN {} {clause}", table_ref(database, &table.table), quote_mysql(&column.name)))
 }
 
 fn add_column(database: &str, table: &TableDraft, offset: usize, column: &DraftColumn) -> AppResult<String> {
-    identifier(Engine::Mysql, "表", &table.table)?;
-    identifier(Engine::Mysql, "字段", &column.name)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("表"), &table.table)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("字段"), &column.name)?;
     if column.primary_key || column.auto_increment {
-        return Err(invalid("已有表新增主键或自增字段需要手动审阅"));
+        return Err(invalid(crate::i18n::tr!("已有表新增主键或自增字段需要手动审阅")));
     }
     if !column.nullable && !matches!(column.default_mode.as_str(), "literal" | "timestamp") {
-        return Err(invalid("向已有表新增非空字段时，请指定默认值或分阶段补齐已有行"));
+        return Err(invalid(crate::i18n::tr!("向已有表新增非空字段时，请指定默认值或分阶段补齐已有行")));
     }
     validate_literal_default(column)?;
     let target = table_ref(database, &table.table);
@@ -257,7 +257,7 @@ fn add_column(database: &str, table: &TableDraft, offset: usize, column: &DraftC
     let position = match offset.checked_sub(1) {
         Some(index) => {
             let after = &table.columns[index].name;
-            identifier(Engine::Mysql, "字段", after)?;
+            identifier(Engine::Mysql, crate::i18n::tr!("字段"), after)?;
             format!("AFTER {}", quote_mysql(after))
         }
         None => "FIRST".into(),
@@ -272,8 +272,8 @@ fn compare_columns(
     database: &str,
     protection: Option<&[String]>,
 ) -> AppResult<()> {
-    let old = by_name(&before.columns, |column| &column.name, "字段")?;
-    let new = by_name(&after.columns, |column| &column.name, "字段")?;
+    let old = by_name(&before.columns, |column| &column.name, crate::i18n::tr!("字段"))?;
+    let new = by_name(&after.columns, |column| &column.name, crate::i18n::tr!("字段"))?;
     let old_order = before.columns.iter().filter(|column| new.contains_key(&key(&column.name))).map(|column| key(&column.name));
     let new_order = after.columns.iter().filter(|column| old.contains_key(&key(&column.name))).map(|column| key(&column.name));
     if !old_order.eq(new_order) {
@@ -282,14 +282,14 @@ fn compare_columns(
                 Some(before.columns.iter().map(|column| column.name.as_str()).collect::<Vec<_>>().join(", ")),
                 Some(after.columns.iter().map(|column| column.name.as_str()).collect::<Vec<_>>().join(", ")),
             ),
-            "已有字段的顺序发生变化，请手动审阅",
+            crate::i18n::tr!("已有字段的顺序发生变化，请手动审阅"),
         );
     }
     for column in &before.columns {
         if !new.contains_key(&key(&column.name)) {
             migration.manual(
                 ChangeInfo::new("dropColumn", &after.table, Some(&column.name)).with_values(Some(column_description(column)), None),
-                "候选缺少已有字段。删除会丢失已有值，也可能是重命名，请手动审阅",
+                crate::i18n::tr!("候选缺少已有字段。删除会丢失已有值，也可能是重命名，请手动审阅"),
             );
         }
     }
@@ -298,7 +298,7 @@ fn compare_columns(
             None => migration.checked(
                 ChangeInfo::new("addColumn", &after.table, Some(&column.name)).with_values(None, Some(column_description(column))),
                 Stage::Columns,
-                if column.nullable { "新增字段" } else { "新增非空字段，执行时默认值会用于已有行" },
+                if column.nullable { crate::i18n::tr!("新增字段") } else { crate::i18n::tr!("新增非空字段，执行时默认值会用于已有行") },
                 protection,
                 || add_column(database, after, index, column),
             ),
@@ -307,13 +307,13 @@ fn compare_columns(
                     Some(format!("{} {}", previous.name, column_description(previous))),
                     Some(format!("{} {}", column.name, column_description(column))),
                 ),
-                "修改现有字段名称、类型或属性可能影响原有数据，请手动审阅",
+                crate::i18n::tr!("修改现有字段名称、类型或属性可能影响原有数据，请手动审阅"),
             ),
             Some(previous) if !same_default(previous, column) => migration.checked(
                 ChangeInfo::new("changeColumnDefault", &after.table, Some(&column.name))
                     .with_values(default_description(previous), default_description(column)),
                 Stage::Columns,
-                "修改字段默认值，已有行保持原值",
+                crate::i18n::tr!("修改字段默认值，已有行保持原值"),
                 protection,
                 || render_default(database, after, column),
             ),
@@ -331,19 +331,19 @@ fn index_description(index: &DraftIndex) -> String {
 }
 
 fn valid_index(table: &TableDraft, index: &DraftIndex) -> AppResult<()> {
-    identifier(Engine::Mysql, "表", &table.table)?;
-    identifier(Engine::Mysql, "索引", &index.name)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("表"), &table.table)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("索引"), &index.name)?;
     if index.name.eq_ignore_ascii_case("PRIMARY") || !(1..=16).contains(&index.columns.len()) {
-        return Err(invalid("索引名称不能使用 PRIMARY，索引需要 1 到 16 个字段"));
+        return Err(invalid(crate::i18n::tr!("索引名称不能使用 PRIMARY，索引需要 1 到 16 个字段")));
     }
     let mut names = HashSet::new();
     for part in &index.columns {
-        identifier(Engine::Mysql, "字段", &part.name)?;
+        identifier(Engine::Mysql, crate::i18n::tr!("字段"), &part.name)?;
         let column = table.columns.iter().find(|column| column.name == part.name)
             .filter(|_| names.insert(key(&part.name)))
-            .ok_or_else(|| invalid("索引引用了缺失或重复的字段"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("索引引用了缺失或重复的字段")))?;
         if needs_special_index_or_default(column) {
-            return Err(invalid("该字段类型需要前缀索引或专用索引，请手动审阅"));
+            return Err(invalid(crate::i18n::tr!("该字段类型需要前缀索引或专用索引，请手动审阅")));
         }
     }
     Ok(())
@@ -356,13 +356,13 @@ fn compare_indexes(
     database: &str,
     protection: Option<&[String]>,
 ) -> AppResult<()> {
-    let old = by_name(&before.indexes, |index| &index.name, "索引")?;
-    let new = by_name(&after.indexes, |index| &index.name, "索引")?;
+    let old = by_name(&before.indexes, |index| &index.name, crate::i18n::tr!("索引"))?;
+    let new = by_name(&after.indexes, |index| &index.name, crate::i18n::tr!("索引"))?;
     for index in &before.indexes {
         if !new.contains_key(&key(&index.name)) {
             migration.manual(
                 ChangeInfo::new("dropIndex", &after.table, Some(&index.name)).with_values(Some(index_description(index)), None),
-                "候选缺少已有索引。删除可能影响约束或查询，请手动审阅",
+                crate::i18n::tr!("候选缺少已有索引。删除可能影响约束或查询，请手动审阅"),
             );
         }
     }
@@ -372,7 +372,7 @@ fn compare_indexes(
             None => migration.checked(
                 ChangeInfo::new("addIndex", &after.table, Some(&index.name)).with_values(None, Some(clause.clone())),
                 Stage::Indexes,
-                if index.unique { "新增唯一索引，请先检查已有数据是否违反唯一性" } else { "新增索引" },
+                if index.unique { crate::i18n::tr!("新增唯一索引，请先检查已有数据是否违反唯一性") } else { crate::i18n::tr!("新增索引") },
                 protection,
                 || {
                     valid_index(after, index)?;
@@ -381,7 +381,7 @@ fn compare_indexes(
             ),
             Some(previous) if previous != clause => migration.manual(
                 ChangeInfo::new("modifyIndex", &after.table, Some(&index.name)).with_values(Some(previous), Some(clause)),
-                "替换现有索引需要核对约束和查询影响，请手动审阅",
+                crate::i18n::tr!("替换现有索引需要核对约束和查询影响，请手动审阅"),
             ),
             _ => {}
         }
@@ -438,7 +438,7 @@ fn require_unique_target(parent: &TableDraft, fk: &DraftForeignKey) -> AppResult
     if primary.eq(references) || unique {
         Ok(())
     } else {
-        Err(invalid("外键需要按实际顺序引用完整主键或普通唯一索引"))
+        Err(invalid(crate::i18n::tr!("外键需要按实际顺序引用完整主键或普通唯一索引")))
     }
 }
 
@@ -448,23 +448,23 @@ fn render_fk(
     parent: &TableDraft,
     fk: &DraftForeignKey,
 ) -> AppResult<String> {
-    identifier(Engine::Mysql, "表", &source.table)?;
-    identifier(Engine::Mysql, "表", &parent.table)?;
-    identifier(Engine::Mysql, "外键", &fk.name)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("表"), &source.table)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("表"), &parent.table)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("外键"), &fk.name)?;
     if !is_innodb(source) || !is_innodb(parent) {
-        return Err(invalid("外键两端都需要 InnoDB 表"));
+        return Err(invalid(crate::i18n::tr!("外键两端都需要 InnoDB 表")));
     }
     if fk.columns.is_empty() || fk.columns.len() != fk.ref_columns.len() {
-        return Err(invalid("外键两端的字段数量必须一致且至少选中一个字段"));
+        return Err(invalid(crate::i18n::tr!("外键两端的字段数量必须一致且至少选中一个字段")));
     }
     require_unique_target(parent, fk)?;
     for (local_name, target_name) in fk.columns.iter().zip(&fk.ref_columns) {
-        identifier(Engine::Mysql, "字段", local_name)?;
-        identifier(Engine::Mysql, "字段", target_name)?;
+        identifier(Engine::Mysql, crate::i18n::tr!("字段"), local_name)?;
+        identifier(Engine::Mysql, crate::i18n::tr!("字段"), target_name)?;
         let local = source.columns.iter().find(|column| &column.name == local_name);
         let remote = parent.columns.iter().find(|column| &column.name == target_name);
         if !local.zip(remote).is_some_and(|(local, remote)| matching_fk_columns(source, local, parent, remote)) {
-            return Err(invalid("外键两端的字段类型、无符号属性或字符排序规则无法确认兼容"));
+            return Err(invalid(crate::i18n::tr!("外键两端的字段类型、无符号属性或字符排序规则无法确认兼容")));
         }
     }
     let mut table = prepared_table(source)?;
@@ -474,7 +474,7 @@ fn render_fk(
     fk.on_update = fk.on_update.to_ascii_uppercase();
     table.foreign_keys = vec![fk];
     let (_, mut foreign_keys) = create_table::render_statements(Engine::Mysql, database, &table, true)?;
-    foreign_keys.pop().ok_or_else(|| invalid("未生成外键定义"))
+    foreign_keys.pop().ok_or_else(|| invalid(crate::i18n::tr!("未生成外键定义")))
 }
 
 struct MigrationScope<'a> {
@@ -494,19 +494,19 @@ impl MigrationScope<'_> {
             ChangeInfo::new("addForeignKey", &table.table, Some(&fk.name))
                 .with_values(None, Some(fk_description(fk, self.database))),
             Stage::ForeignKeys,
-            if existing_table { "新增外键，请先检查已有记录是否都符合引用约束" } else { "新增外键" },
+            if existing_table { crate::i18n::tr!("新增外键，请先检查已有记录是否都符合引用约束") } else { crate::i18n::tr!("新增外键") },
             self.protection(&table.table),
             || {
                 if self.foreign_names.get(&key(&fk.name)).copied().unwrap_or(0) > 1 {
-                    return Err(invalid("同一个 MySQL 数据库不能使用相同的外键名称"));
+                    return Err(invalid(crate::i18n::tr!("同一个 MySQL 数据库不能使用相同的外键名称")));
                 }
                 if !in_scope(fk.ref_schema.as_deref(), self.database) {
-                    return Err(invalid("跨库外键需要手动审阅"));
+                    return Err(invalid(crate::i18n::tr!("跨库外键需要手动审阅")));
                 }
                 let parent = self.tables.get(&key(&fk.ref_table)).filter(|parent| parent.table == fk.ref_table)
-                    .ok_or_else(|| invalid("外键引用的表不存在，或表名大小写不一致"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr!("外键引用的表不存在，或表名大小写不一致")))?;
                 if self.protection(&parent.table).is_some() {
-                    return Err(invalid("外键引用含有需保留定义的表，需手动核对引用约束"));
+                    return Err(invalid(crate::i18n::tr!("外键引用含有需保留定义的表，需手动核对引用约束")));
                 }
                 render_fk(self.database, table, parent, fk)
             },
@@ -520,13 +520,13 @@ fn compare_foreign_keys(
     after: &TableDraft,
     scope: &MigrationScope<'_>,
 ) -> AppResult<()> {
-    let old = by_name(&before.foreign_keys, |fk| &fk.name, "外键")?;
-    let new = by_name(&after.foreign_keys, |fk| &fk.name, "外键")?;
+    let old = by_name(&before.foreign_keys, |fk| &fk.name, crate::i18n::tr!("外键"))?;
+    let new = by_name(&after.foreign_keys, |fk| &fk.name, crate::i18n::tr!("外键"))?;
     for fk in &before.foreign_keys {
         if !new.contains_key(&key(&fk.name)) {
             migration.manual(
                 ChangeInfo::new("dropForeignKey", &after.table, Some(&fk.name)).with_values(Some(fk_description(fk, scope.database)), None),
-                "候选缺少已有外键。删除会放宽引用约束，请手动审阅",
+                crate::i18n::tr!("候选缺少已有外键。删除会放宽引用约束，请手动审阅"),
             );
         }
     }
@@ -537,7 +537,7 @@ fn compare_foreign_keys(
             Some(previous) if previous.name != fk.name || fk_description(previous, scope.database) != next => migration.manual(
                 ChangeInfo::new("modifyForeignKey", &after.table, Some(&fk.name))
                     .with_values(Some(fk_description(previous, scope.database)), Some(next)),
-                "替换已有外键需要核对现有数据和引用行为，请手动审阅",
+                crate::i18n::tr!("替换已有外键需要核对现有数据和引用行为，请手动审阅"),
             ),
             _ => {}
         }
@@ -553,9 +553,9 @@ fn prepared_table(table: &TableDraft) -> AppResult<TableDraft> {
 }
 
 fn new_table(migration: &mut Migration, table: &TableDraft, scope: &MigrationScope<'_>) -> AppResult<()> {
-    by_name(&table.columns, |column| &column.name, "字段")?;
-    by_name(&table.indexes, |index| &index.name, "索引")?;
-    by_name(&table.foreign_keys, |fk| &fk.name, "外键")?;
+    by_name(&table.columns, |column| &column.name, crate::i18n::tr!("字段"))?;
+    by_name(&table.indexes, |index| &index.name, crate::i18n::tr!("索引"))?;
+    by_name(&table.foreign_keys, |fk| &fk.name, crate::i18n::tr!("外键"))?;
     let options = table_options(&table.options);
     let definition = table.columns.iter().map(|column| format!("{} {}", column.name, column_description(column)))
         .chain(table.indexes.iter().map(index_description))
@@ -564,24 +564,24 @@ fn new_table(migration: &mut Migration, table: &TableDraft, scope: &MigrationSco
     migration.checked(
         ChangeInfo::new("createTable", &table.table, None).with_values(None, Some(definition)),
         Stage::Tables,
-        format!("新建表，包含 {} 个字段、{} 个索引", table.columns.len(), table.indexes.len()),
+        crate::i18n::fmt!("新建表，包含 {} 个字段、{} 个索引", table.columns.len(), table.indexes.len()),
         None,
         || {
-            identifier(Engine::Mysql, "表", &table.table)?;
+            identifier(Engine::Mysql, crate::i18n::tr!("表"), &table.table)?;
             if !is_innodb(table) {
-                return Err(invalid("当前只为新建 InnoDB 表生成迁移 SQL"));
+                return Err(invalid(crate::i18n::tr!("当前只为新建 InnoDB 表生成迁移 SQL")));
             }
             for index in &table.indexes {
                 valid_index(table, index)?;
             }
             for column in &table.columns {
-                identifier(Engine::Mysql, "字段", &column.name)?;
+                identifier(Engine::Mysql, crate::i18n::tr!("字段"), &column.name)?;
                 validate_literal_default(column)?;
             }
             let mut table = prepared_table(table)?;
             table.foreign_keys.clear();
             let (mut statements, _) = create_table::render_statements(Engine::Mysql, scope.database, &table, true)?;
-            statements.pop().ok_or_else(|| invalid("未生成建表定义"))
+            statements.pop().ok_or_else(|| invalid(crate::i18n::tr!("未生成建表定义")))
         },
     );
     for fk in &table.foreign_keys {
@@ -593,13 +593,13 @@ fn new_table(migration: &mut Migration, table: &TableDraft, scope: &MigrationSco
 fn table_options(options: &TableOptions) -> String {
     let mut values = Vec::new();
     for (label, value) in [
-        ("名称", options.name.as_deref()),
-        ("引擎", options.engine.as_deref()),
-        ("字符集", options.charset.as_deref()),
-        ("排序规则", options.collation.as_deref()),
-        ("行格式", options.row_format.as_deref()),
-        ("自增起始值", options.auto_increment.as_deref()),
-        ("注释", options.comment.as_deref()),
+        (crate::i18n::tr!("名称"), options.name.as_deref()),
+        (crate::i18n::tr!("引擎"), options.engine.as_deref()),
+        (crate::i18n::tr!("字符集"), options.charset.as_deref()),
+        (crate::i18n::tr!("排序规则"), options.collation.as_deref()),
+        (crate::i18n::tr!("行格式"), options.row_format.as_deref()),
+        (crate::i18n::tr!("自增起始值"), options.auto_increment.as_deref()),
+        (crate::i18n::tr!("注释"), options.comment.as_deref()),
     ] {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
             values.push(format!("{label} {value}"));
@@ -625,20 +625,20 @@ pub fn preview(baseline: &ImportBaseline, design: &DesignPlan) -> AppResult<Migr
     validate_bounds(&baseline.design)?;
     validate_bounds(design)?;
     if baseline.design.engine != Engine::Mysql || design.engine != Engine::Mysql {
-        return Err(invalid("当前迁移预览仅支持导入的 MySQL 设计"));
+        return Err(invalid(crate::i18n::tr!("当前迁移预览仅支持导入的 MySQL 设计")));
     }
     let database = baseline.design.database.as_str();
-    identifier(Engine::Mysql, "数据库", database)?;
+    identifier(Engine::Mysql, crate::i18n::tr!("数据库"), database)?;
     let mut migration = Migration::default();
     if design.database != database {
         migration.manual(
             ChangeInfo::new("changeDatabase", database, None).with_values(Some(database.to_owned()), Some(design.database.clone())),
-            "目标库名称与导入基线不同，迁移范围必须保持为原库",
+            crate::i18n::tr!("目标库名称与导入基线不同，迁移范围必须保持为原库"),
         );
         return Ok(migration.finish());
     }
-    let base_tables = by_name(&baseline.design.tables, |table| &table.table, "表")?;
-    let tables = by_name(&design.tables, |table| &table.table, "表")?;
+    let base_tables = by_name(&baseline.design.tables, |table| &table.table, crate::i18n::tr!("表"))?;
+    let tables = by_name(&design.tables, |table| &table.table, crate::i18n::tr!("表"))?;
     let reserved = baseline.reserved_names.iter().map(|name| key(name)).collect::<HashSet<_>>();
     let mut foreign_names = HashMap::new();
     for fk in design.tables.iter().flat_map(|table| &table.foreign_keys) {
@@ -648,18 +648,18 @@ pub fn preview(baseline: &ImportBaseline, design: &DesignPlan) -> AppResult<Migr
 
     for base in &baseline.design.tables {
         if !scope.tables.contains_key(&key(&base.table)) {
-            migration.manual(ChangeInfo::new("dropTable", &base.table, None), "候选缺少已有表。删除会丢失数据，也可能是重命名，请手动审阅");
+            migration.manual(ChangeInfo::new("dropTable", &base.table, None), crate::i18n::tr!("候选缺少已有表。删除会丢失数据，也可能是重命名，请手动审阅"));
         }
     }
     for table in &design.tables {
         if !in_scope(table.schema.as_deref(), database) {
-            migration.manual(ChangeInfo::new("changeTableScope", &table.table, None), "表所属数据库与导入基线不同，请手动审阅");
+            migration.manual(ChangeInfo::new("changeTableScope", &table.table, None), crate::i18n::tr!("表所属数据库与导入基线不同，请手动审阅"));
             continue;
         }
         let name = key(&table.table);
         let Some(before) = base_tables.get(&name) else {
             if reserved.contains(&name) {
-                migration.manual(ChangeInfo::new("createTable", &table.table, None), "对象名称与源库已有的视图或其他对象冲突");
+                migration.manual(ChangeInfo::new("createTable", &table.table, None), crate::i18n::tr!("对象名称与源库已有的视图或其他对象冲突"));
             } else {
                 new_table(&mut migration, table, &scope)?;
             }
@@ -668,14 +668,14 @@ pub fn preview(baseline: &ImportBaseline, design: &DesignPlan) -> AppResult<Migr
         if before.table != table.table {
             migration.manual(
                 ChangeInfo::new("renameTable", &table.table, None).with_values(Some(before.table.clone()), Some(table.table.clone())),
-                "已有表的名称大小写发生变化，请手动审阅",
+                crate::i18n::tr!("已有表的名称大小写发生变化，请手动审阅"),
             );
         }
         if !same_table_options(&before.options, &table.options) {
             migration.manual(
                 ChangeInfo::new("changeTableOptions", &table.table, None)
                     .with_values(Some(table_options(&before.options)), Some(table_options(&table.options))),
-                "修改现有表属性需要核对存储引擎及字符设置，请手动审阅",
+                crate::i18n::tr!("修改现有表属性需要核对存储引擎及字符设置，请手动审阅"),
             );
         }
         let protection = scope.protection(&before.table);

@@ -34,17 +34,17 @@ fn mongo_overview_metrics(status: &Document) -> Vec<InfoEntry> {
         _ => None,
     };
     [
-        ("运行状态", "运行时间（秒）", "", "uptime"),
-        ("连接", "当前连接数", "connections", "current"),
-        ("连接", "活动连接数", "connections", "active"),
-        ("连接", "可用连接数", "connections", "available"),
-        ("连接", "累计连接数", "connections", "totalCreated"),
-        ("性能", "累计查询操作", "opcounters", "query"),
-        ("性能", "累计插入操作", "opcounters", "insert"),
-        ("性能", "累计更新操作", "opcounters", "update"),
-        ("性能", "累计删除操作", "opcounters", "delete"),
-        ("性能", "累计接收字节", "network", "bytesIn"),
-        ("性能", "累计发送字节", "network", "bytesOut"),
+        (crate::i18n::tr!("运行状态"), crate::i18n::tr!("运行时间（秒）"), "", "uptime"),
+        (crate::i18n::tr!("连接"), crate::i18n::tr!("当前连接数"), "connections", "current"),
+        (crate::i18n::tr!("连接"), crate::i18n::tr!("活动连接数"), "connections", "active"),
+        (crate::i18n::tr!("连接"), crate::i18n::tr!("可用连接数"), "connections", "available"),
+        (crate::i18n::tr!("连接"), crate::i18n::tr!("累计连接数"), "connections", "totalCreated"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计查询操作"), "opcounters", "query"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计插入操作"), "opcounters", "insert"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计更新操作"), "opcounters", "update"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计删除操作"), "opcounters", "delete"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计接收字节"), "network", "bytesIn"),
+        (crate::i18n::tr!("性能"), crate::i18n::tr!("累计发送字节"), "network", "bytesOut"),
     ].into_iter().filter_map(|(section, label, group, key)| {
         let values = if group.is_empty() { status } else { status.get_document(group).ok()? };
         Some(mongo_info(section, label, numeric_text(values.get(key)?)?))
@@ -75,18 +75,18 @@ mod server_overview_tests {
 
 pub fn validate_address(address: &str) -> AppResult<()> {
     if address.is_empty() {
-        return Err(AppError::InvalidInput("MongoDB 地址不能为空".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("MongoDB 地址不能为空").into()));
     }
     if address.contains('@') {
         let store = if cfg!(target_os = "macos") {
-            "macOS 钥匙串"
+            crate::i18n::tr!("macOS 钥匙串")
         } else if cfg!(windows) {
-            "Windows 凭据管理器"
+            crate::i18n::tr!("Windows 凭据管理器")
         } else {
-            "系统凭据存储"
+            crate::i18n::tr!("系统凭据存储")
         };
-        return Err(AppError::InvalidInput(format!(
-            "请从 URI 中移除账号密码，填入下方账号/密码字段。保存会话时，密码会写入{store}。"
+        return Err(AppError::InvalidInput(crate::i18n::fmt!(
+            "请从 URI 中移除账号密码，填入下方账号/密码字段。保存会话时，密码会写入{store}。", store = store
         )));
     }
     if address.contains("://")
@@ -94,7 +94,7 @@ pub fn validate_address(address: &str) -> AppResult<()> {
         && !address.starts_with("mongodb+srv://")
     {
         return Err(AppError::InvalidInput(
-            "仅支持 mongodb:// 或 mongodb+srv://".into(),
+            crate::i18n::tr!("仅支持 mongodb:// 或 mongodb+srv://").into(),
         ));
     }
     if let Some(query) = address.split_once('?').map(|(_, q)| q) {
@@ -107,7 +107,7 @@ pub fn validate_address(address: &str) -> AppResult<()> {
                 || key == "authmechanismproperties"
             {
                 return Err(AppError::InvalidInput(
-                    "URI 中不能保存密码或令牌选项，请使用独立凭据字段".into(),
+                    crate::i18n::tr!("URI 中不能保存密码或令牌选项，请使用独立凭据字段").into(),
                 ));
             }
         }
@@ -118,11 +118,11 @@ fn mongo_error(e: mongodb::error::Error) -> AppError {
     // 连接信息和用户文档可能出现在驱动原始错误里；不直接回显完整错误。
     use mongodb::error::ErrorKind;
     let message=match e.kind.as_ref() {
-        ErrorKind::Authentication{..}=>"MongoDB 认证失败，请检查账号、密码和认证库",
-        ErrorKind::ServerSelection{..}|ErrorKind::Io(_)=>"MongoDB 网络或服务器选择失败，请检查地址、TLS 和网络",
-        ErrorKind::Command(c) if c.code==13=>"MongoDB 权限不足",
-        ErrorKind::Write(_)=>"MongoDB 写入失败：请检查重复 _id / 唯一索引、验证规则及写入权限；网络异常时请刷新确认结果",
-        _=>"MongoDB 操作失败，请检查查询语法、权限及服务器状态；写操作请刷新确认结果后再重试",
+        ErrorKind::Authentication{..}=>crate::i18n::tr!("MongoDB 认证失败，请检查账号、密码和认证库"),
+        ErrorKind::ServerSelection{..}|ErrorKind::Io(_)=>crate::i18n::tr!("MongoDB 网络或服务器选择失败，请检查地址、TLS 和网络"),
+        ErrorKind::Command(c) if c.code==13=>crate::i18n::tr!("MongoDB 权限不足"),
+        ErrorKind::Write(_)=>crate::i18n::tr!("MongoDB 写入失败：请检查重复 _id / 唯一索引、验证规则及写入权限；网络异常时请刷新确认结果"),
+        _=>crate::i18n::tr!("MongoDB 操作失败，请检查查询语法、权限及服务器状态；写操作请刷新确认结果后再重试"),
     };
     AppError::Database(message.into())
 }
@@ -132,21 +132,21 @@ fn write_error(e: mongodb::error::Error) -> AppError {
         | mongodb::error::ErrorKind::Command(_)
         | mongodb::error::ErrorKind::Authentication { .. } => mongo_error(e),
         _ => AppError::WriteUncertain(
-            "MongoDB 写入结果待确认，请先刷新查询核对，禁止直接重复提交".into(),
+            crate::i18n::tr!("MongoDB 写入结果待确认，请先刷新查询核对，禁止直接重复提交").into(),
         ),
     }
 }
 pub fn parse_document(text: &str) -> AppResult<Document> {
     if text.len() > 48 * 1024 * 1024 {
-        return Err(AppError::InvalidInput("文档文本过大".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("文档文本过大").into()));
     }
     let json: serde_json::Value = serde_json::from_str(text)
-        .map_err(|_| AppError::InvalidInput("请输入有效的 Extended JSON 对象".into()))?;
+        .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("请输入有效的 Extended JSON 对象").into()))?;
     match Bson::try_from(json)
-        .map_err(|_| AppError::InvalidInput("BSON 类型标记或数值无效".into()))?
+        .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("BSON 类型标记或数值无效").into()))?
     {
         Bson::Document(d) => Ok(d),
-        _ => Err(AppError::InvalidInput("顶层必须是文档对象".into())),
+        _ => Err(AppError::InvalidInput(crate::i18n::tr!("顶层必须是文档对象").into())),
     }
 }
 pub fn canonical(d: Document) -> String {
@@ -168,14 +168,14 @@ pub fn validate_find_options(projection: &Document, sort: &Document) -> AppResul
             Bson::Int32(0 | 1) | Bson::Int64(0 | 1) | Bson::Boolean(_)
         ) {
             return Err(AppError::InvalidInput(
-                "Projection 首版仅支持字段 0/1（排除/包含）".into(),
+                crate::i18n::tr!("Projection 首版仅支持字段 0/1（排除/包含）").into(),
             ));
         }
     }
     for value in sort.values() {
         if !matches!(value, Bson::Int32(1 | -1) | Bson::Int64(1 | -1)) {
             return Err(AppError::InvalidInput(
-                "Sort 请使用 1（升序）或 -1（降序）".into(),
+                crate::i18n::tr!("Sort 请使用 1（升序）或 -1（降序）").into(),
             ));
         }
     }
@@ -185,12 +185,12 @@ pub fn snapshot_filter(old: Document) -> AppResult<Document> {
     let id = old
         .get("_id")
         .cloned()
-        .ok_or_else(|| AppError::InvalidInput("文档缺少 _id".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("文档缺少 _id").into()))?;
     Ok(doc! {"_id":{"$eq":id},"$expr":{"$eq":["$$ROOT",{"$literal":old}]}})
 }
 fn unsupported<T>() -> AppResult<T> {
     Err(AppError::InvalidInput(
-        "MongoDB 请使用文档工作区，此 SQL 操作不适用".into(),
+        crate::i18n::tr!("MongoDB 请使用文档工作区，此 SQL 操作不适用").into(),
     ))
 }
 fn reject_scripts(value: &Bson) -> AppResult<()> {
@@ -199,7 +199,7 @@ fn reject_scripts(value: &Bson) -> AppResult<()> {
             for (k, v) in d {
                 if matches!(k.as_str(), "$where" | "$function" | "$accumulator") {
                     return Err(AppError::InvalidInput(
-                        "此工作区不执行服务端 JavaScript".into(),
+                        crate::i18n::tr!("此工作区不执行服务端 JavaScript").into(),
                     ));
                 }
                 reject_scripts(v)?;
@@ -307,7 +307,7 @@ impl MongoAdapter {
         };
         let mut options = ClientOptions::parse(&uri)
             .await
-            .map_err(|_| AppError::InvalidInput("MongoDB URI 格式或 DNS 解析失败".into()))?;
+            .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("MongoDB URI 格式或 DNS 解析失败").into()))?;
         if let Some(user) = p.username.as_ref().filter(|u| !u.is_empty()) {
             let mut credential = options
                 .credential
@@ -430,7 +430,7 @@ impl DocumentAdapter for MongoAdapter {
             let mut scans = self.scans.lock().await;
             if scans.len() >= 16 {
                 return Err(AppError::InvalidInput(
-                    "浏览游标过多，请关闭其他查询或等待空闲游标释放".into(),
+                    crate::i18n::tr!("浏览游标过多，请关闭其他查询或等待空闲游标释放").into(),
                 ));
             }
             scans.insert(
@@ -457,7 +457,7 @@ impl DocumentAdapter for MongoAdapter {
         let mut scans = self.scans.lock().await;
         let scan = scans
             .get_mut(id)
-            .ok_or_else(|| AppError::NotFound("查询已过期，请重新查询".into()))?;
+            .ok_or_else(|| AppError::NotFound(crate::i18n::tr!("查询已过期，请重新查询").into()))?;
         scan.touched = Instant::now();
         let mut rows = vec![];
         let mut bytes = 0;
@@ -508,7 +508,7 @@ impl DocumentAdapter for MongoAdapter {
         let id_value = value
             .get("_id")
             .cloned()
-            .ok_or_else(|| AppError::InvalidInput("缺少 _id".into()))?;
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("缺少 _id").into()))?;
         let d = self
             .client
             .database(database)
@@ -516,7 +516,7 @@ impl DocumentAdapter for MongoAdapter {
             .find_one(doc! {"_id":{"$eq":id_value}})
             .await
             .map_err(mongo_error)?
-            .ok_or_else(|| AppError::NotFound("文档已不存在".into()))?;
+            .ok_or_else(|| AppError::NotFound(crate::i18n::tr!("文档已不存在").into()))?;
         Ok(canonical(d))
     }
     async fn write(
@@ -538,18 +538,18 @@ impl DocumentAdapter for MongoAdapter {
             return Ok(full);
         }
         let old = parse_document(
-            original.ok_or_else(|| AppError::InvalidInput("缺少完整原始文档".into()))?,
+            original.ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("缺少完整原始文档").into()))?,
         )?;
         let id = old
             .get("_id")
             .cloned()
-            .ok_or_else(|| AppError::InvalidInput("文档缺少 _id".into()))?;
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("文档缺少 _id").into()))?;
         let condition = snapshot_filter(old)?;
         let (count, result) = match operation {
             "replace" => {
                 let d = parse_document(text)?;
                 if d.get("_id") != Some(&id) {
-                    return Err(AppError::InvalidInput("不能修改或删除 _id".into()));
+                    return Err(AppError::InvalidInput(crate::i18n::tr!("不能修改或删除 _id").into()));
                 }
                 let d = id_first(d);
                 let result = canonical(d.clone());
@@ -570,11 +570,11 @@ impl DocumentAdapter for MongoAdapter {
                     .deleted_count,
                 String::new(),
             ),
-            _ => return Err(AppError::InvalidInput("未知文档操作".into())),
+            _ => return Err(AppError::InvalidInput(crate::i18n::tr!("未知文档操作").into())),
         };
         if count == 0 {
             return Err(AppError::Message(
-                "文档已被修改或删除，本次未写入。请保留草稿并重新读取原文后合并".into(),
+                crate::i18n::tr!("文档已被修改或删除，本次未写入。请保留草稿并重新读取原文后合并").into(),
             ));
         }
         Ok(result)
@@ -612,15 +612,15 @@ impl DbAdapter for MongoAdapter {
                 .into_future(),
         )
         .await
-        .map_err(|_| AppError::Message("读取版本超时".into()))?
+        .map_err(|_| AppError::Message(crate::i18n::tr!("读取版本超时").into()))?
         .map_err(mongo_error)?;
         Ok(d.get_str("version").unwrap_or("unknown").into())
     }
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
-        let version = self.server_version().await.unwrap_or_else(|_| "当前账号或服务器无法读取版本".into());
+        let version = self.server_version().await.unwrap_or_else(|_| crate::i18n::tr!("当前账号或服务器无法读取版本").into());
         let mut entries = vec![
-            mongo_info("服务器", "版本", version),
-            mongo_info("连接", "应用连接池上限（每台服务器）", "8".into()),
+            mongo_info(crate::i18n::tr!("服务器"), crate::i18n::tr!("版本"), version),
+            mongo_info(crate::i18n::tr!("连接"), crate::i18n::tr!("应用连接池上限（每台服务器）"), "8".into()),
         ];
         let result = self.client.database("admin").run_command(doc! {
             "serverStatus": 1,
@@ -631,7 +631,7 @@ impl DbAdapter for MongoAdapter {
         }).await;
         let metrics = result.as_ref().map(mongo_overview_metrics).unwrap_or_default();
         if metrics.is_empty() {
-            entries.push(mongo_info("运行状态", "实例指标", "当前账号或服务器无法读取 serverStatus 指标".into()));
+            entries.push(mongo_info(crate::i18n::tr!("运行状态"), crate::i18n::tr!("实例指标"), crate::i18n::tr!("当前账号或服务器无法读取 serverStatus 指标").into()));
         }
         entries.extend(metrics);
         Ok(entries)

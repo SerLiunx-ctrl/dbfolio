@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {api} from '../../ipc';
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import './query-ai.css';
@@ -22,7 +23,7 @@ export function ResizableSqlArea({children,storageKey,reserveResults=false,expan
  },[reserveResults,min]);
  return <div ref={host} className="dw-resizable-sql" style={{height,minHeight:min}}>
   <div id={id} className="dw-resizable-sql-content">{children}</div>
-  <div className="dw-sql-resizer" role="separator" tabIndex={0} aria-label="调整 SQL 编辑区高度" aria-orientation="horizontal" aria-controls={id} aria-valuenow={height} aria-valuemin={min} aria-valuemax={Math.max(height,Math.round(maximum()))} title="拖动调整高度，双击恢复；方向键微调"
+  <div className="dw-sql-resizer" role="separator" tabIndex={0} aria-label={tr("调整 SQL 编辑区高度")} aria-orientation="horizontal" aria-controls={id} aria-valuenow={height} aria-valuemin={min} aria-valuemax={Math.max(height,Math.round(maximum()))} title={tr("拖动调整高度，双击恢复；方向键微调")}
    onPointerDown={e=>{if(e.button!==0)return;adjusted.current=true;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const node=host.current!;drag.current={y:e.clientY,height,scale:node.getBoundingClientRect().height/node.offsetHeight||1};}}
    onPointerMove={e=>{const start=drag.current;if(start)setHeight(clamp(start.height+(e.clientY-start.y)/start.scale));}}
    onPointerUp={e=>{if(drag.current){drag.current=null;save(height);e.currentTarget.releasePointerCapture(e.pointerId);}}}

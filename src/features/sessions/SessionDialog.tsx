@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {ConnectionSecurity} from './ConnectionSecurity';
 import {InfoHint} from '../../common/InfoHint';
 import {
@@ -100,11 +101,11 @@ const useStyles = makeStyles({
 });
 
 const SSL_OPTIONS = [
-  { value: "prefer", label: "prefer（默认，允许明文回退）" },
-  { value: "disable", label: "disable（关闭 TLS）" },
-  { value: "require", label: "require（强制加密）" },
-  { value: "verify-ca", label: "verify-ca（验证证书链）" },
-  { value: "verify-full", label: "verify-full（验证证书与主机名）" },
+  { value: "prefer", label: tr("prefer（默认，允许明文回退）") },
+  { value: "disable", label: tr("disable（关闭 TLS）") },
+  { value: "require", label: tr("require（强制加密）") },
+  { value: "verify-ca", label: tr("verify-ca（验证证书链）") },
+  { value: "verify-full", label: tr("verify-full（验证证书与主机名）") },
 ];
 
 import { environmentLabels, setSessionEnvironment, useObjectPreferences, type Environment } from "../../stores/useObjectPreferences";
@@ -179,7 +180,7 @@ export function SessionDialog({
     const groupKey = (session ? session.groupName : defaultGroup) ?? null;
     setGroup({ key: groupKey, text: groupKey ? folderLabel(groupKey) : "" });
     if (session) {
-      setName(session.name + (copy ? "-副本" : ""));
+      setName(session.name + (copy ? tr("-副本") : ""));
       setEngine(session.engine);
       setHost(session.host ?? "127.0.0.1");
       setPort(session.port != null ? String(session.port) : "");
@@ -270,7 +271,7 @@ export function SessionDialog({
     setTestMessage(null);
     try {
       const result = await api.testSession(buildInput(), session?.id ?? null);
-      setSteps(result.steps??[]);setTestMessage({ok:result.ok,text:result.ok?`连接成功 · 服务器版本 ${result.serverVersion}`:"连接未通过，请查看分步诊断"});
+      setSteps(result.steps??[]);setTestMessage({ok:result.ok,text:result.ok?tr("连接成功 · 服务器版本 {0}", result.serverVersion):tr("连接未通过，请查看分步诊断")});
     } catch (error) {
       const message =
         typeof error === "object" && error !== null && "message" in error
@@ -289,12 +290,12 @@ export function SessionDialog({
       const saved = copy && session ? await duplicateSession(session.id,input) : session
         ? await updateSession(session.id, input)
         : await createSession(input);
-      await setSessionEnvironment(saved.id, environment).catch(error => notify.error(error, "会话已保存，但环境标记保存失败"));
-      notify.success(session && !copy ? "会话已更新" : "会话已创建", saved.name);
+      await setSessionEnvironment(saved.id, environment).catch(error => notify.error(error, tr("会话已保存，但环境标记保存失败")));
+      notify.success(session && !copy ? tr("会话已更新") : tr("会话已创建"), saved.name);
       onSaved(saved);
       onClose();
     } catch (error) {
-      notify.error(error, "保存失败");
+      notify.error(error, tr("保存失败"));
     } finally {
       setSaving(false);
     }
@@ -305,8 +306,8 @@ export function SessionDialog({
       multiple: false,
       directory: false,
       filters: [
-        { name: "SQLite 数据库", extensions: ["db", "sqlite", "sqlite3", "db3"] },
-        { name: "所有文件", extensions: ["*"] },
+        { name: tr("SQLite 数据库"), extensions: ["db", "sqlite", "sqlite3", "db3"] },
+        { name: tr("所有文件"), extensions: ["*"] },
       ],
     });
     if (typeof selected === "string") {
@@ -318,11 +319,11 @@ export function SessionDialog({
   const isRedis = engine === "redis";
   const isMq = isMessageQueue(engine);
   const allowedNames=allowedDatabases.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  const scopeError=engine === "mysql" && restrictDatabases ? (!allowedNames.length ? "请至少填写一个允许的数据库" : database.trim() && !allowedNames.includes(database.trim()) ? "默认数据库必须在允许列表中，或清空默认数据库" : "") : "";
+  const scopeError=engine === "mysql" && restrictDatabases ? (!allowedNames.length ? tr("请至少填写一个允许的数据库") : database.trim() && !allowedNames.includes(database.trim()) ? tr("默认数据库必须在允许列表中，或清空默认数据库") : "") : "";
   const portText = port.trim();
   const portError = !isSqlite && portText !== "" &&
     (!/^\d+$/.test(portText) || Number(portText) < 1 || Number(portText) > 65535)
-    ? "请输入 1 到 65535 之间的整数，或留空使用默认端口" : "";
+    ? tr("请输入 1 到 65535 之间的整数，或留空使用默认端口") : "";
   const canSave = !portError && !scopeError &&
     name.trim().length > 0 && (isSqlite ? filePath.trim().length > 0 : host.trim().length > 0);
 
@@ -335,24 +336,24 @@ export function SessionDialog({
       }}
     >
       <DialogSurface data-sqlite-drop-allowed={!session&&!copy&&!saving&&!testing&&!confirmWritable?'true':'false'} style={{ maxWidth: "560px" }}>
-        {confirmWritable?<DialogBody><DialogTitle>{environment==="production"?"关闭生产会话的只读保护？":"关闭只读保护？"}</DialogTitle><DialogContent>非只读情况下存在危险操作：可以修改或删除数据、表结构，也可以通过导入和同步写入。{environment==="production"?"当前为生产环境，请确认已核对操作范围并具备恢复措施。":"请确认你确实需要写入。"} 保存后生效，当前连接将断开。</DialogContent><DialogActions><Button appearance="primary" onClick={()=>setConfirmWritable(false)}>保持只读</Button><Button onClick={()=>{setReadOnly(false);setConfirmWritable(false);}}>我已了解风险，允许写入</Button></DialogActions></DialogBody>:<DialogBody>
-          <DialogTitle>{copy ? "复制会话" : session ? "编辑会话" : "新建会话"}</DialogTitle>
+        {confirmWritable?<DialogBody><DialogTitle>{environment==="production"?tr("关闭生产会话的只读保护？"):tr("关闭只读保护？")}</DialogTitle><DialogContent>{tr("非只读情况下存在危险操作：可以修改或删除数据、表结构，也可以通过导入和同步写入。")}{environment==="production"?tr("当前为生产环境，请确认已核对操作范围并具备恢复措施。"):tr("请确认你确实需要写入。")}{tr(" 保存后生效，当前连接将断开。")}</DialogContent><DialogActions><Button appearance="primary" onClick={()=>setConfirmWritable(false)}>{tr("保持只读")}</Button><Button onClick={()=>{setReadOnly(false);setConfirmWritable(false);}}>{tr("我已了解风险，允许写入")}</Button></DialogActions></DialogBody>:<DialogBody>
+          <DialogTitle>{copy ? tr("复制会话") : session ? tr("编辑会话") : tr("新建会话")}</DialogTitle>
           <DialogContent>
             <div className={styles.form + " dw-session-form"}>
-              <Field label="名称" required>
+              <Field label={tr("名称")} required>
                 <Input
                   value={name}
-                  placeholder="例如：本地 MySQL"
+                  placeholder={tr("例如：本地 MySQL")}
                   onChange={(_, data) => setName(data.value)}
                 />
               </Field>
 
-              <Field label="环境标记">
-                <Dropdown selectedOptions={[environment]} value={environmentLabels[environment]} aria-label="环境标记" onOptionSelect={(_, data) => {const next=data.optionValue as Environment;setEnvironment(next);if(next==="production")setReadOnly(true);}}>
+              <Field label={tr("环境标记")}>
+                <Dropdown selectedOptions={[environment]} value={environmentLabels[environment]} aria-label={tr("环境标记")} onOptionSelect={(_, data) => {const next=data.optionValue as Environment;setEnvironment(next);if(next==="production")setReadOnly(true);}}>
                   {Object.entries(environmentLabels).map(([value, label]) => <Option key={value} value={value}>{label}</Option>)}
                 </Dropdown>
               </Field>
-              <Field label="数据库类型" className="dw-span-full">
+              <Field label={tr("数据库类型")} className="dw-span-full">
                 <Dropdown
                   selectedOptions={[engine]}
                   value={CONNECTION_ENGINE_LABELS[engine]}
@@ -369,26 +370,24 @@ export function SessionDialog({
               </Field>
 
               {isSqlite ? (
-                <Field label="数据库文件" required className="dw-span-full">
+                <Field label={tr("数据库文件")} required className="dw-span-full">
                   <div className={styles.fileRow}>
                     <Input
                       value={filePath}
-                      placeholder="输入 SQLite 文件路径"
+                      placeholder={tr("输入 SQLite 文件路径")}
                       onChange={(_, data) => setFilePath(data.value)}
                     />
-                    <Button icon={<FolderOpenRegular />} onClick={() => void pickFile()}>
-                      浏览
-                    </Button>
+                    <Button icon={<FolderOpenRegular />} onClick={() => void pickFile()}>{tr("浏览")}</Button>
                   </div>
-                  {!session&&!copy&&<span style={{fontSize:12,color:tokens.colorNeutralForeground3}}>可拖入 SQLite 文件，自动填写名称和路径</span>}
+                  {!session&&!copy&&<span style={{fontSize:12,color:tokens.colorNeutralForeground3}}>{tr("可拖入 SQLite 文件，自动填写名称和路径")}</span>}
                 </Field>
               ) : (
                 <>
                   <div className={styles.row}>
-                    <Field label={engine === "mongodb" ? "主机或连接 URI" : "主机"} required>
+                    <Field label={engine === "mongodb" ? tr("主机或连接 URI") : tr("主机")} required>
                       <Input value={host} onChange={(_, data) => setHost(data.value)} />
                     </Field>
-                    <Field label={engine==="rabbitmq"||engine==="rocketmq"?"管理接口端口":"端口"}
+                    <Field label={engine==="rabbitmq"||engine==="rocketmq"?tr("管理接口端口"):tr("端口")}
                       validationState={portError ? "error" : "none"} validationMessage={portError || undefined}>
                       <Input
                         inputMode="numeric"
@@ -399,15 +398,15 @@ export function SessionDialog({
                     </Field>
                   </div>
                   <div className={styles.row}>
-                    <Field label="用户名">
+                    <Field label={tr("用户名")}>
                       <Input
                         value={username}
-                        placeholder={isRedis ? "default（可留空）" : ""}
+                        placeholder={isRedis ? tr("default（可留空）") : ""}
                         onChange={(_, data) => setUsername(data.value)}
                       />
                     </Field>
                     {isRedis ? (
-                      <Field label="逻辑库（0-15）">
+                      <Field label={tr("逻辑库（0-15）")}>
                         <Input
                           value={redisDb}
                           placeholder="0"
@@ -415,42 +414,42 @@ export function SessionDialog({
                         />
                       </Field>
                     ) : (
-                      <Field label={isMq?(engine==="rabbitmq"?"默认 VHost":"命名空间（留空使用集群）"):engine==="dameng"?"默认模式（可留空）":"默认数据库"}>
+                      <Field label={isMq?(engine==="rabbitmq"?tr("默认 VHost"):tr("命名空间（留空使用集群）")):engine==="dameng"?tr("默认模式（可留空）"):tr("默认数据库")}>
                         <Input
                           value={database}
-                          placeholder="可留空"
+                          placeholder={tr("可留空")}
                           onChange={(_, data) => setDatabase(data.value)}
                         />
                       </Field>
                     )}
                   </div>
-                  <Field label="密码">
+                  <Field label={tr("密码")}>
                     <Input
                       type="password"
                       value={password}
                       placeholder={
-                        session?.hasPassword ? (copy ? "留空沿用原会话密码" : "已保存，留空保持不变") : "可留空"
+                        session?.hasPassword ? (copy ? tr("留空沿用原会话密码") : tr("已保存，留空保持不变")) : tr("可留空")
                       }
                       onChange={(_, data) => setPassword(data.value)}
                     />
                   </Field>
                   {session?.hasPassword && password.length === 0 && (
                     <Checkbox
-                      label={copy ? "不复制密码" : "清除已保存的密码"}
+                      label={copy ? tr("不复制密码") : tr("清除已保存的密码")}
                       checked={clearPassword}
                       onChange={(_, data) => setClearPassword(Boolean(data.checked))}
                     />
                   )}
                   {isRedis && (
                     <Switch
-                      label="使用 TLS（rediss://）"
+                      label={tr("使用 TLS（rediss://）")}
                       checked={tls}
                       onChange={(_, data) => setTls(data.checked)}
                     />
                   )}
-                  {engine === "mongodb" && <><Field label="认证库（authSource）"><Input value={authSource} onChange={(_,d)=>setAuthSource(d.value)} /></Field><Switch label="启用 TLS（SRV 默认启用）" checked={tls} onChange={(_,d)=>setTls(d.checked)} /><InfoHint label="MongoDB 地址说明">地址支持 mongodb:// 和 mongodb+srv://；账号密码请分别填写，不要放在 URI 中。URI 模式忽略端口字段。</InfoHint></>}
+                  {engine === "mongodb" && <><Field label={tr("认证库（authSource）")}><Input value={authSource} onChange={(_,d)=>setAuthSource(d.value)} /></Field><Switch label={tr("启用 TLS（SRV 默认启用）")} checked={tls} onChange={(_,d)=>setTls(d.checked)} /><InfoHint label={tr("MongoDB 地址说明")}>{tr("地址支持 mongodb:// 和 mongodb+srv://；账号密码请分别填写，不要放在 URI 中。URI 模式忽略端口字段。")}</InfoHint></>}
                   {!isRedis && engine !== "mongodb" && engine !== "dameng" && !isMq && (
-                    <Field label="SSL 模式">
+                    <Field label={tr("SSL 模式")}>
                       <Dropdown
                         selectedOptions={[sslMode]}
                         value={SSL_OPTIONS.find((o) => o.value === sslMode)?.label ?? sslMode}
@@ -470,17 +469,17 @@ export function SessionDialog({
               )}
 
               {isMq&&<section className="dw-span-full" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-                <Switch label="启用 TLS（验证证书与主机名）" checked={tls} onChange={(_,d)=>setTls(d.checked)}/>
-                {engine==='kafka'?<Field label="SASL 认证"><Select size="small" value={network.saslMechanism??'none'} onChange={(_,d)=>setNetwork(v=>({...v,saslMechanism:d.value}))}><option value="none">无认证</option><option value="plain">SASL PLAIN</option><option value="scram256">SCRAM-SHA-256</option><option value="scram512">SCRAM-SHA-512</option></Select></Field>:<Field label="管理接口路径前缀（可选）"><Input size="small" value={network.httpPath??''} placeholder="例如 /console" onChange={(_,d)=>setNetwork(v=>({...v,httpPath:d.value||null}))}/></Field>}
-                <small style={{gridColumn:'1/-1'}}>{engine==='kafka'?'使用原生 Kafka 协议，需能够访问 Broker 广播的所有地址；用户名与密码由所选 SASL 机制使用。':engine==='rabbitmq'?'连接 RabbitMQ Management HTTP API（默认 15672），需启用 management 插件；不是 AMQP 的 5672 端口。':'连接 RocketMQ Dashboard 2.x 管理接口（通常 8082），不是 NameServer 的 9876 端口；Dashboard 负责访问 Broker。'}</small>
+                <Switch label={tr("启用 TLS（验证证书与主机名）")} checked={tls} onChange={(_,d)=>setTls(d.checked)}/>
+                {engine==='kafka'?<Field label={tr("SASL 认证")}><Select size="small" value={network.saslMechanism??'none'} onChange={(_,d)=>setNetwork(v=>({...v,saslMechanism:d.value}))}><option value="none">{tr("无认证")}</option><option value="plain">SASL PLAIN</option><option value="scram256">SCRAM-SHA-256</option><option value="scram512">SCRAM-SHA-512</option></Select></Field>:<Field label={tr("管理接口路径前缀（可选）")}><Input size="small" value={network.httpPath??''} placeholder={tr("例如 /console")} onChange={(_,d)=>setNetwork(v=>({...v,httpPath:d.value||null}))}/></Field>}
+                <small style={{gridColumn:'1/-1'}}>{engine==='kafka'?tr("使用原生 Kafka 协议，需能够访问 Broker 广播的所有地址；用户名与密码由所选 SASL 机制使用。"):engine==='rabbitmq'?tr("连接 RabbitMQ Management HTTP API（默认 15672），需启用 management 插件；不是 AMQP 的 5672 端口。"):tr("连接 RocketMQ Dashboard 2.x 管理接口（通常 8082），不是 NameServer 的 9876 端口；Dashboard 负责访问 Broker。")}</small>
               </section>}
               <ConnectionSecurity engine={engine} value={network} onChange={setNetwork} sshPassword={sshPassword} onPassword={setSshPassword} sshPassphrase={sshPassphrase} onPassphrase={setSshPassphrase} disabled={testing||saving}/>
-              <Field label="分组" className="dw-span-full">
+              <Field label={tr("分组")} className="dw-span-full">
                 <Combobox
                   freeform
                   value={group.text}
                   selectedOptions={group.key ? [group.key] : []}
-                  placeholder="选择文件夹，或输入新建顶级文件夹"
+                  placeholder={tr("选择文件夹，或输入新建顶级文件夹")}
                   onOptionSelect={(_, { optionValue }) => {
                     if (optionValue === undefined) return;
                     setGroup({ key: optionValue || null, text: optionValue ? folderLabel(optionValue) : "" });
@@ -489,7 +488,7 @@ export function SessionDialog({
                     setGroup({ key: null, text: event.currentTarget.value })
                   }
                 >
-                  <Option value="">未分组</Option>
+                  <Option value="">{tr("未分组")}</Option>
                   {folders.map((folder) => {
                     const label = folderLabel(folder);
                     return <Option key={folder} value={folder} text={label} title={label}>{label}</Option>;
@@ -501,16 +500,16 @@ export function SessionDialog({
                 <section className={styles.databaseScope + " dw-span-full"}>
                   <div className={styles.scopeToggle}>
                     <Switch
-                      label="仅允许指定数据库"
+                      label={tr("仅允许指定数据库")}
                       checked={restrictDatabases}
                       onChange={(_, data) => setRestrictDatabases(data.checked)}
                     />
-                    <InfoHint label="数据库访问范围">仅作用于本会话。未列入的数据库不显示，并阻止直接访问范围外的数据库。实例级命令（如 SHOW PROCESSLIST）也会被限制。数据库名精确匹配，不支持通配符。视图、触发器及服务器内部依赖仍由服务器权限决定。</InfoHint>
+                    <InfoHint label={tr("数据库访问范围")}>{tr("仅作用于本会话。未列入的数据库不显示，并阻止直接访问范围外的数据库。实例级命令（如 SHOW PROCESSLIST）也会被限制。数据库名精确匹配，不支持通配符。视图、触发器及服务器内部依赖仍由服务器权限决定。")}</InfoHint>
                   </div>
                   {restrictDatabases && (
                     <>
                       <Field
-                        label="允许的数据库（每行一个）"
+                        label={tr("允许的数据库（每行一个）")}
                         validationState={scopeError ? "error" : "none"}
                         validationMessage={scopeError || undefined}
                       >
@@ -532,14 +531,12 @@ export function SessionDialog({
                             try {
                               setDatabaseChoices((await api.listDatabases(session.id)).map(db => db.name));
                             } catch (error) {
-                              notify.error(error, "读取数据库失败");
+                              notify.error(error, tr("读取数据库失败"));
                             } finally {
                               setLoadingChoices(false);
                             }
                           }}
-                        >
-                          从当前连接选择
-                        </Button>
+                        >{tr("从当前连接选择")}</Button>
                       )}
                       {databaseChoices.length > 0 && (
                         <div style={{ maxHeight: 130, overflow: "auto" }}>
@@ -563,9 +560,9 @@ export function SessionDialog({
                 </section>
               )}
 
-              {environment==="production"&&!readOnly&&<div role="alert" style={{color:tokens.colorPaletteRedForeground1}}>生产会话已允许写入，请谨慎执行修改、删除和同步操作。</div>}
+              {environment==="production"&&!readOnly&&<div role="alert" style={{color:tokens.colorPaletteRedForeground1}}>{tr("生产会话已允许写入，请谨慎执行修改、删除和同步操作。")}</div>}
               <Switch
-                label="只读模式（阻止数据库写入）"
+                label={tr("只读模式（阻止数据库写入）")}
                 checked={readOnly}
                 onChange={(_, data) => {if(data.checked)setReadOnly(true);else setConfirmWritable(true);}}
               />
@@ -573,7 +570,7 @@ export function SessionDialog({
           </DialogContent>
           <DialogActions>
             <div className={styles.footerColumn}>
-              {steps.length>0&&<div aria-label="连接诊断" style={{maxHeight:160,overflow:"auto",width:"100%",fontSize:12}}>{steps.map(s=><div key={s.key} style={{display:"grid",gridTemplateColumns:"100px 1fr 54px",gap:6,padding:"3px 0",color:s.status==="failed"?tokens.colorPaletteRedForeground1:undefined}}><span>{s.status==="ok"?"✓":s.status==="failed"?"✕":"—"} {s.label}</span><span style={{overflowWrap:"anywhere"}}>{s.message}</span><span>{s.durationMs} ms</span></div>)}</div>}
+              {steps.length>0&&<div aria-label={tr("连接诊断")} style={{maxHeight:160,overflow:"auto",width:"100%",fontSize:12}}>{steps.map(s=><div key={s.key} style={{display:"grid",gridTemplateColumns:"100px 1fr 54px",gap:6,padding:"3px 0",color:s.status==="failed"?tokens.colorPaletteRedForeground1:undefined}}><span>{s.status==="ok"?"✓":s.status==="failed"?"✕":"—"} {s.label}</span><span style={{overflowWrap:"anywhere"}}>{s.message}</span><span>{s.durationMs} ms</span></div>)}</div>}
               {testMessage && (
                 <div
                   className={`${styles.testResult} ${
@@ -589,20 +586,14 @@ export function SessionDialog({
                   icon={testing ? <Spinner size="tiny" /> : undefined}
                   disabled={testing || saving || !canSave}
                   onClick={() => void handleTest()}
-                >
-                  测试连接
-                </Button>
+                >{tr("测试连接")}</Button>
                 <div className={styles.gap} />
-                <Button appearance="secondary" onClick={onClose} disabled={saving||testing}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose} disabled={saving||testing}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   onClick={() => void handleSave()}
                   disabled={saving || testing || !canSave}
-                >
-                  保存
-                </Button>
+                >{tr("保存")}</Button>
               </div>
             </div>
           </DialogActions>

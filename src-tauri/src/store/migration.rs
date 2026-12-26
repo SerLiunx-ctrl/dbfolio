@@ -13,6 +13,7 @@ use uuid::Uuid;
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 const PREFS: &[&str] = &[
     "ui_theme",
+    "ui_language",
     "ui_interface_style",
     "ui_accent",
     "ui_density",
@@ -109,7 +110,7 @@ pub struct ImportPreview {
 fn text<'a>(v: &'a Value, key: &str) -> AppResult<&'a str> {
     v.get(key)
         .and_then(Value::as_str)
-        .ok_or_else(|| invalid(format!("配置字段 {key} 必须为文本")))
+        .ok_or_else(|| invalid(crate::i18n::fmt!("配置字段 {key} 必须为文本", key = key)))
 }
 fn strings(v: &Value) -> bool {
     v.as_array().is_some_and(|a| a.iter().all(Value::is_string))
@@ -118,20 +119,20 @@ fn optional_schema(v: &Value) -> AppResult<()> {
     if v.get("schema")
         .is_some_and(|s| !s.is_null() && !s.is_string())
     {
-        return Err(invalid("对象 schema 必须为文本或空值"));
+        return Err(invalid(crate::i18n::tr!("对象 schema 必须为文本或空值")));
     }
     Ok(())
 }
 fn scope(v: &Value) -> AppResult<Vec<Value>> {
     let a: Vec<Value> =
-        serde_json::from_str(text(v, "scope")?).map_err(|_| invalid("筛选方案的对象范围无效"))?;
+        serde_json::from_str(text(v, "scope")?).map_err(|_| invalid(crate::i18n::tr!("筛选方案的对象范围无效")))?;
     if a.len() != 4
         || !a[0].is_string()
         || !a[1].is_string()
         || !(a[2].is_null() || a[2].is_string())
         || !a[3].is_string()
     {
-        return Err(invalid("筛选方案的对象范围无效"));
+        return Err(invalid(crate::i18n::tr!("筛选方案的对象范围无效")));
     }
     Ok(a)
 }
@@ -146,20 +147,20 @@ fn session_input(s: &SessionRecord) -> AppResult<SessionInput> {
 impl ConfigBundle {
     pub fn validate(&self) -> AppResult<()> {
         if self.format != "dbfolio-config" || self.version != 1 {
-            return Err(invalid("不支持的配置文件格式或版本"));
+            return Err(invalid(crate::i18n::tr!("不支持的配置文件格式或版本")));
         }
         if serde_json::to_vec(self)?.len() > MAX_BYTES || self.sessions.len() > 2000 {
-            return Err(invalid("配置文件超过 16 MiB 或 2000 个会话限制"));
+            return Err(invalid(crate::i18n::tr!("配置文件超过 16 MiB 或 2000 个会话限制")));
         }
         let mut ids = BTreeSet::new();
         for s in &self.sessions {
             if s.id.is_empty() || !ids.insert(s.id.as_str()) || s.has_password {
-                return Err(invalid("会话 ID 重复、为空或包含凭据标记"));
+                return Err(invalid(crate::i18n::tr!("会话 ID 重复、为空或包含凭据标记")));
             }
             validate_input(&session_input(s)?)?;
             // URI secrets are prohibited even if supplied by an edited package.
             if s.host.as_deref().is_some_and(|h| h.contains('@')) {
-                return Err(invalid("连接地址不能包含内嵌凭据"));
+                return Err(invalid(crate::i18n::tr!("连接地址不能包含内嵌凭据")));
             }
         }
         if self.folders.len() > 2000
@@ -172,10 +173,10 @@ impl ConfigBundle {
             .iter()
             .any(|items| items.len() > 10000)
         {
-            return Err(invalid("分组最多 2000 个，每类收藏或关联最多 10000 项"));
+            return Err(invalid(crate::i18n::tr!("分组最多 2000 个，每类收藏或关联最多 10000 项")));
         }
         if self.folders.iter().any(|s| s.trim().is_empty()) {
-            return Err(invalid("分组名称不能为空"));
+            return Err(invalid(crate::i18n::tr!("分组名称不能为空")));
         }
         for (k, v) in &self.preferences {
             validate_preference(k, v)?;
@@ -184,13 +185,13 @@ impl ConfigBundle {
             if ids.contains(id) {
                 Ok(())
             } else {
-                Err(invalid("方案引用了未包含在配置文件中的会话"))
+                Err(invalid(crate::i18n::tr!("方案引用了未包含在配置文件中的会话")))
             }
         };
         for (id, env) in &self.environments {
             reference(id)?;
             if !["none", "development", "testing", "production"].contains(&env.as_str()) {
-                return Err(invalid("环境标记无效"));
+                return Err(invalid(crate::i18n::tr!("环境标记无效")));
             }
         }
         for v in &self.object_favorites {
@@ -200,12 +201,12 @@ impl ConfigBundle {
                 text(v, key)?;
             }
             if !["table", "redis", "mongo"].contains(&text(v, "kind")?) {
-                return Err(invalid("对象收藏类型无效"));
+                return Err(invalid(crate::i18n::tr!("对象收藏类型无效")));
             }
         }
         for v in &self.favorites {
             let h: super::local::HistoryEntry =
-                serde_json::from_value(v.clone()).map_err(|_| invalid("收藏 SQL 格式无效"))?;
+                serde_json::from_value(v.clone()).map_err(|_| invalid(crate::i18n::tr!("收藏 SQL 格式无效")))?;
             reference(&h.session_id)?;
         }
         for v in &self.filters {
@@ -213,15 +214,15 @@ impl ConfigBundle {
             text(v, "name")?;
             reference(scope(v)?[0].as_str().unwrap())?;
             if !["and", "or"].contains(&text(v, "conjunction")?) {
-                return Err(invalid("筛选连接方式无效"));
+                return Err(invalid(crate::i18n::tr!("筛选连接方式无效")));
             }
             let _: Vec<crate::services::query::FilterCondition> =
                 serde_json::from_value(v["filters"].clone())
-                    .map_err(|_| invalid("筛选条件格式无效"))?;
+                    .map_err(|_| invalid(crate::i18n::tr!("筛选条件格式无效")))?;
         }
         if self.analyses.len() > 100 || serde_json::to_vec(&self.analyses)?.len() > 2 * 1024 * 1024
         {
-            return Err(invalid("分析方案最多 100 个、总大小不超过 2 MiB"));
+            return Err(invalid(crate::i18n::tr!("分析方案最多 100 个、总大小不超过 2 MiB")));
         }
         for v in &self.analyses {
             for key in [
@@ -242,7 +243,7 @@ impl ConfigBundle {
                 || text(v, "query")?.encode_utf16().count() > 200000
                 || !["sql", "mongo"].contains(&text(v, "source")?)
             {
-                return Err(invalid("分析方案格式无效"));
+                return Err(invalid(crate::i18n::tr!("分析方案格式无效")));
             }
             let c = &v["chart"];
             if ![
@@ -262,34 +263,34 @@ impl ConfigBundle {
                 || !c["top"].as_u64().is_some_and(|n| (1..=200).contains(&n))
                 || !c["bins"].as_u64().is_some_and(|n| (2..=100).contains(&n))
             {
-                return Err(invalid("分析图表设置无效"));
+                return Err(invalid(crate::i18n::tr!("分析图表设置无效")));
             }
             for key in ["x", "y", "series"] {
                 text(c, key)?;
             }
             let p = v["parameters"]
                 .as_object()
-                .ok_or_else(|| invalid("分析参数无效"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("分析参数无效")))?;
             if p.len() > 100 {
-                return Err(invalid("分析参数过多"));
+                return Err(invalid(crate::i18n::tr!("分析参数过多")));
             }
             for p in p.values() {
                 text(p, "value")?;
                 if !["text", "number", "date", "null"].contains(&text(p, "type")?) {
-                    return Err(invalid("分析参数类型无效"));
+                    return Err(invalid(crate::i18n::tr!("分析参数类型无效")));
                 }
             }
             for key in ["metadataSource", "lookup"] {
                 if let Some(t) = v.get(key).filter(|t| !t.is_null()) {
                     for field in ["table", "schema"] {
                         if text(t, field)?.encode_utf16().count() > 512 {
-                            return Err(invalid("分析关联表名称过长"));
+                            return Err(invalid(crate::i18n::tr!("分析关联表名称过长")));
                         }
                     }
                     if key == "lookup" {
                         for k in ["field", "key", "label"] {
                             if text(t, k)?.encode_utf16().count() > 2048 {
-                                return Err(invalid("分析名称关联字段过长"));
+                                return Err(invalid(crate::i18n::tr!("分析名称关联字段过长")));
                             }
                         }
                     }
@@ -309,7 +310,7 @@ impl ConfigBundle {
                 || v["columns"].as_array().unwrap().is_empty()
                 || v["columns"].as_array().unwrap().len() != v["keys"].as_array().unwrap().len()
             {
-                return Err(invalid("业务关联字段不匹配"));
+                return Err(invalid(crate::i18n::tr!("业务关联字段不匹配")));
             }
         }
         Ok(())
@@ -323,6 +324,7 @@ fn validate_preference(key: &str, value: &str) -> AppResult<()> {
             .is_ok_and(|n| n.is_finite() && n >= min && n <= max && (!integer || n.fract() == 0.0))
     };
     let valid = match key {
+        "ui_language" => ["system", "zh-CN", "en"].contains(&value),
         "ui_theme" => ["system", "light", "dark", "oled"].contains(&value),
         "ui_interface_style" => [
             "classic", "aurora", "studio", "ocean", "forest", "sand", "lavender", "slate", "rose",
@@ -368,7 +370,7 @@ fn validate_preference(key: &str, value: &str) -> AppResult<()> {
     if valid {
         Ok(())
     } else {
-        Err(invalid(format!("不支持或无效的首选项：{key}")))
+        Err(invalid(crate::i18n::fmt!("不支持或无效的首选项：{key}", key = key)))
     }
 }
 fn valid_dock(v: &Value) -> bool {
@@ -415,14 +417,14 @@ fn setting(s: &Snapshot, key: &str, default: Value) -> AppResult<Value> {
         .get(key)
         .map(|v| {
             serde_json::from_str(v)
-                .map_err(|_| invalid(format!("本地配置 {key} 格式损坏，请先修复")))
+                .map_err(|_| invalid(crate::i18n::fmt!("本地配置 {key} 格式损坏，请先修复", key = key)))
         })
         .unwrap_or(Ok(default))
 }
 fn array(v: &Value) -> AppResult<Vec<Value>> {
     v.as_array()
         .cloned()
-        .ok_or_else(|| invalid("配置列表格式无效"))
+        .ok_or_else(|| invalid(crate::i18n::tr!("配置列表格式无效")))
 }
 
 impl LocalStore {
@@ -435,7 +437,7 @@ impl LocalStore {
             .iter()
             .any(|id| !s.sessions.iter().any(|s| &s.id == id))
         {
-            return Err(invalid("选中的会话已被删除，请刷新后重试"));
+            return Err(invalid(crate::i18n::tr!("选中的会话已被删除，请刷新后重试")));
         }
         let mut sessions: Vec<_> = s
             .sessions
@@ -515,13 +517,13 @@ impl LocalStore {
         }
         for (id, env) in objects["environments"]
             .as_object()
-            .ok_or_else(|| invalid("环境标记格式无效"))?
+            .ok_or_else(|| invalid(crate::i18n::tr!("环境标记格式无效")))?
         {
             if selected.contains(id) {
                 bundle.environments.insert(
                     id.clone(),
                     env.as_str()
-                        .ok_or_else(|| invalid("环境标记格式无效"))?
+                        .ok_or_else(|| invalid(crate::i18n::tr!("环境标记格式无效")))?
                         .into(),
                 );
             }
@@ -557,7 +559,7 @@ impl LocalStore {
             ))?)
         );
         if expected.is_some_and(|v| v != fingerprint) {
-            return Err(invalid("配置文件或本机配置已变化，请重新预览后导入"));
+            return Err(invalid(crate::i18n::tr!("配置文件或本机配置已变化，请重新预览后导入")));
         }
         let mut preview = ImportPreview {
             fingerprint,
@@ -567,7 +569,7 @@ impl LocalStore {
             preferences: 0,
             folders: 0,
             warnings: vec![
-                "密码、SSH 口令、私钥内容和证书文件不迁移；本地文件路径需在新电脑上检查。".into(),
+                crate::i18n::tr!("密码、SSH 口令、私钥内容和证书文件不迁移；本地文件路径需在新电脑上检查。").into(),
             ],
         };
         let mut mapping = BTreeMap::new();
@@ -585,7 +587,7 @@ impl LocalStore {
                 })
                 .collect();
             if options.mode != ImportMode::Copy && candidates.len() > 1 {
-                return Err(invalid(format!(
+                return Err(invalid(crate::i18n::fmt!(
                     "会话「{}」有多个重复目标，请使用新建副本",
                     source.name
                 )));
@@ -594,16 +596,16 @@ impl LocalStore {
             let (action, target_name) =
                 if let Some(existing) = duplicate.filter(|_| options.mode != ImportMode::Copy) {
                     if options.mode == ImportMode::Skip {
-                        ("跳过", existing.name.clone())
+                        (crate::i18n::tr!("跳过"), existing.name.clone())
                     } else {
                         if endpoint(existing)? != endpoint(source)? {
-                            return Err(invalid(format!(
+                            return Err(invalid(crate::i18n::fmt!(
                                 "会话「{}」连接目标不同，无法合并，请使用新建副本",
                                 source.name
                             )));
                         }
                         mapping.insert(source.id.clone(), existing.id.clone());
-                        ("合并（保留本机会话）", existing.name.clone())
+                        (crate::i18n::tr!("合并（保留本机会话）"), existing.name.clone())
                     }
                 } else {
                     let mut target = source.clone();
@@ -612,14 +614,14 @@ impl LocalStore {
                     let base = source.name.clone();
                     let mut n = 1;
                     while names.contains(&target.name) {
-                        target.name = format!("{base}（导入 {n}）");
+                        target.name = crate::i18n::fmt!("{base}（导入 {n}）", base = base, n = n);
                         n += 1;
                     }
                     names.insert(target.name.clone());
                     mapping.insert(source.id.clone(), target.id.clone());
                     let name = target.name.clone();
                     inserts.push(target);
-                    ("新建", name)
+                    (crate::i18n::tr!("新建"), name)
                 };
             preview.sessions.push(SessionDecision {
                 name: source.name.clone(),
@@ -640,11 +642,11 @@ impl LocalStore {
         let mut relations = setting(&s, RELATIONS, json!([]))?;
         let mut objects = setting(&s, OBJECTS, json!({"environments":{},"favorites":[]}))?;
         if !library.is_object() || !objects.is_object() {
-            return Err(invalid("本机收藏配置格式无效"));
+            return Err(invalid(crate::i18n::tr!("本机收藏配置格式无效")));
         }
         let envs = objects["environments"]
             .as_object_mut()
-            .ok_or_else(|| invalid("本机环境标记无效"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("本机环境标记无效")))?;
         for (id, env) in &bundle.environments {
             if let Some(target) = mapping.get(id) {
                 envs.entry(target.clone()).or_insert(json!(env));
@@ -694,7 +696,7 @@ impl LocalStore {
             || serde_json::to_vec(&analyses)?.len() > 2 * 1024 * 1024
         {
             return Err(invalid(
-                "导入后分析方案将超过 100 个或 2 MiB，请减少所选方案",
+                crate::i18n::tr!("导入后分析方案将超过 100 个或 2 MiB，请减少所选方案"),
             ));
         }
         for (k, v) in [
@@ -710,13 +712,13 @@ impl LocalStore {
             writes.extend(bundle.preferences.clone());
             if preview.preferences > 0 {
                 preview.warnings.push(
-                    "已勾选首选项：文件中的外观、布局和查询页大小将覆盖本机对应设置。".into(),
+                    crate::i18n::tr!("已勾选首选项：文件中的语言、外观、布局和查询页大小将覆盖本机对应设置。").into(),
                 );
             }
         }
         if options.mode == ImportMode::Merge {
             preview.warnings.push(
-                "合并保留本机已有连接参数、只读/数据库范围、环境标记及同名方案；仅补充缺失项。"
+                crate::i18n::tr!("合并保留本机已有连接参数、只读/数据库范围、环境标记及同名方案；仅补充缺失项。")
                     .into(),
             );
         }
@@ -773,9 +775,17 @@ fn merge_items(
     mode: ImportMode,
     preview: &mut ImportPreview,
 ) -> AppResult<()> {
+    let label = match kind {
+        "收藏 SQL" => crate::i18n::tr!("收藏 SQL"),
+        "筛选方案" => crate::i18n::tr!("筛选方案"),
+        "分析方案" => crate::i18n::tr!("分析方案"),
+        "业务关联" => crate::i18n::tr!("业务关联"),
+        "对象收藏" => crate::i18n::tr!("对象收藏"),
+        _ => kind,
+    };
     let target = target
         .as_array_mut()
-        .ok_or_else(|| invalid(format!("本机{kind}格式无效")))?;
+        .ok_or_else(|| invalid(crate::i18n::fmt!("本机{kind}格式无效", kind = label)))?;
     let mut added = 0;
     let mut skipped = 0;
     for original in source {
@@ -813,14 +823,14 @@ fn merge_items(
                 .iter()
                 .any(|t| item_key(t, kind) == item_key(&v, kind))
             {
-                v["name"] = json!(format!(
+                v["name"] = json!(crate::i18n::fmt!(
                     "{}（导入 {n}）",
                     base.chars()
                         .scan(0, |units, ch| {
                             *units += ch.len_utf16();
                             (*units <= 100).then_some(ch)
                         })
-                        .collect::<String>()
+                        .collect::<String>(), n = n
                 ));
                 n += 1;
             }
@@ -834,15 +844,15 @@ fn merge_items(
                 .min(0);
             v["id"] = json!(min
                 .checked_sub(1)
-                .ok_or_else(|| invalid("收藏 SQL 编号超出范围"))?);
+                .ok_or_else(|| invalid(crate::i18n::tr!("收藏 SQL 编号超出范围")))?);
         } else if kind != "对象收藏" {
             v["id"] = json!(Uuid::new_v4().to_string());
         }
         target.push(v);
         added += 1;
     }
-    preview.added.insert(kind.into(), added);
-    preview.skipped.insert(kind.into(), skipped);
+    preview.added.insert(label.into(), added);
+    preview.skipped.insert(label.into(), skipped);
     Ok(())
 }
 

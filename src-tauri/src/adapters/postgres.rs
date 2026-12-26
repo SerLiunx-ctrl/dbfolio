@@ -216,12 +216,12 @@ fn decode_cell(row: &PgRow, idx: usize, vector_types: &VectorTypes) -> DbValue {
     let raw = match row.try_get_raw(idx) {
         Ok(raw) if raw.is_null() => return DbValue::Null,
         Ok(raw) => raw,
-        Err(_) => return DbValue::ReadOnly(format!("[读取失败：{}]", type_name)),
+        Err(_) => return DbValue::ReadOnly(crate::i18n::fmt!("[读取失败：{}]", type_name)),
     };
     if let Some(&(kind, array_oid)) = row.column(idx).type_info().oid().and_then(|oid| vector_types.get(&oid.0)) {
-        return match raw.as_bytes().map_err(|_| "无法读取向量字节").and_then(|bytes| vector::decode(kind, bytes, raw.format() == PgValueFormat::Binary, array_oid)) {
+        return match raw.as_bytes().map_err(|_| crate::i18n::tr!("无法读取向量字节")).and_then(|bytes| vector::decode(kind, bytes, raw.format() == PgValueFormat::Binary, array_oid)) {
             Ok(value) => DbValue::Text(value),
-            Err(error) => DbValue::ReadOnly(format!("[向量解析失败：{}]", error)),
+            Err(error) => DbValue::ReadOnly(crate::i18n::fmt!("[向量解析失败：{}]", error)),
         };
     }
 
@@ -359,7 +359,7 @@ fn decode_cell(row: &PgRow, idx: usize, vector_types: &VectorTypes) -> DbValue {
     if let Ok(v) = row.try_get::<Option<Vec<u8>>, _>(idx) {
         return v.map_or(DbValue::Null, preview_bytes);
     }
-    DbValue::ReadOnly(format!("[未支持或解析失败的类型：{}；可通过 SQL 转为 text 查看]", type_name))
+    DbValue::ReadOnly(crate::i18n::fmt!("[未支持或解析失败的类型：{}；可通过 SQL 转为 text 查看]", type_name))
 }
 
 fn rows_to_outcome(rows: Vec<PgRow>, fallback: Vec<ColumnInfo>, vector_types: &VectorTypes) -> QueryOutcome {
@@ -470,10 +470,10 @@ impl DbAdapter for PostgresAdapter {
             if schema=="pg_catalog" {if let Some(t)=pg_builtin(&name){types.push(t);}continue;}
             let ext=text_opt(row,"extname");let ext_version=text(row,"extversion");
             let vector=ext.as_deref()==Some("vector")&&["vector","halfvec","sparsevec"].contains(&name.as_str());
-            let kind=match name.as_str(){"vector" if vector=>"单精度向量","halfvec" if vector=>"半精度向量","sparsevec" if vector=>"稀疏向量",_=>match text(row,"kind").as_str(){"e"=>"枚举类型","d"=>"域类型","r"=>"范围类型","m"=>"多范围类型",_=>"自定义类型"}};
-            let description=match &ext{Some(e)=>format!("{kind} · {e} 扩展 {ext_version}"),None=>format!("{kind} · {schema}")};
+            let kind=match name.as_str(){"vector" if vector=>crate::i18n::tr!("单精度向量"),"halfvec" if vector=>crate::i18n::tr!("半精度向量"),"sparsevec" if vector=>crate::i18n::tr!("稀疏向量"),_=>match text(row,"kind").as_str(){"e"=>crate::i18n::tr!("枚举类型"),"d"=>crate::i18n::tr!("域类型"),"r"=>crate::i18n::tr!("范围类型"),"m"=>crate::i18n::tr!("多范围类型"),_=>crate::i18n::tr!("自定义类型")}};
+            let description=match &ext{Some(e)=>crate::i18n::fmt!("{kind} · {e} 扩展 {ext_version}", kind = kind, e = e, ext_version = ext_version),None=>format!("{kind} · {schema}")};
             let sql_name=format!("{}.{}",self.quote_ident(&schema),self.quote_ident(&name));
-            let mut t=option(&sql_name,&description,if vector{"向量"}else if ext.is_some(){"已安装扩展"}else{"自定义类型"},if vector{"dimensions"}else{"none"},"");
+            let mut t=option(&sql_name,&description,if vector{crate::i18n::tr!("向量")}else if ext.is_some(){crate::i18n::tr!("已安装扩展")}else{crate::i18n::tr!("自定义类型")},if vector{"dimensions"}else{"none"},"");
             t.label=if bool_opt(row,"visible")==Some(true){name}else{format!("{schema}.{name}")};types.push(t);
         }
         Ok(DataTypeCatalog{server_version:self.server_version().await?,types})
@@ -574,7 +574,7 @@ impl DbAdapter for PostgresAdapter {
         .await?;
 
         if col_rows.is_empty() {
-            return Err(AppError::NotFound(format!("表不存在: {schema}.{table}")));
+            return Err(AppError::NotFound(crate::i18n::fmt!("表不存在: {schema}.{table}", schema = schema, table = table)));
         }
 
         let kind = sqlx::query(
@@ -665,7 +665,7 @@ impl DbAdapter for PostgresAdapter {
                 None => {
                     indexes.push(IndexMeta {
                         definition: text_opt(row, "definition"),
-                        edit_unsupported_reason: if bool_opt(row, "simple_edit") == Some(true) { None } else { Some("此索引包含约束、表达式、条件或专属选项，请在 DDL/查询页通过 SQL 管理，避免丢失定义".into()) },
+                        edit_unsupported_reason: if bool_opt(row, "simple_edit") == Some(true) { None } else { Some(crate::i18n::tr!("此索引包含约束、表达式、条件或专属选项，请在 DDL/查询页通过 SQL 管理，避免丢失定义").into()) },
                         name: index_name.clone(),
                         columns: Vec::new(),
                         unique: bool_opt(row, "is_unique").unwrap_or(false),
@@ -772,14 +772,14 @@ impl DbAdapter for PostgresAdapter {
         .fetch_one(&pool)
         .await?;
         let mut entries: Vec<_> = [
-            ("服务器", "版本", "version"),
-            ("服务器", "主机", "host"),
-            ("服务器", "端口", "port"),
-            ("连接", "当前用户", "account_name"),
-            ("连接", "诊断连接进程 ID", "backend_pid"),
-            ("连接", "实例最大连接数", "max_connections"),
-            ("运行状态", "运行时间（秒）", "uptime"),
-            ("数据库", "当前数据库", "database"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("版本"), "version"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("主机"), "host"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("端口"), "port"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("当前用户"), "account_name"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("诊断连接进程 ID"), "backend_pid"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("实例最大连接数"), "max_connections"),
+            (crate::i18n::tr!("运行状态"), crate::i18n::tr!("运行时间（秒）"), "uptime"),
+            (crate::i18n::tr!("数据库"), crate::i18n::tr!("当前数据库"), "database"),
         ]
         .into_iter()
         .filter_map(|(section, label, key)| text_opt(&row, key).map(|value| entry(section, label, value)))
@@ -796,21 +796,21 @@ impl DbAdapter for PostgresAdapter {
         {
             Ok(Some(row)) => {
                 for (section, label, key) in [
-                    ("连接", "当前数据库连接数", "connections"),
-                    ("数据库", "数据库大小", "db_size"),
-                    ("数据库性能", "累计事务提交", "commits"),
-                    ("数据库性能", "累计事务回滚", "rollbacks"),
-                    ("数据库性能", "累计读取块数", "blocks_read"),
-                    ("数据库性能", "累计缓存命中块数", "cache_hits"),
-                    ("数据库性能", "累计死锁", "deadlocks"),
-                    ("数据库性能", "累计临时文件字节", "temp_bytes"),
+                    (crate::i18n::tr!("连接"), crate::i18n::tr!("当前数据库连接数"), "connections"),
+                    (crate::i18n::tr!("数据库"), crate::i18n::tr!("数据库大小"), "db_size"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计事务提交"), "commits"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计事务回滚"), "rollbacks"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计读取块数"), "blocks_read"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计缓存命中块数"), "cache_hits"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计死锁"), "deadlocks"),
+                    (crate::i18n::tr!("数据库性能"), crate::i18n::tr!("累计临时文件字节"), "temp_bytes"),
                 ] {
                     if let Some(value) = text_opt(&row, key) {
                         entries.push(entry(section, label, value));
                     }
                 }
             }
-            _ => entries.push(entry("数据库性能", "数据库统计", "当前账号或服务器无法读取数据库统计".into())),
+            _ => entries.push(entry(crate::i18n::tr!("数据库性能"), crate::i18n::tr!("数据库统计"), crate::i18n::tr!("当前账号或服务器无法读取数据库统计").into())),
         }
         Ok(entries)
     }
@@ -827,11 +827,11 @@ impl DbAdapter for PostgresAdapter {
         .fetch_optional(&pool)
         .await?
         {
-            entries.push(entry("数据库", "名称", database.to_string()));
-            entries.push(entry("数据库", "字符集编码", text(&row, "encoding")));
-            entries.push(entry("数据库", "排序规则", text(&row, "datcollate")));
-            entries.push(entry("数据库", "字符分类", text(&row, "datctype")));
-            entries.push(entry("存储", "数据库大小", text(&row, "size")));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("名称"), database.to_string()));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("字符集编码"), text(&row, "encoding")));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("排序规则"), text(&row, "datcollate")));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("字符分类"), text(&row, "datctype")));
+            entries.push(entry(crate::i18n::tr!("存储"), crate::i18n::tr!("数据库大小"), text(&row, "size")));
         }
         if let Ok(row) = sqlx::query(
             "SELECT count(*) AS tables, \
@@ -843,13 +843,13 @@ impl DbAdapter for PostgresAdapter {
         .await
         {
             entries.push(entry(
-                "存储",
-                "表数量",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("表数量"),
                 i64_opt(&row, "tables").map(|v| v.to_string()).unwrap_or_default(),
             ));
             entries.push(entry(
-                "存储",
-                "表数据总量",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("表数据总量"),
                 human_bytes(i64_opt(&row, "size_bytes").unwrap_or(0).max(0) as u64),
             ));
         }

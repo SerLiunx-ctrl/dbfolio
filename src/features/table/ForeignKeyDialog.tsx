@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {useSessionStore} from "../../stores/useSessionStore";
 import {
@@ -166,7 +167,7 @@ export function ForeignKeyDialog({
       setStatements(await api.ddlPreview(sessionId, database, spec));
       setStep("preview");
     } catch (error) {
-      notify.error(error, "生成预览失败");
+      notify.error(error, tr("生成预览失败"));
     } finally {
       setBusy(false);
     }
@@ -177,11 +178,11 @@ export function ForeignKeyDialog({
     setBusy(true);
     try {
       await api.ddlApply(sessionId, database, spec);
-      notify.success(isEdit ? "外键已更新" : "外键已添加", name.trim());
+      notify.success(isEdit ? tr("外键已更新") : tr("外键已添加"), name.trim());
       onDone();
       onClose();
     } catch (error) {
-      notify.error(error, isEdit ? "更新外键失败" : "添加外键失败");
+      notify.error(error, isEdit ? tr("更新外键失败") : tr("添加外键失败"));
     } finally {
       setBusy(false);
     }
@@ -196,22 +197,22 @@ export function ForeignKeyDialog({
     >
       <DialogSurface style={{ maxWidth: "560px" }}>
         <DialogBody>
-          <DialogTitle>{isEdit ? "编辑外键" : "添加外键"} · {table}</DialogTitle>
+          <DialogTitle>{isEdit ? tr("编辑外键") : tr("添加外键")} · {table}</DialogTitle>
           <DialogContent>
             {step === "form" ? (
               <div className={styles.form}>
-                <Field label="外键名" required>
+                <Field label={tr("外键名")} required>
                   <Input
                     value={name}
-                    placeholder="例如：fk_table_ref"
+                    placeholder={tr("例如：fk_table_ref")}
                     onChange={(_, data) => setName(data.value)}
                   />
                 </Field>
-                <Field label="本地列（多选，按选择顺序）" required>
+                <Field label={tr("本地列（多选，按选择顺序）")} required>
                   <Dropdown
                     multiselect
                     selectedOptions={localColumns}
-                    value={localColumns.length > 0 ? localColumns.join(", ") : "选择列"}
+                    value={localColumns.length > 0 ? localColumns.join(", ") : tr("选择列")}
                     onOptionSelect={(_, data) => setLocalColumns(data.selectedOptions)}
                   >
                     {columns.map((column) => (
@@ -222,11 +223,11 @@ export function ForeignKeyDialog({
                   </Dropdown>
                 </Field>
                 <div className={styles.row}>
-                  <Field label="引用表" required>
+                  <Field label={tr("引用表")} required>
                     <Dropdown
-                      aria-label="引用表"
+                      aria-label={tr("引用表")}
                       selectedOptions={[selectedRef]}
-                      value={refTable ? referenceLabel : "选择表"}
+                      value={refTable ? referenceLabel : tr("请选择一张表")}
                       onOptionSelect={(_, data) => {
                         if (data.optionValue) {const [selectedSchema,selectedTable]=JSON.parse(data.optionValue);setRefTable(selectedTable);setRefSchema(selectedSchema||null);setRefColumns([]);}
                       }}
@@ -239,16 +240,16 @@ export function ForeignKeyDialog({
                     </Dropdown>
                   </Field>
                   <Field
-                    label={`引用列（多选，${localColumns.length} 列）`}
+                    label={tr("引用列（多选，{0} 列）", localColumns.length)}
                     required
                   >
-                    <Dropdown aria-label="引用列" multiselect selectedOptions={refColumns} value={refColumns.join(", ")||"选择引用列"} onOptionSelect={(_,data)=>setRefColumns(data.selectedOptions)}>
+                    <Dropdown aria-label={tr("引用列")} multiselect selectedOptions={refColumns} value={refColumns.join(", ")||tr("选择引用列")} onOptionSelect={(_,data)=>setRefColumns(data.selectedOptions)}>
                       {[...new Set([...referenceColumns.map(c=>c.name),...refColumns])].map(name=><Option key={name} value={name}>{name}</Option>)}
                     </Dropdown>
                   </Field>
                 </div>
                 <div className={styles.row}>
-                  <Field label="删除时">
+                  <Field label={tr("删除时")}>
                     <Dropdown
                       selectedOptions={[onDelete]}
                       value={onDelete}
@@ -263,7 +264,7 @@ export function ForeignKeyDialog({
                       ))}
                     </Dropdown>
                   </Field>
-                  <Field label="更新时">
+                  <Field label={tr("更新时")}>
                     <Dropdown
                       selectedOptions={[onUpdate]}
                       value={onUpdate}
@@ -282,7 +283,7 @@ export function ForeignKeyDialog({
               </div>
             ) : (
               <div className={styles.sqlList}>
-                {engine === "dameng" && <span>达梦 DDL 可能隐式提交；失败后请刷新核对已执行结果。</span>}
+                {engine === "dameng" && <span>{tr("达梦 DDL 可能隐式提交；失败后请刷新核对已执行结果。")}</span>}
                 {statements.map((statement, index) => (
                   <pre key={index} className={styles.sql}>
                     {statement}
@@ -294,32 +295,24 @@ export function ForeignKeyDialog({
           <DialogActions>
             {step === "form" ? (
               <>
-                <Button appearance="secondary" onClick={onClose}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   disabled={!canNext || busy}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void goPreview()}
-                >
-                  下一步：预览 SQL
-                </Button>
+                >{tr("下一步：预览 SQL")}</Button>
               </>
             ) : (
               <>
-                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>
-                  上一步
-                </Button>
+                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>{tr("上一步")}</Button>
                 <Button
                   appearance="primary"
                   disabled={readOnly || busy}
-                  title={readOnly?"只读会话不能修改结构":undefined}
+                  title={readOnly?tr("只读会话不能修改结构"):undefined}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void apply()}
-                >
-                  执行
-                </Button>
+                >{tr("执行")}</Button>
               </>
             )}
           </DialogActions>

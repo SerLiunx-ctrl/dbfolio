@@ -57,8 +57,8 @@ let adapter = read('src-tauri/src/adapters/mod.rs');
 adapter = adapter.slice(adapter.indexOf('use async_trait'), adapter.indexOf('pub async fn connect('))
   + adapter.slice(adapter.indexOf('pub fn connect_timeout'), adapter.indexOf('#[cfg(test)]'));
 assert(adapter.includes('async fn mysql_connection'), '适配器抽取边界已变化');
-adapter = adapter.replace(/    async fn mysql_connection[\s\S]*?\n    }\n/, '');
-write('adapters.rs', `pub mod message_queue {pub struct MessageQueueAdapter;}\n#[path=${JSON.stringify(production('adapters/mysql_value.rs'))}] mod mysql_value;\n#[path=${JSON.stringify(production('adapters/dameng.rs'))}] pub mod dameng;\n` + adapter);
+adapter = adapter.replace(/    async fn (?:mysql_connection|postgres_pool)[\s\S]*?\n    }\n/g, '');
+write('adapters.rs', `pub mod message_queue {pub struct MessageQueueAdapter;}\n#[path=${JSON.stringify(production('adapters/mysql_value.rs'))}] mod mysql_value;\nmod postgres {#[path=${JSON.stringify(production('adapters/postgres_vector.rs'))}] pub mod vector;}\n#[path=${JSON.stringify(production('adapters/dameng.rs'))}] pub mod dameng;\n` + adapter);
 const error = read('src-tauri/src/error.rs');
 write('error.rs', error.split('impl From<sqlx::Error>')[0]
   + error.slice(error.indexOf('impl From<std::io::Error>'), error.indexOf('impl From<keyring::Error>')));
@@ -104,7 +104,7 @@ pub async fn connected(&self,id:&str)->AppResult<Arc<ConnectedSession>>{self.con
 pub async fn session_lock(&self,id:&str)->tokio::sync::OwnedMutexGuard<()>{self.locks.lock().await.entry(id.into()).or_default().clone().lock_owned().await}}
 `);
 write('tasks.rs', `pub fn checkpoint()->crate::error::AppResult<()>{Ok(())}pub fn cancelled()->bool{false}pub fn progress(_current:u64,_total:Option<u64>,_message:impl Into<String>){}\n`);
-write('lib.rs', `#![allow(dead_code,unused_imports)]\n#[path=${JSON.stringify(production('meta/mod.rs'))}]pub mod meta;\npub mod adapters;pub mod services;pub mod error;pub mod state;pub mod tasks;\n#[cfg(test)]mod acceptance;\n`);
+write('lib.rs', `#![allow(dead_code,unused_imports)]\n#[path=${JSON.stringify(production('meta/mod.rs'))}]pub mod meta;\n#[path=${JSON.stringify(production("i18n.rs"))}]mod i18n;\npub mod adapters;pub mod services;pub mod error;pub mod state;pub mod tasks;\n#[cfg(test)]mod acceptance;\n`);
 write('acceptance.rs', String.raw`
 use std::{sync::Arc,path::{Path,PathBuf}};
 use futures_util::FutureExt;

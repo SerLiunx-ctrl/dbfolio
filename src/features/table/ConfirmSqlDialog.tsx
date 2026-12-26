@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useObjectPreferences} from '../../stores/useObjectPreferences';
 import { TaskActivity } from "../../app/TaskActivity";
 import type { TaskKind } from "../../stores/useTaskStore";
@@ -109,7 +110,7 @@ export function ConfirmSqlDialog({
       .then(value => { if (current) setStatements(value); })
       .catch((error) => {
         if (!current) return;
-        notify.error(error, "生成预览失败");
+        notify.error(error, tr("生成预览失败"));
         onClose();
       })
       .finally(() => { if (current) setLoading(false); });
@@ -126,7 +127,7 @@ export function ConfirmSqlDialog({
       onDone();
       onClose();
     } catch (error) {
-      notify.error(error, "执行失败");
+      notify.error(error, tr("执行失败"));
     } finally {
       setApplying(false);
     }
@@ -145,16 +146,16 @@ export function ConfirmSqlDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogContent>
             {taskKind && <TaskActivity kind={taskKind} sessionId={sessionId} tabId={tabId} />}
-            {session && <p>目标会话：{session.name}<EnvironmentBadge sessionId={session.id} /></p>}
+            {session && <p>{tr("目标会话：{0}", session.name)}<EnvironmentBadge sessionId={session.id} /></p>}
             {description && <div style={{ marginBottom: 8 }}>{description}</div>}
             {warning && <div className={styles.warning}>{warning}</div>}
             {loading ? (
               <div className={styles.loading}>
-                <Spinner size="tiny" label="生成 SQL 预览…" />
+                <Spinner size="tiny" label={tr("生成 SQL 预览…")} />
               </div>
             ) : (
               <div className={styles.sqlList}>
-                {session?.engine==="dameng"&&statements.length?<Editor height={Math.min(300,Math.max(90,statements.join("\n\n").split("\n").length*18+18))} language={sqlLanguage(session.engine)} theme={theme.name} beforeMount={theme.beforeMount} value={statements.join("\n\n")} options={{ariaLabel:"确认 SQL 预览",readOnly:true,domReadOnly:true,automaticLayout:true,minimap:{enabled:false},fontSize:12,lineHeight:18,scrollBeyondLastLine:false,wordWrap:"on"}}/>:statements.map((statement, index) => (
+                {session?.engine==="dameng"&&statements.length?<Editor height={Math.min(300,Math.max(90,statements.join("\n\n").split("\n").length*18+18))} language={sqlLanguage(session.engine)} theme={theme.name} beforeMount={theme.beforeMount} value={statements.join("\n\n")} options={{ariaLabel:tr("确认 SQL 预览"),readOnly:true,domReadOnly:true,automaticLayout:true,minimap:{enabled:false},fontSize:12,lineHeight:18,scrollBeyondLastLine:false,wordWrap:"on"}}/>:statements.map((statement, index) => (
                   <pre key={index} className={styles.sql}>
                     {statement}
                   </pre>
@@ -166,23 +167,23 @@ export function ConfirmSqlDialog({
                 style={{ marginTop: 12 }}
                 checked={confirmed}
                 onChange={(_, data) => setConfirmed(Boolean(data.checked))}
-                label="我已了解风险，确认执行"
+                label={tr("我已了解风险，确认执行")}
               />
             )}
-            {production&&!informativeOnly&&<Input size="small" aria-label="生产会话确认" placeholder={'输入生产会话名称 '+session?.name+' 确认写入'} value={productionText} onChange={(_,d)=>setProductionText(d.value)} disabled={applying}/>}
+            {production&&!informativeOnly&&<Input size="small" aria-label={tr("生产会话确认")} placeholder={tr("输入生产会话名称 {0} 确认写入", session?.name??"")} value={productionText} onChange={(_,d)=>setProductionText(d.value)} disabled={applying}/>}
           </DialogContent>
           <DialogActions>
             <Button appearance="secondary" onClick={onClose} disabled={applying}>
-              {informativeOnly ? "关闭" : "取消"}
+              {informativeOnly ? tr("关闭") : tr("取消")}
             </Button>
             {!informativeOnly && (
               <Button
                 appearance="primary"
                 onClick={() => void apply()}
-                title={readOnly ? "只读会话不能执行写入" : undefined}
+                title={readOnly ? tr("只读会话不能执行写入") : undefined}
                 disabled={readOnly || loading || applying || (production&&productionText!==session?.name) || (Boolean(warning) && !confirmed)}
               >
-                {applying ? "执行中…" : "执行"}
+                {applying ? tr("执行中…") : tr("执行")}
               </Button>
             )}
           </DialogActions>

@@ -1,15 +1,6 @@
-const { readFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
-const ts = require('typescript');
-
-const moduleCode = ts.transpileModule(readFileSync('src/app/shortcutModel.ts', 'utf8'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-}).outputText;
-const model = {};
-new Function('require', 'exports', moduleCode)(path => {
-  assert.equal(path, './platform');
-  return { isMacDesktopApp: () => false };
-}, model);
+const { createLoader } = require('./load-ts.cjs');
+const model = createLoader({ './platform': { isMacDesktopApp: () => false } })('src/app/shortcutModel.ts');
 
 const chord = (key, modifiers = {}) => ({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...modifiers });
 const windows = model.defaultBindings('windows');

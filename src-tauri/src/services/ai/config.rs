@@ -32,11 +32,11 @@ fn invalid(message: &str) -> AppError {
     AppError::InvalidInput(message.into())
 }
 pub fn validate(p: &Provider) -> AppResult<()> {
-    uuid::Uuid::parse_str(&p.id).map_err(|_| invalid("AI 服务 ID 无效"))?;
+    uuid::Uuid::parse_str(&p.id).map_err(|_| invalid(crate::i18n::tr!("AI 服务 ID 无效")))?;
     if p.name.trim().is_empty() || p.name.len() > 120 || p.model.len() > 200 {
-        return Err(invalid("服务名称或模型 ID 无效"));
+        return Err(invalid(crate::i18n::tr!("服务名称或模型 ID 无效")));
     }
-    let url = reqwest::Url::parse(&p.base_url).map_err(|_| invalid("请输入完整的 API Base URL"))?;
+    let url = reqwest::Url::parse(&p.base_url).map_err(|_| invalid(crate::i18n::tr!("请输入完整的 API Base URL")))?;
     if !matches!(url.scheme(), "http" | "https")
         || url.host_str().is_none()
         || !url.username().is_empty()
@@ -45,7 +45,7 @@ pub fn validate(p: &Provider) -> AppResult<()> {
         || url.fragment().is_some()
     {
         return Err(invalid(
-            "API 地址仅支持 HTTP/HTTPS，不得包含账号、密码、查询参数或片段",
+            crate::i18n::tr!("API 地址仅支持 HTTP/HTTPS，不得包含账号、密码、查询参数或片段"),
         ));
     }
     if p.base_url.len() > 2000
@@ -55,7 +55,7 @@ pub fn validate(p: &Provider) -> AppResult<()> {
         || p.base_url.trim_end_matches('/').ends_with("/models")
     {
         return Err(invalid(
-            "请填写基础地址（通常以 /v1 结尾），不要包含 /models 或 /chat/completions",
+            crate::i18n::tr!("请填写基础地址（通常以 /v1 结尾），不要包含 /models 或 /chat/completions"),
         ));
     }
     if !matches!(
@@ -65,7 +65,7 @@ pub fn validate(p: &Provider) -> AppResult<()> {
         || !(5..=300).contains(&p.timeout_seconds)
         || !(128..=128000).contains(&p.max_tokens)
     {
-        return Err(invalid("输出格式、超时或输出上限无效"));
+        return Err(invalid(crate::i18n::tr!("输出格式、超时或输出上限无效")));
     }
     if p.reasoning_effort.as_deref().is_some_and(|v| {
         !matches!(
@@ -78,7 +78,7 @@ pub fn validate(p: &Provider) -> AppResult<()> {
         || p.top_p
             .is_some_and(|v| !v.is_finite() || !(0.0..=1.0).contains(&v))
     {
-        return Err(invalid("思考等级、温度或 Top P 无效"));
+        return Err(invalid(crate::i18n::tr!("思考等级、温度或 Top P 无效")));
     }
     Ok(())
 }

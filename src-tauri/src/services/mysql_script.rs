@@ -58,12 +58,12 @@ impl<R: BufRead> Script<R> {
                     .take((MAX_STATEMENT + 1) as u64)
                     .read_until(b'\n', &mut self.input)?;
                 if n > MAX_STATEMENT {
-                    return Err(invalid("SQL 单行超过 64 MiB，请减小 INSERT 批次"));
+                    return Err(invalid(crate::i18n::tr!("SQL 单行超过 64 MiB，请减小 INSERT 批次")));
                 }
                 if n == 0 {
                     self.eof = true;
                     if self.quote != 0 || self.block {
-                        return Err(invalid(format!(
+                        return Err(invalid(crate::i18n::fmt!(
                             "第 {} 行开始的字符串或注释未闭合",
                             self.start
                         )));
@@ -73,7 +73,7 @@ impl<R: BufRead> Script<R> {
                 self.line += 1;
                 if self.quote == 0 && !self.block && self.sql.is_empty() {
                     let text = std::str::from_utf8(&self.input)
-                        .map_err(|_| invalid("文件不是有效的所选编码"))?
+                        .map_err(|_| invalid(crate::i18n::tr!("文件不是有效的所选编码")))?
                         .trim();
                     let mut words = text.split_whitespace();
                     if words
@@ -82,7 +82,7 @@ impl<R: BufRead> Script<R> {
                     {
                         let value = words
                             .next()
-                            .ok_or_else(|| invalid("DELIMITER 缺少分隔符"))?;
+                            .ok_or_else(|| invalid(crate::i18n::tr!("DELIMITER 缺少分隔符")))?;
                         if words.next().is_some()
                             || value.len() > 64
                             || value.is_empty()
@@ -90,7 +90,7 @@ impl<R: BufRead> Script<R> {
                             || value.starts_with("/*")
                             || value.starts_with("--")
                         {
-                            return Err(invalid(format!("第 {} 行 DELIMITER 无效", self.line)));
+                            return Err(invalid(crate::i18n::fmt!("第 {} 行 DELIMITER 无效", self.line)));
                         }
                         self.delimiter = value.as_bytes().to_vec();
                         self.at = self.input.len();
@@ -167,13 +167,13 @@ impl<R: BufRead> Script<R> {
                 self.at += 1;
             }
             if self.sql.len() > MAX_STATEMENT {
-                return Err(invalid(format!("第 {} 行语句超过 64 MiB", self.start)));
+                return Err(invalid(crate::i18n::fmt!("第 {} 行语句超过 64 MiB", self.start)));
             }
         }
     }
     fn finish(&mut self) -> AppResult<Option<Statement>> {
         let sql =
-            String::from_utf8(std::mem::take(&mut self.sql)).map_err(|_| invalid("无效 UTF-8"))?;
+            String::from_utf8(std::mem::take(&mut self.sql)).map_err(|_| invalid(crate::i18n::tr!("无效 UTF-8")))?;
         if words(&sql).is_empty() {
             return Ok(None);
         }
@@ -256,7 +256,7 @@ pub fn words(sql: &str) -> Vec<String> {
 /// Transcode incrementally into a temporary UTF-8 snapshot. Reject lossy conversions.
 pub fn decode(path: &std::path::Path, encoding: &str) -> AppResult<tempfile::NamedTempFile> {
     let enc = encoding_rs::Encoding::for_label(encoding.as_bytes())
-        .ok_or_else(|| invalid("不支持的文件编码"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("不支持的文件编码")))?;
     let mut decoder = enc.new_decoder();
     let mut reader = BufReader::new(std::fs::File::open(path)?);
     let mut output = tempfile::NamedTempFile::new()?;
@@ -270,7 +270,7 @@ pub fn decode(path: &std::path::Path, encoding: &str) -> AppResult<tempfile::Nam
             let (result, used, errors) =
                 decoder.decode_to_string(&buffer[offset..n], &mut text, n == 0);
             if errors {
-                return Err(invalid("文件含有无法按所选编码解码的字节，请更换编码"));
+                return Err(invalid(crate::i18n::tr!("文件含有无法按所选编码解码的字节，请更换编码")));
             }
             output.write_all(text.as_bytes())?;
             offset += used;

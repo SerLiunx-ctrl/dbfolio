@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DbValue } from '../../ipc/types';
 import { base64Image, isImageCandidate, THUMBNAIL_TEXT_LIMIT } from './base64Image';
@@ -36,7 +37,7 @@ export function ImageCell({value,text,loadValue,onOpen}:{value?:DbValue;text:str
   const preview=useImageSource(image,96);
   const showImage=image&&preview?.src&&!preview.failed&&failed!==image.src;
   const canOpen=image&&failed!==image.src&&!preview?.failed||(candidate&&truncated&&canLoad);
-  return <span ref={ref}>{canOpen?<button type="button" className="dw-image-cell" title="查看图片；原始文本可在详情中查看" aria-label="查看图片" onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onOpen();}}>
-    {showImage?<img src={preview.src} alt="图片缩略图" onError={()=>setFailed(image.src)}/>:null}<span>{showImage?'查看图片':'图片 · 点击查看'}</span>
+  return <span ref={ref}>{canOpen?<button type="button" className="dw-image-cell" title={tr("查看图片；原始文本可在详情中查看")} aria-label={tr("查看图片")} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onOpen();}}>
+    {showImage?<img src={preview.src} alt={tr("图片缩略图")} onError={()=>setFailed(image.src)}/>:null}<span>{showImage?tr("查看图片"):tr("图片 · 点击查看")}</span>
   </button>:cellPreview(text)}</span>;
 }

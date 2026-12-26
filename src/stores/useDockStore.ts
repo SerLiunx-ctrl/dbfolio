@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { create } from "zustand";
 import { api } from "../ipc";
 import { rememberUndo } from "./useLocalUndo";
@@ -31,7 +32,7 @@ function enqueue(operation: () => Promise<void>) {
 export const useDockStore = create<{layout:DockState;load:()=>Promise<void>;move:(panel:DockPanel,side:DockSide,top:boolean)=>Promise<void>;reset:()=>Promise<void>;apply:(layout:DockState,extra?:Record<string,string>)=>Promise<void>}>((set,get)=>({
   layout: DEFAULT_DOCK,
   load: async()=>{const start=revision;const raw=await api.settingsGet(KEY);if(start===revision){let value;try{value=raw ? JSON.parse(raw) : null;}catch{value=null;}set({layout:normalizeDock(value)});}},
-  move: (panel,side,top)=>enqueue(async()=>{const previous=get().layout;const layout=moveDock(previous,panel,side,top);await api.settingsSet(KEY,JSON.stringify(layout));set({layout});rememberUndo("面板停靠",()=>get().apply(previous));}),
-  reset: ()=>enqueue(async()=>{const previous=get().layout;await api.settingsSet(KEY,JSON.stringify(DEFAULT_DOCK));set({layout:{...DEFAULT_DOCK}});rememberUndo("恢复默认停靠",()=>get().apply(previous));}),
+  move: (panel,side,top)=>enqueue(async()=>{const previous=get().layout;const layout=moveDock(previous,panel,side,top);await api.settingsSet(KEY,JSON.stringify(layout));set({layout});rememberUndo(tr("面板停靠"),()=>get().apply(previous));}),
+  reset: ()=>enqueue(async()=>{const previous=get().layout;await api.settingsSet(KEY,JSON.stringify(DEFAULT_DOCK));set({layout:{...DEFAULT_DOCK}});rememberUndo(tr("恢复默认停靠"),()=>get().apply(previous));}),
   apply: (layout,extra={})=>enqueue(async()=>{await api.settingsSetMany({...extra,[KEY]:JSON.stringify(layout)});set({layout});}),
 }));

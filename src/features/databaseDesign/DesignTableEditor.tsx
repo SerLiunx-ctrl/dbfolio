@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Field, Input, Select, Tab, TabList } from "@fluentui/react-components";
 import { AddRegular, DeleteRegular } from "@fluentui/react-icons";
@@ -39,7 +40,7 @@ function locateEditorItem(root: HTMLDivElement, table: TableDraft, target: Desig
   const position = items.findIndex(item => item.name === target.name);
   if (position < 0) return null;
   // 用序号找控件，字段和约束名称中可以包含 CSS 选择器特殊字符。
-  const selector = target.kind === "index" ? `[aria-label="索引 ${position + 1} 名称"]` :
+  const selector = target.kind === "index" ? tr("[aria-label=\"索引 {0} 名称\"]", position + 1) :
     `[data-design-editor-target="${target.kind}-${position}"]`;
   return root.querySelector<HTMLElement>(selector);
 }
@@ -78,42 +79,42 @@ export function DesignTableEditor({ plan, index, disabled, onChange, focusTarget
 
   return <div className="design-table-editor" ref={editor}>
     <div className="design-field-pair">
-      <Field label="表名" required data-design-table-name><Input value={table.table} disabled={disabled} onChange={(_, data) => update({ table: data.value })} /></Field>
-      {plan.engine !== "sqlite" && <Field label="表注释"><Input value={table.options.comment ?? ""} disabled={disabled} onChange={(_, data) => update({ options: { ...table.options, comment: data.value } })} /></Field>}
+      <Field label={tr("表名")} required data-design-table-name><Input value={table.table} disabled={disabled} onChange={(_, data) => update({ table: data.value })} /></Field>
+      {plan.engine !== "sqlite" && <Field label={tr("表注释")}><Input value={table.options.comment ?? ""} disabled={disabled} onChange={(_, data) => update({ options: { ...table.options, comment: data.value } })} /></Field>}
     </div>
-    <TabList size="small" selectedValue={section} onTabSelect={(_, data) => setSection(data.value as typeof section)} aria-label="表结构类别">
-      <Tab value="columns">字段 · {table.columns.length}</Tab>
-      <Tab value="indexes">索引 · {table.indexes.length}</Tab>
-      <Tab value="relations">外键 · {table.foreignKeys.length}</Tab>
+    <TabList size="small" selectedValue={section} onTabSelect={(_, data) => setSection(data.value as typeof section)} aria-label={tr("表结构类别")}>
+      <Tab value="columns">{tr("字段 · ")}{table.columns.length}</Tab>
+      <Tab value="indexes">{tr("索引 · ")}{table.indexes.length}</Tab>
+      <Tab value="relations">{tr("外键 · ")}{table.foreignKeys.length}</Tab>
     </TabList>
     {section === "columns" && <>
-      <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={disabled} onClick={addColumn}>添加字段</Button></div>
+      <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={disabled} onClick={addColumn}>{tr("添加字段")}</Button></div>
       <datalist id="design-column-types">{types[plan.engine].map(type => <option key={type} value={type} />)}</datalist>
       <div className="design-column-scroll">
-        <table className="design-columns" aria-label="字段草案">
-          <thead><tr><th>字段名</th><th>类型</th><th>主键</th><th>可空</th><th>自增</th><th>默认值</th>{plan.engine !== "sqlite" && <th>注释</th>}<th aria-label="字段操作" /></tr></thead>
+        <table className="design-columns" aria-label={tr("字段草案")}>
+          <thead><tr><th>{tr("字段名")}</th><th>{tr("类型")}</th><th>{tr("主键")}</th><th>{tr("可空")}</th><th>{tr("自增")}</th><th>{tr("默认值")}</th>{plan.engine !== "sqlite" && <th>{tr("注释")}</th>}<th aria-label={tr("字段操作")} /></tr></thead>
           <tbody>{table.columns.map((column, i) => {
-            const label = `字段 ${i + 1}`;
+            const label = tr("字段 {0}", i + 1);
             const removable = canRemove(column.name);
             return <tr key={column.id} tabIndex={-1} data-design-editor-target={`column-${i}`}>
-              <td><Input size="small" aria-label={`${label} 名称`} value={column.name} disabled={disabled} onChange={(_, data) => changeColumn(i, { name: data.value })} /></td>
-              <td><Input size="small" aria-label={`${label} 类型`} list="design-column-types" value={column.dataType} disabled={disabled} onChange={(_, data) => changeColumn(i, { dataType: data.value })} /></td>
-              <td><Checkbox aria-label={`${label} 主键`} checked={column.primaryKey} disabled={disabled} onChange={(_, data) => changeColumn(i, { primaryKey: data.checked === true })} /></td>
-              <td><Checkbox aria-label={`${label} 可空`} checked={column.nullable} disabled={disabled || column.primaryKey || column.autoIncrement} onChange={(_, data) => changeColumn(i, { nullable: data.checked === true })} /></td>
-              <td><Checkbox aria-label={`${label} 自增`} checked={column.autoIncrement} disabled={disabled} onChange={(_, data) => changeColumn(i, { autoIncrement: data.checked === true })} /></td>
+              <td><Input size="small" aria-label={tr("{0} 名称", label)} value={column.name} disabled={disabled} onChange={(_, data) => changeColumn(i, { name: data.value })} /></td>
+              <td><Input size="small" aria-label={tr("{0} 类型", label)} list="design-column-types" value={column.dataType} disabled={disabled} onChange={(_, data) => changeColumn(i, { dataType: data.value })} /></td>
+              <td><Checkbox aria-label={tr("{0} 主键", label)} checked={column.primaryKey} disabled={disabled} onChange={(_, data) => changeColumn(i, { primaryKey: data.checked === true })} /></td>
+              <td><Checkbox aria-label={tr("{0} 可空", label)} checked={column.nullable} disabled={disabled || column.primaryKey || column.autoIncrement} onChange={(_, data) => changeColumn(i, { nullable: data.checked === true })} /></td>
+              <td><Checkbox aria-label={tr("{0} 自增", label)} checked={column.autoIncrement} disabled={disabled} onChange={(_, data) => changeColumn(i, { autoIncrement: data.checked === true })} /></td>
               <td><div className="design-default-value">
-                <Select size="small" aria-label={`${label} 默认值类型`} value={column.defaultMode || "none"} disabled={disabled || column.autoIncrement} onChange={(_, data) => changeColumn(i, { defaultMode: data.value, defaultValue: "" })}>
-                  <option value="none">无</option>{column.nullable && <option value="null">NULL</option>}<option value="literal">常量</option><option value="timestamp">当前时间</option>
+                <Select size="small" aria-label={tr("{0} 默认值类型", label)} value={column.defaultMode || "none"} disabled={disabled || column.autoIncrement} onChange={(_, data) => changeColumn(i, { defaultMode: data.value, defaultValue: "" })}>
+                  <option value="none">{tr("无")}</option>{column.nullable && <option value="null">NULL</option>}<option value="literal">{tr("常量")}</option><option value="timestamp">{tr("当前时间")}</option>
                 </Select>
-                {column.defaultMode === "literal" && <Input size="small" aria-label={`${label} 默认值`} value={column.defaultValue} disabled={disabled} onChange={(_, data) => changeColumn(i, { defaultValue: data.value })} />}
+                {column.defaultMode === "literal" && <Input size="small" aria-label={tr("{0} 默认值", label)} value={column.defaultValue} disabled={disabled} onChange={(_, data) => changeColumn(i, { defaultValue: data.value })} />}
               </div></td>
-              {plan.engine !== "sqlite" && <td><Input size="small" aria-label={`${label} 注释`} value={column.comment} disabled={disabled} onChange={(_, data) => changeColumn(i, { comment: data.value })} /></td>}
-              <td><span title={removable ? undefined : "先移除索引和外键中的引用"}><Button appearance="subtle" size="small" icon={<DeleteRegular />} aria-label={`删除${label}`} disabled={disabled || !removable} onClick={() => update({ columns: table.columns.filter((_, position) => position !== i) })} /></span></td>
+              {plan.engine !== "sqlite" && <td><Input size="small" aria-label={tr("{0} 注释", label)} value={column.comment} disabled={disabled} onChange={(_, data) => changeColumn(i, { comment: data.value })} /></td>}
+              <td><span title={removable ? undefined : tr("先移除索引和外键中的引用")}><Button appearance="subtle" size="small" icon={<DeleteRegular />} aria-label={tr("删除{0}", label)} disabled={disabled || !removable} onClick={() => update({ columns: table.columns.filter((_, position) => position !== i) })} /></span></td>
             </tr>;
           })}</tbody>
         </table>
       </div>
-      {!table.columns.length && <p className="design-muted">添加一个字段以开始定义表结构。</p>}
+      {!table.columns.length && <p className="design-muted">{tr("添加一个字段以开始定义表结构。")}</p>}
     </>}
     {section === "indexes" && <DraftIndexes value={table.indexes} columns={table.columns.map(columnMeta)} engine={plan.engine} disabled={disabled} onChange={indexes => update({ indexes })} />}
     {section === "relations" && <ForeignKeys table={table} plan={plan} tableIndex={index} disabled={disabled} onChange={foreignKeys => update({ foreignKeys })} />}
@@ -137,32 +138,32 @@ function ForeignKeys({ table, plan, tableIndex, disabled, onChange }: {
   const replaceColumn = (values: string[], length: number, index: number, value: string) => Array.from({ length }, (_, position) => position === index ? value : values[position] ?? "");
 
   return <>
-    <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={disabled} onClick={addKey}>添加外键</Button></div>
-    {!table.foreignKeys.length && <p className="design-muted">可将本表字段关联到方案中的另一张表。</p>}
+    <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={disabled} onClick={addKey}>{tr("添加外键")}</Button></div>
+    {!table.foreignKeys.length && <p className="design-muted">{tr("可将本表字段关联到方案中的另一张表。")}</p>}
     {table.foreignKeys.map((key, index) => {
       const target = plan.tables.find(item => item.table === key.refTable);
       const length = Math.max(1, key.columns.length, key.refColumns.length);
-      return <section className="design-relation-edit" aria-label={`外键 ${index + 1}`} key={index} tabIndex={-1} data-design-editor-target={`foreignKey-${index}`}>
+      return <section className="design-relation-edit" aria-label={tr("外键 {0}", index + 1)} key={index} tabIndex={-1} data-design-editor-target={`foreignKey-${index}`}>
         <div className="design-actions">
-          <Field label="外键名"><Input size="small" value={key.name} disabled={disabled} onChange={(_, data) => replace(index, { name: data.value })} /></Field>
-          <Field label="引用表"><Select size="small" value={key.refTable} disabled={disabled} onChange={(_, data) => replace(index, { refTable: data.value, refSchema: null, refColumns: Array.from({ length }, () => "") })}>
-            <option value="">选择方案中的表</option>{plan.tables.map((item, i) => item.table && <option key={i} value={item.table}>{item.table}</option>)}
+          <Field label={tr("外键名")}><Input size="small" value={key.name} disabled={disabled} onChange={(_, data) => replace(index, { name: data.value })} /></Field>
+          <Field label={tr("引用表")}><Select size="small" value={key.refTable} disabled={disabled} onChange={(_, data) => replace(index, { refTable: data.value, refSchema: null, refColumns: Array.from({ length }, () => "") })}>
+            <option value="">{tr("选择方案中的表")}</option>{plan.tables.map((item, i) => item.table && <option key={i} value={item.table}>{item.table}</option>)}
           </Select></Field>
-          <Field label="删除规则"><Select size="small" value={key.onDelete} disabled={disabled} onChange={(_, data) => replace(index, { onDelete: data.value })}>{rules.map(rule => <option key={rule}>{rule}</option>)}</Select></Field>
-          <Field label="更新规则"><Select size="small" value={key.onUpdate} disabled={disabled} onChange={(_, data) => replace(index, { onUpdate: data.value })}>{rules.map(rule => <option key={rule}>{rule}</option>)}</Select></Field>
-          <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={`删除外键 ${index + 1}`} disabled={disabled} onClick={() => onChange(table.foreignKeys.filter((_, position) => position !== index))} />
+          <Field label={tr("删除规则")}><Select size="small" value={key.onDelete} disabled={disabled} onChange={(_, data) => replace(index, { onDelete: data.value })}>{rules.map(rule => <option key={rule}>{rule}</option>)}</Select></Field>
+          <Field label={tr("更新规则")}><Select size="small" value={key.onUpdate} disabled={disabled} onChange={(_, data) => replace(index, { onUpdate: data.value })}>{rules.map(rule => <option key={rule}>{rule}</option>)}</Select></Field>
+          <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={tr("删除外键 {0}", index + 1)} disabled={disabled} onClick={() => onChange(table.foreignKeys.filter((_, position) => position !== index))} />
         </div>
         {Array.from({ length }, (_, position) => <div key={position} className="design-actions">
-          <Select size="small" aria-label={`来源字段 ${position + 1}`} disabled={disabled} value={key.columns[position] ?? ""} onChange={(_, data) => replace(index, { columns: replaceColumn(key.columns, length, position, data.value) })}>
-            <option value="">选择本表字段</option>{table.columns.map(item => item.name && <option key={item.id} value={item.name}>{item.name}</option>)}
+          <Select size="small" aria-label={tr("来源字段 {0}", position + 1)} disabled={disabled} value={key.columns[position] ?? ""} onChange={(_, data) => replace(index, { columns: replaceColumn(key.columns, length, position, data.value) })}>
+            <option value="">{tr("选择本表字段")}</option>{table.columns.map(item => item.name && <option key={item.id} value={item.name}>{item.name}</option>)}
           </Select>
           <span aria-hidden="true">→</span>
-          <Select size="small" aria-label={`引用字段 ${position + 1}`} disabled={disabled || !target} value={key.refColumns[position] ?? ""} onChange={(_, data) => replace(index, { refColumns: replaceColumn(key.refColumns, length, position, data.value) })}>
-            <option value="">选择引用字段</option>{target?.columns.map(item => item.name && <option key={item.id} value={item.name}>{item.name}</option>)}
+          <Select size="small" aria-label={tr("引用字段 {0}", position + 1)} disabled={disabled || !target} value={key.refColumns[position] ?? ""} onChange={(_, data) => replace(index, { refColumns: replaceColumn(key.refColumns, length, position, data.value) })}>
+            <option value="">{tr("选择引用字段")}</option>{target?.columns.map(item => item.name && <option key={item.id} value={item.name}>{item.name}</option>)}
           </Select>
-          {length > 1 && <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={`移除字段配对 ${position + 1}`} disabled={disabled} onClick={() => replace(index, { columns: key.columns.filter((_, i) => position !== i), refColumns: key.refColumns.filter((_, i) => position !== i) })} />}
+          {length > 1 && <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={tr("移除字段配对 {0}", position + 1)} disabled={disabled} onClick={() => replace(index, { columns: key.columns.filter((_, i) => position !== i), refColumns: key.refColumns.filter((_, i) => position !== i) })} />}
         </div>)}
-        <Button size="small" appearance="subtle" icon={<AddRegular />} disabled={disabled} onClick={() => replace(index, { columns: [...replaceColumn(key.columns, length, -1, ""), ""], refColumns: [...replaceColumn(key.refColumns, length, -1, ""), ""] })}>添加字段配对</Button>
+        <Button size="small" appearance="subtle" icon={<AddRegular />} disabled={disabled} onClick={() => replace(index, { columns: [...replaceColumn(key.columns, length, -1, ""), ""], refColumns: [...replaceColumn(key.refColumns, length, -1, ""), ""] })}>{tr("添加字段配对")}</Button>
       </section>;
     })}
   </>;

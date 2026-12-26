@@ -10,6 +10,7 @@ mod sqlite_drop;
 mod adapters;
 mod commands;
 mod error;
+mod i18n;
 mod meta;
 #[cfg(target_os = "macos")]
 mod macos_desktop;
@@ -82,8 +83,8 @@ pub fn run() {
             #[cfg(feature = "custom-protocol")]
             if let Err(message) = verify_resources() {
                 use tauri_plugin_dialog::DialogExt;
-                app.dialog().message(format!("{message}\n\n请完整解压 DBFolio 便携包或重新运行安装程序。"))
-                    .title("DBFolio 资源不完整").blocking_show();
+                app.dialog().message(crate::i18n::fmt!("{message}\n\n请完整解压 DBFolio 便携包或重新运行安装程序。", message = message))
+                    .title(crate::i18n::tr!("DBFolio 资源不完整")).blocking_show();
                 return Err(std::io::Error::other(message).into());
             }
             update_package::mark_data_opening().map_err(std::io::Error::other)?;
@@ -94,7 +95,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 macos_desktop::observe(app.handle());
-                native_app_menu::install(app)?;
+                native_app_menu::install(app.handle())?;
             }
             tracing::info!(version=env!("CARGO_PKG_VERSION"),"DBFolio 启动");
             Ok(())
@@ -211,6 +212,7 @@ pub fn run() {
             commands::ddl::ddl_apply,
             commands::ddl::ddl_create_database,
             commands::ddl::ddl_drop_database,
+            commands::app::set_app_language,
             commands::app::settings_get,
             commands::app::local_data_stats,
             commands::app::local_data_set_retention,

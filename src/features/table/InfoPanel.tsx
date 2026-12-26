@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../../i18n";
 import {objectCapabilities} from './objectCapabilities';
 import type {TableMeta} from '../../ipc/types';
 import {TableOptionsEditor} from "./TableOptionsEditor";
@@ -141,7 +142,7 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
         await api.tableInfo(tab.sessionId, tab.database, tab.table, tab.schema),
       );
     } catch (error) {
-      notify.error(error, "加载表信息失败");
+      notify.error(error, tr("加载表信息失败"));
     } finally {
       setLoading(false);
     }
@@ -154,7 +155,7 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
   if (loading && !info) {
     return (
       <div className={styles.centered}>
-        <Spinner label="加载表信息…" />
+        <Spinner label={tr("加载表信息…")} />
       </div>
     );
   }
@@ -162,7 +163,7 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
   if (!info) {
     return (
       <div className={styles.centered}>
-        <Button onClick={() => void load()}>重试</Button>
+        <Button onClick={() => void load()}>{tr("重试")}</Button>
       </div>
     );
   }
@@ -187,10 +188,10 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
 
   const autoIncrementParts: string[] = [];
   if (info.autoIncrementColumn) {
-    autoIncrementParts.push(`列 ${info.autoIncrementColumn}`);
+    autoIncrementParts.push(tr("列 {0}", info.autoIncrementColumn));
   }
   if (extra.autoIncrementValue !== null && extra.autoIncrementValue !== undefined) {
-    autoIncrementParts.push(`下一个值 ${extra.autoIncrementValue}`);
+    autoIncrementParts.push(tr("下一个值 {0}", extra.autoIncrementValue));
   }
 
   return (
@@ -201,21 +202,17 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
           size="small"
           icon={<ArrowClockwiseRegular />}
           onClick={async () => { if(await confirmEdits(entry=>entry.tabId===tab.id))await load(); }}
-        >
-          刷新元数据
-        </Button>
+        >{tr("刷新元数据")}</Button>
       </div>
       {info.kind==="table"&&<TableOptionsEditor key={JSON.stringify(info)} tab={tab} info={info} onSaved={()=>{void load();onChanged?.();}}/>}
       <div className={styles.card}>
         <div className={`${styles.section} dw-info-section`}>
           <div className={styles.sectionTitle}>
-            <InfoRegular fontSize={14} />
-            基本
-          </div>
-          <Row label="名称" mono>
+            <InfoRegular fontSize={14} />{tr("基本")}</div>
+          <Row label={tr("名称")} mono>
             {info.name}
           </Row>
-          <Row label="所属数据库" mono>
+          <Row label={tr("所属数据库")} mono>
             {info.database}
           </Row>
           {info.schema && (
@@ -223,13 +220,13 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
               {info.schema}
             </Row>
           )}
-          <Row label="类型">
+          <Row label={tr("类型")}>
             <Badge appearance="tint" color="brand" size="small">
-              {materialized ? "物化视图" : info.kind === "view" ? "视图" : "表"}
+              {materialized ? tr("物化视图") : info.kind === "view" ? tr("视图") : tr("表")}
             </Badge>
           </Row>
           {showComment && (
-            <Row label="注释">
+            <Row label={tr("注释")}>
               {info.comment ? (
                 info.comment
               ) : (
@@ -238,9 +235,9 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
             </Row>
           )}
           {showRowEstimate && (
-            <Row label="行数（估算）">
+            <Row label={tr("行数（估算）")}>
               {info.rowEstimate !== null && info.rowEstimate !== undefined
-                ? info.rowEstimate.toLocaleString()
+                ? info.rowEstimate.toLocaleString(appLanguage)
                 : "—"}
             </Row>
           )}
@@ -248,23 +245,21 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
 
         <div className={styles.section}>
           <div className={styles.sectionTitle}>
-            <ColumnTripleRegular fontSize={14} />
-            结构
-          </div>
-          <Row label="列数">{info.columnCount}</Row>
-          {indexes&&<Row label="索引数">{info.indexCount}</Row>}
-          {table&&<Row label="外键数">{info.foreignKeyCount}</Row>}
-          {table&&<><Row label="主键">
+            <ColumnTripleRegular fontSize={14} />{tr("结构")}</div>
+          <Row label={tr("列数")}>{info.columnCount}</Row>
+          {indexes&&<Row label={tr("索引数")}>{info.indexCount}</Row>}
+          {table&&<Row label={tr("外键数")}>{info.foreignKeyCount}</Row>}
+          {table&&<><Row label={tr("主键")}>
             {info.primaryKey.length > 0 ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <KeyRegular fontSize={12} />
                 <span className={styles.mono}>{info.primaryKey.join(", ")}</span>
               </span>
             ) : (
-              <span className={styles.muted}>无</span>
+              <span className={styles.muted}>{tr("无")}</span>
             )}
           </Row>
-          <Row label="自增">
+          <Row label={tr("自增")}>
             {autoIncrementParts.length > 0 ? (
               <span className={styles.mono}>{autoIncrementParts.join(" · ")}</span>
             ) : (
@@ -276,18 +271,16 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
         {showStorage && (
           <div className={styles.section}>
             <div className={styles.sectionTitle}>
-              <DatabaseRegular fontSize={14} />
-              存储
-            </div>
-            {table&&showEngine && <Row label="引擎">{valueText(extra.engine)}</Row>}
-            {table&&showCharset && <Row label="字符集">{valueText(extra.charset)}</Row>}
-            {table&&showCollation && <Row label="排序规则">{valueText(extra.collation)}</Row>}
+              <DatabaseRegular fontSize={14} />{tr("存储")}</div>
+            {table&&showEngine && <Row label={tr("引擎")}>{valueText(extra.engine)}</Row>}
+            {table&&showCharset && <Row label={tr("字符集")}>{valueText(extra.charset)}</Row>}
+            {table&&showCollation && <Row label={tr("排序规则")}>{valueText(extra.collation)}</Row>}
             {showSize && (
-              <Row label="磁盘大小">
+              <Row label={tr("磁盘大小")}>
                 {[
-                  extra.totalSize != null ? `总 ${formatBytes(extra.totalSize)}` : null,
-                  extra.dataSize != null ? `数据 ${formatBytes(extra.dataSize)}` : null,
-                  extra.indexSize != null ? `索引 ${formatBytes(extra.indexSize)}` : null,
+                  extra.totalSize != null ? tr("总 {0}", formatBytes(extra.totalSize)) : null,
+                  extra.dataSize != null ? tr("数据 {0}", formatBytes(extra.dataSize)) : null,
+                  extra.indexSize != null ? tr("索引 {0}", formatBytes(extra.indexSize)) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -299,11 +292,9 @@ export function InfoPanel({ tab,onChanged,detail }: Props) {
         {(extra.createdAt || extra.updatedAt || showTimes) && (
           <div className={styles.section}>
             <div className={styles.sectionTitle}>
-              <ClockRegular fontSize={14} />
-              时间
-            </div>
-            <Row label="创建时间">{valueText(extra.createdAt)}</Row>
-            <Row label="更新时间">{valueText(extra.updatedAt)}</Row>
+              <ClockRegular fontSize={14} />{tr("时间")}</div>
+            <Row label={tr("创建时间")}>{valueText(extra.createdAt)}</Row>
+            <Row label={tr("更新时间")}>{valueText(extra.updatedAt)}</Row>
           </div>
         )}
       </div>

@@ -38,7 +38,7 @@ impl client::Handler for HostCheck {
 }
 pub async fn fingerprint(ssh: &SshConfig, seconds: u64) -> AppResult<String> {
     if ssh.host.trim().is_empty() || ssh.port == 0 {
-        return Err(err("请填写 SSH 地址和端口"));
+        return Err(err(crate::i18n::tr!("请填写 SSH 地址和端口")));
     }
     let observed = Arc::new(Mutex::new(None));
     let result = tokio::time::timeout(
@@ -56,8 +56,8 @@ pub async fn fingerprint(ssh: &SshConfig, seconds: u64) -> AppResult<String> {
     let value = observed.lock().unwrap().clone();
     value.ok_or_else(|| {
         err(match result {
-            Ok(Err(e)) => format!("SSH 握手失败：{e}"),
-            _ => "获取 SSH 指纹超时或失败".into(),
+            Ok(Err(e)) => crate::i18n::fmt!("SSH 握手失败：{e}", e = e),
+            _ => crate::i18n::tr!("获取 SSH 指纹超时或失败").into(),
         })
     })
 }
@@ -109,12 +109,12 @@ async fn ssh_connect(
     .map_err(|e| {
         if let Some(actual) = observed.lock().unwrap().as_ref() {
             if actual != &s.fingerprint {
-                return err(format!(
-                    "SSH 主机指纹不匹配，连接已拒绝；当前指纹：{actual}"
+                return err(crate::i18n::fmt!(
+                    "SSH 主机指纹不匹配，连接已拒绝；当前指纹：{actual}", actual = actual
                 ));
             }
         }
-        err(format!("SSH 握手失败：{e}"))
+        err(crate::i18n::fmt!("SSH 握手失败：{e}", e = e))
     })?;
     let auth = if s.auth == "key" {
         let path = s.private_key.clone().unwrap_or_default();
@@ -124,7 +124,7 @@ async fn ssh_connect(
         })
         .await
         .map_err(err)?
-        .map_err(|_| err("SSH 私钥读取/解密失败，请检查格式与口令"))?;
+        .map_err(|_| err(crate::i18n::tr!("SSH 私钥读取/解密失败，请检查格式与口令")))?;
         let hash = handle
             .best_supported_rsa_hash()
             .await
@@ -138,9 +138,9 @@ async fn ssh_connect(
             .authenticate_password(&s.username, password.unwrap_or(""))
             .await
     }
-    .map_err(|_| err("SSH 认证失败"))?;
+    .map_err(|_| err(crate::i18n::tr!("SSH 认证失败")))?;
     if !auth.success() {
-        return Err(err("SSH 认证失败，请检查用户名、密码或私钥"));
+        return Err(err(crate::i18n::tr!("SSH 认证失败，请检查用户名、密码或私钥")));
     }
     let _ = seconds;
     Ok(Arc::new(handle))
@@ -149,12 +149,12 @@ pub fn tls_config(n: &NetworkConfig) -> AppResult<Arc<tokio_rustls::rustls::Clie
     use tokio_rustls::rustls::{ClientConfig, RootCertStore};
     let mut roots = RootCertStore::empty();
     if let Some(path) = &n.ca_file {
-        let bytes = std::fs::read(path).map_err(|_| err("无法读取 CA 文件"))?;
+        let bytes = std::fs::read(path).map_err(|_| err(crate::i18n::tr!("无法读取 CA 文件")))?;
         let certs = rustls_pemfile::certs(&mut bytes.as_slice())
             .collect::<Result<Vec<_>, _>>()
             .map_err(err)?;
         if certs.is_empty() {
-            return Err(err("CA 文件中没有 PEM 证书"));
+            return Err(err(crate::i18n::tr!("CA 文件中没有 PEM 证书")));
         }
         for cert in certs {
             roots.add(cert).map_err(err)?;
@@ -168,14 +168,14 @@ pub fn tls_config(n: &NetworkConfig) -> AppResult<Arc<tokio_rustls::rustls::Clie
         .map_err(err)?
         .with_root_certificates(roots);
     let config = if let (Some(cert), Some(key)) = (&n.client_cert, &n.client_key) {
-        let bytes = std::fs::read(cert).map_err(|_| err("无法读取客户端证书"))?;
+        let bytes = std::fs::read(cert).map_err(|_| err(crate::i18n::tr!("无法读取客户端证书")))?;
         let certs = rustls_pemfile::certs(&mut bytes.as_slice())
             .collect::<Result<Vec<_>, _>>()
             .map_err(err)?;
-        let bytes = std::fs::read(key).map_err(|_| err("无法读取客户端私钥"))?;
+        let bytes = std::fs::read(key).map_err(|_| err(crate::i18n::tr!("无法读取客户端私钥")))?;
         let key = rustls_pemfile::private_key(&mut bytes.as_slice())
             .map_err(err)?
-            .ok_or_else(|| err("客户端私钥不是可用 PEM"))?;
+            .ok_or_else(|| err(crate::i18n::tr!("客户端私钥不是可用 PEM")))?;
         builder.with_client_auth_cert(certs, key).map_err(err)?
     } else {
         builder.with_no_client_auth()
@@ -193,7 +193,7 @@ async fn upstream(
         Box::new(
             ssh.channel_open_direct_tcpip(host, port as u32, "127.0.0.1", 0)
                 .await
-                .map_err(|e| err(format!("SSH 转发失败：{e}")))?
+                .map_err(|e| err(crate::i18n::fmt!("SSH 转发失败：{e}", e = e)))?
                 .into_stream(),
         )
     } else {
@@ -201,12 +201,12 @@ async fn upstream(
     };
     if let Some(tls) = tls {
         let name = tokio_rustls::rustls::pki_types::ServerName::try_from(name.to_owned())
-            .map_err(|_| err("TLS 服务器名无效"))?;
+            .map_err(|_| err(crate::i18n::tr!("TLS 服务器名无效")))?;
         Ok(Box::new(
             tokio_rustls::TlsConnector::from(tls.clone())
                 .connect(name, stream)
                 .await
-                .map_err(|e| err(format!("TLS 握手/证书校验失败：{e}")))?,
+                .map_err(|e| err(crate::i18n::fmt!("TLS 握手/证书校验失败：{e}", e = e)))?,
         ))
     } else {
         Ok(stream)
@@ -242,7 +242,7 @@ pub async fn prepare(
         None
     };
     let tls = if tls_bridge {
-        Some(tls_config(n).map_err(|e| err(format!("TLS 配置失败：{e}")))?)
+        Some(tls_config(n).map_err(|e| err(crate::i18n::fmt!("TLS 配置失败：{e}", e = e)))?)
     } else {
         None
     };
@@ -271,14 +271,14 @@ pub async fn prepare(
                     channels.spawn(async move{
                         let result=tokio::time::timeout(Duration::from_secs(seconds),upstream(&ssh,&host,port,&tls,&name)).await;
                         match result{
-                            Ok(Ok(mut remote))=>{if let Err(e)=tokio::io::copy_bidirectional(&mut local,&mut remote).await{*errors.lock().unwrap()=Some(format!("{}传输失败：{e}",if tls.is_some(){"TLS "}else{"SSH "}));}},
+                            Ok(Ok(mut remote))=>{if let Err(e)=tokio::io::copy_bidirectional(&mut local,&mut remote).await{*errors.lock().unwrap()=Some(crate::i18n::fmt!("{}传输失败：{e}",if tls.is_some(){"TLS "}else{"SSH "}, e = e));}},
                             Ok(Err(e))=>{*errors.lock().unwrap()=Some(e.to_string());},
-                            Err(_)=>{*errors.lock().unwrap()=Some("隧道连接超时".into());}
+                            Err(_)=>{*errors.lock().unwrap()=Some(crate::i18n::tr!("隧道连接超时").into());}
                         }
                     });
                 },
                 _=channels.join_next(),if !channels.is_empty()=>{},
-                _=health.tick(),if ssh.is_some()=>{if ssh.as_ref().is_some_and(|s|s.is_closed()){*errors.lock().unwrap()=Some("SSH 连接已断开，请重新连接会话".into());break;}},
+                _=health.tick(),if ssh.is_some()=>{if ssh.as_ref().is_some_and(|s|s.is_closed()){*errors.lock().unwrap()=Some(crate::i18n::tr!("SSH 连接已断开，请重新连接会话").into());break;}},
             }
         }
     });

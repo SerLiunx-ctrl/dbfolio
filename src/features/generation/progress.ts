@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 export type GenerationEvent =
  | {kind:'response';snapshot:AiResponse}
  | {kind:'finished'}
@@ -29,7 +30,7 @@ export function reduceGenerationEvent(s:GenerationTrace,e:GenerationEvent):Gener
   }
   case 'batch':return {...s,start:e.start,end:e.end,total:e.total,raw:''};
   case 'delta':return {...s,raw:(s.raw+e.text).slice(-65536),characters:s.characters+e.text.length};
-  case 'validated':return {...s,count:Math.max(s.count,e.number),rows:s.rows.length>=100?s.rows:[...s.rows,{number:e.number,cells:Object.fromEntries(Object.entries(e.row).map(([k,v])=>[k,(typeof v==='string'?v:JSON.stringify(v)??'（省略）').slice(0,500)]))}]};
+  case 'validated':return {...s,count:Math.max(s.count,e.number),rows:s.rows.length>=100?s.rows:[...s.rows,{number:e.number,cells:Object.fromEntries(Object.entries(e.row).map(([k,v])=>[k,(typeof v==='string'?v:JSON.stringify(v)??tr("（省略）")).slice(0,500)]))}]};
   case 'progress':return {...s,count:e.count,usage:e.usage};
   case 'rejected':return {...s,count:Math.max(s.count,e.number-1),error:e.message,rejected:{number:e.number,json:JSON.stringify(e.row,null,2).slice(0,32768)}};
  }

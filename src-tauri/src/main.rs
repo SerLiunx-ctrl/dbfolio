@@ -40,8 +40,9 @@ fn main() {
             eprintln!("{message}");
             #[cfg(windows)] unsafe {
                 #[link(name="user32")] unsafe extern "system" {fn MessageBoxW(hwnd:*mut std::ffi::c_void,text:*const u16,caption:*const u16,flags:u32)->i32;}
-                let text:Vec<u16>=format!("更新未完成：{message}\n\n旧版及恢复材料已保留。请查看更新缓存目录的 error.json 和 journal.json。\n不要手动混用不同版本的 EXE 和 web 目录。").encode_utf16().chain(Some(0)).collect();
-                let title:Vec<u16>="DBFolio 更新".encode_utf16().chain(Some(0)).collect();
+                let (caption, body) = dbfolio_lib::update_package::helper_error_dialog(&message);
+                let text: Vec<u16> = body.encode_utf16().chain(Some(0)).collect();
+                let title: Vec<u16> = caption.encode_utf16().chain(Some(0)).collect();
                 MessageBoxW(std::ptr::null_mut(),text.as_ptr(),title.as_ptr(),0x10);
             }
             std::process::exit(1);

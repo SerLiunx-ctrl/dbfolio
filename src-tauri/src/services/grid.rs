@@ -25,7 +25,7 @@ async fn column_types(
         .introspect_table(&req.database, req.schema.as_deref(), &req.table)
         .await?;
     if meta.kind != crate::meta::TableKind::Table {
-        return Err(AppError::ReadOnly("视图数据页仅支持浏览，请在查询页执行明确的 SQL 变更".into()));
+        return Err(AppError::ReadOnly(crate::i18n::tr!("视图数据页仅支持浏览，请在查询页执行明确的 SQL 变更").into()));
     }
     Ok(meta
         .columns
@@ -51,7 +51,7 @@ pub async fn commit(state: &AppState, req: &GridRequest) -> AppResult<u64> {
     let record = state.local.get_session(&req.session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止提交修改".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止提交修改").into(),
         ));
     }
     if req.changes.is_empty() {

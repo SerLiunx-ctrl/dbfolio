@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { makeStyles, tokens, Button } from "@fluentui/react-components";
 import {
   DismissRegular,
@@ -95,21 +96,21 @@ export function TitleBar({ children }: { children?: ReactNode }) {
           appearance="subtle"
           className={styles.controlButton}
           icon={<SubtractRegular />}
-          aria-label="最小化"
+          aria-label={tr("最小化")}
           onClick={() => appWindow.minimize()}
         />
         <Button
           appearance="subtle"
           className={styles.controlButton}
           icon={maximized ? <SquareMultipleRegular /> : <SquareRegular />}
-          aria-label={maximized ? "还原" : "最大化"}
+          aria-label={maximized ? tr("还原") : tr("最大化")}
           onClick={() => appWindow.toggleMaximize()}
         />
         <Button
           appearance="subtle"
           className={styles.closeButton}
           icon={<DismissRegular />}
-          aria-label="关闭"
+          aria-label={tr("关闭")}
           onClick={() => appWindow.close()}
         />
       </div>

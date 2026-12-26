@@ -1,7 +1,5 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const ts = require('typescript');
+const { createLoader } = require('./load-ts.cjs');
 
 function fixture() {
   const state = { text: '', writes: [], failWrite: false, write: null, read: null };
@@ -14,18 +12,8 @@ function fixture() {
     },
     clipboardReadText: async () => state.read ? state.read() : state.text,
   };
-  const file = path.resolve('src/features/grid/rowClipboard.ts');
-  const output = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    reportDiagnostics: true,
-  });
-  assert.equal(output.diagnostics?.length ?? 0, 0, '生产模块应能正确转译');
-  const module = { exports: {} };
-  new Function('require', 'exports', 'module', output.outputText)(name => {
-    assert.equal(name, '../../ipc');
-    return { api };
-  }, module.exports, module);
-  return { state, ...module.exports };
+  const load = createLoader({ '../../ipc': { api } });
+  return { state, ...load('src/features/grid/rowClipboard.ts') };
 }
 
 function deferred() {

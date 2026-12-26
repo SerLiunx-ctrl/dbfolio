@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { isMessageQueue } from './features/sessions/engine';
 import {MqWorkspace} from './features/message-queue/MqWorkspace';
 import {PgExtensionsWorkspace} from './features/postgres/PgExtensionsWorkspace';
@@ -323,7 +324,7 @@ export default function App() {
 const WorkspaceContent = memo(function WorkspaceContent({tab,active}:{tab:WorkspaceTab;active:boolean}) {
   const uiInactive=useUiActivity(s=>s.inactive);
   const session=useSessionStore(s=>s.sessions.find(v=>v.id===tab.sessionId));
-  if(session?.allowedDatabases && tab.database && !session.allowedDatabases.includes(tab.database)) return <div role="alert" style={{padding:24}}>数据库「{tab.database}」不在本会话允许范围内。请在会话设置中调整数据库范围。</div>;
+  if(session?.allowedDatabases && tab.database && !session.allowedDatabases.includes(tab.database)) return <div role="alert" style={{padding:24}}>{tr("数据库「")}{tab.database}{tr("」不在本会话允许范围内。请在会话设置中调整数据库范围。")}</div>;
   if(tab.kind==="sqlExport")return <SqlExportWorkspace tab={tab}/>;
   if(tab.kind==="databaseDesign")return <DatabaseDesignWorkspace tabId={tab.id}/>;
   if(tab.kind==="mysqlTool")return <MysqlToolsWorkspace tab={tab}/>;
@@ -410,10 +411,10 @@ function AppShell() {
 
   useEffect(() => {
     let disposed=false; let stop: (()=>void)|undefined;
-    load().then(()=>disposed ? ()=>{} : initializeWorkspace(e=>notify.error(e,"工作区保存/恢复失败"))).then(fn=>{if(disposed)fn();else stop=fn;}).catch((error)=>notify.error(error,"加载会话失败"));
+    load().then(()=>disposed ? ()=>{} : initializeWorkspace(e=>notify.error(e,tr("工作区保存/恢复失败")))).then(fn=>{if(disposed)fn();else stop=fn;}).catch((error)=>notify.error(error,tr("加载会话失败")));
     loadFolders().catch(() => {});
-    void initializeWindowState(error=>notify.error(error,"恢复窗口位置失败"));
-    void loadObjectPreferences().catch(error => notify.error(error, "加载环境与收藏失败"));
+    void initializeWindowState(error=>notify.error(error,tr("恢复窗口位置失败")));
+    void loadObjectPreferences().catch(error => notify.error(error, tr("加载环境与收藏失败")));
     loadSettings().catch(() => {});
     return ()=>{disposed=true;stop?.();};
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -423,10 +424,10 @@ function AppShell() {
     let disposed=false; let unlisten: (()=>void)|undefined;
     const appWindow = getCurrentWindow();
     appWindow.onCloseRequested(createCloseHandler({
-      confirm: async () => { if (useTaskStore.getState().tasks.some(isTaskActive)) { notify.error(new Error("请在查询页停止查询，或在任务中心取消后台任务，等待结束后再退出"), "仍有任务正在运行"); return false; } return confirmEdits(); },
+      confirm: async () => { if (useTaskStore.getState().tasks.some(isTaskActive)) { notify.error(new Error(tr("请在查询页停止查询，或在任务中心取消后台任务，等待结束后再退出")), tr("仍有任务正在运行")); return false; } return confirmEdits(); },
       flush: async () => { await flushWorkspace(); await flushRecentSessions(); await flushWindowState(); await flushLayoutPresets(); await flushDockLayout(); await flushExplorerTreeState(); },
       destroy: () => appWindow.destroy(),
-      onError: error => notify.error(error, "退出失败"),
+      onError: error => notify.error(error, tr("退出失败")),
     })).then(fn=>{if(disposed)fn();else unlisten=fn;}).catch(e=>notify.error(e));
     return ()=>{disposed=true;unlisten?.();};
   }, [notify]);
@@ -457,7 +458,7 @@ function AppShell() {
       .catch(() => {});
   }, [themeMode, dark]);
 
-  useEffect(()=>{void useShortcutStore.getState().load().catch(e=>notify.error(e,'快捷键加载失败'));},[]);
+  useEffect(()=>{void useShortcutStore.getState().load().catch(e=>notify.error(e,tr("快捷键加载失败")));},[]);
   useShortcut('zoomIn',()=>{const s=useSettingsStore.getState();void s.setZoom(s.zoom+.1).catch(e=>notify.error(e));});
   useShortcut('zoomOut',()=>{const s=useSettingsStore.getState();void s.setZoom(s.zoom-.1).catch(e=>notify.error(e));});
   useShortcut('zoomReset',()=>{void useSettingsStore.getState().setZoom(1).catch(e=>notify.error(e));});
@@ -564,19 +565,19 @@ function AppShell() {
 
   return (
     <div className={styles.root}>
-      <SaveCommandBridge tabId={activeId} enabled={!settingsOpen} onError={e=>notify.error(e,"保存失败")}/>
+      <SaveCommandBridge tabId={activeId} enabled={!settingsOpen} onError={e=>notify.error(e,tr("保存失败"))}/>
       <AppMenuBar onNewSession={handleNew} onSync={handleMenuSync} onSettings={handleMenuSettings} />
       <DockLayout sessions={<>
               <div className={styles.sidebarHeader}>
-                <DockTitle panel="sessions"><span className={styles.sidebarTitle}>会话</span></DockTitle>
+                <DockTitle panel="sessions"><span className={styles.sidebarTitle}>{tr("会话")}</span></DockTitle>
                 <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
                   <div ref={setSessionToolbarTarget} style={{ display: "flex" }} />
-                  <Tooltip content={`收起侧栏 (${sidebarKey})`} relationship="label">
+                  <Tooltip content={tr("收起侧栏 ({0})", sidebarKey)} relationship="label">
                     <Button
                       appearance="subtle"
                       size="small"
                       icon={<ChevronLeftRegular />}
-                      aria-label="收起侧栏"
+                      aria-label={tr("收起侧栏")}
                       onClick={() => void setSidebarCollapsed(true)}
                     />
                   </Tooltip>
@@ -603,10 +604,8 @@ function AppShell() {
                     size="small"
                     icon={<ArrowLeftRegular />}
                     onClick={() => setSettingsOpen(false)}
-                  >
-                    返回
-                  </Button>
-                  <span className={styles.settingsTitle}>首选项</span>
+                  >{tr("返回")}</Button>
+                  <span className={styles.settingsTitle}>{tr("首选项")}</span>
                 </div>
                 <SettingsWorkspace initialCategory={settingsCategory}/>
               </div>
@@ -614,7 +613,7 @@ function AppShell() {
             <div style={{display:settingsOpen?"none":"flex",minWidth:0,alignItems:"center",flexShrink:0}}>
             <div
               ref={tabStripRef}
-              role="tablist" aria-label="工作区页签"
+              role="tablist" aria-label={tr("工作区页签")}
               className={`${styles.tabStrip} dw-tab-strip`}
               data-wrap={wrapTabs}
               style={{ flex:1,minWidth:0, flexWrap: wrapTabs ? "wrap" : "nowrap", overflowX: wrapTabs ? "hidden" : "auto", overflowY: wrapTabs ? "auto" : "hidden", maxHeight: wrapTabs ? 78 : undefined }}
@@ -624,8 +623,8 @@ function AppShell() {
                   id="dw-session-overview-tab"
                   role="tab"
                   tabIndex={0}
-                  title={"会话信息 · " + activeSession.name}
-                  aria-label={"会话信息 · " + activeSession.name}
+                  title={tr("会话信息 · ") + activeSession.name}
+                  aria-label={tr("会话信息 · ") + activeSession.name}
                   aria-selected={sessionOverviewOpen}
                   aria-controls={sessionOverviewOpen ? "dw-session-overview" : undefined}
                   data-active-tab={sessionOverviewOpen}
@@ -638,7 +637,7 @@ function AppShell() {
                   <EnvironmentBadge sessionId={activeSession.id} compact />
                 </div>
               ) : isGlobalWorkspaceTab(tabs.find(tab => tab.id === activeId)) ? (
-                <span className={styles.tabSessionLabel}>全局工具</span>
+                <span className={styles.tabSessionLabel}>{tr("全局工具")}</span>
               ) : null}
               {visibleTabs.map((tab) => (
                 <div
@@ -647,7 +646,7 @@ function AppShell() {
                   onPointerDown={event=>tabSort.start(event,tab.id)}
                   style={{boxShadow: tabDrop?.id === tab.id ? `inset ${tabDrop.after ? "-2" : "2"}px 0 ${tokens.colorBrandStroke1}` : undefined}}
                   data-active-tab={tab.id === activeId}
-                  title={isGlobalWorkspaceTab(tab)?"全局 · "+tab.title:tab.database+" / "+tab.title}
+                  title={isGlobalWorkspaceTab(tab)?tr("全局 · ")+tab.title:tab.database+" / "+tab.title}
                   role="tab" aria-selected={tab.id===activeId} tabIndex={0}
                   onKeyDown={event => activateTabOnKey(event, () => setActiveTab(tab.id))}
                   className={mergeClasses(
@@ -661,11 +660,11 @@ function AppShell() {
                     setTabMenu({ x: event.clientX, y: event.clientY, tabId: tab.id });
                   }}
                 >
-                {tab.kind === "databaseDesign" ? (<SparkleRegular fontSize={14}/>) : tab.kind === "pgExtensions" ? (<DatabaseRegular aria-label="数据库扩展" fontSize={14}/>) : tab.kind === "triggers" ? (<FlashRegular aria-label="触发器" fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
+                {tab.kind === "databaseDesign" ? (<SparkleRegular fontSize={14}/>) : tab.kind === "pgExtensions" ? (<DatabaseRegular aria-label={tr("数据库扩展")} fontSize={14}/>) : tab.kind === "triggers" ? (<FlashRegular aria-label={tr("触发器")} fontSize={14}/>) : tab.kind === "dictionary" ? (<TableRegular fontSize={14}/>) : tab.kind === "er" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "sqlExport" ? (<ArrowExportRegular fontSize={14}/>) : tab.kind === "sync" ? (<ArrowSyncRegular fontSize={14}/>) : tab.kind === "query" ? (
                     <CodeRegular fontSize={14} />
                   ) : tab.kind === "redis" ? (
                     <DatabaseRegular fontSize={14} />
-                  ) : tab.kind === "messageQueue" ? (<MailRegular fontSize={14}/>) : tab.kind === "mongo" ? (<DatabaseRegular fontSize={14}/>) : tab.kind === "generation" ? (<GenerationTabActivity tabId={tab.id}/>) : tab.kind === "analysis" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "table" && tab.objectKind === "view" ? (<EyeRegular aria-label="视图" fontSize={14} style={{color:tokens.colorPalettePurpleForeground2}}/>) : tab.kind === "table" && tab.pinned ? (
+                  ) : tab.kind === "messageQueue" ? (<MailRegular fontSize={14}/>) : tab.kind === "mongo" ? (<DatabaseRegular fontSize={14}/>) : tab.kind === "generation" ? (<GenerationTabActivity tabId={tab.id}/>) : tab.kind === "analysis" ? (<DataBarVerticalRegular fontSize={14}/>) : tab.kind === "table" && tab.objectKind === "view" ? (<EyeRegular aria-label={tr("视图")} fontSize={14} style={{color:tokens.colorPalettePurpleForeground2}}/>) : tab.kind === "table" && tab.pinned ? (
                     <PinRegular fontSize={12} className={styles.tabPin} />
                   ) : (
                     <TableRegular fontSize={14} />
@@ -679,7 +678,7 @@ function AppShell() {
                     size="small"
                     className={styles.tabClose}
                     icon={<DismissRegular fontSize={12} />}
-                    aria-label="关闭页签"
+                    aria-label={tr("关闭页签")}
                     onClick={(event) => {
                       event.stopPropagation();
                       closeTab(tab.id);
@@ -698,7 +697,7 @@ function AppShell() {
             {!settingsOpen && !sessionOverviewOpen && visibleTabs.length === 0 && !(activeSessionConnected && selectedDatabase?.sessionId===activeSessionId) && (
               <ConnectionHome
                 onNewConnection={() => handleNew()}
-                onOpenSession={session => openSessionWorkspace(session).catch(error => notify.error(error, "连接失败"))}
+                onOpenSession={session => openSessionWorkspace(session).catch(error => notify.error(error, tr("连接失败")))}
                 onOpenDesign={openDatabaseDesign}
                 onOpenAnalysis={canOpenAnalysis ? () => window.dispatchEvent(new Event("dw:analysis")) : undefined}
               />
@@ -736,7 +735,7 @@ function AppShell() {
                     setTabMenu(null);
                   }}
                 >
-                  {menuTab.pinned ? "取消置顶" : "置顶"}
+                  {menuTab.pinned ? tr("取消置顶") : tr("置顶")}
                 </MenuItem>
               )}
               <MenuItem
@@ -745,26 +744,20 @@ function AppShell() {
                   closeTab(menuTab.id);
                   setTabMenu(null);
                 }}
-              >
-                关闭
-              </MenuItem>
+              >{tr("关闭")}</MenuItem>
               <MenuItem icon={<DismissSquareRegular />}
                 onClick={() => {
                   closeOthers(menuTab.id);
                   setTabMenu(null);
                 }}
-              >
-                关闭其它
-              </MenuItem>
-              <MenuItem icon={<DismissSquareRegular />} onClick={()=>{void useTabStore.getState().closeRight(menuTab.id,visibleTabs.map(t=>t.id));setTabMenu(null);}}>关闭右侧（置顶除外）</MenuItem>
+              >{tr("关闭其它")}</MenuItem>
+              <MenuItem icon={<DismissSquareRegular />} onClick={()=>{void useTabStore.getState().closeRight(menuTab.id,visibleTabs.map(t=>t.id));setTabMenu(null);}}>{tr("关闭右侧（置顶除外）")}</MenuItem>
               <MenuItem icon={<DismissCircleRegular />}
                 onClick={() => {
                   closeAllUnpinned(activeSessionId ?? "__none__");
                   setTabMenu(null);
                 }}
-              >
-                关闭所有（置顶除外）
-              </MenuItem>
+              >{tr("关闭所有（置顶除外）")}</MenuItem>
             </MenuList>
           </ContextMenuSurface>
         </ContextMenuPortal>

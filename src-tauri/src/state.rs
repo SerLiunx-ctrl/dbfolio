@@ -54,7 +54,7 @@ impl AppState {
         connections
             .get(session_id)
             .cloned()
-            .ok_or_else(|| AppError::Connection(format!("会话未连接: {session_id}")))
+            .ok_or_else(|| AppError::Connection(crate::i18n::fmt!("会话未连接: {session_id}", session_id = session_id)))
     }
 
     /// 取键值引擎适配器（Redis 等）
@@ -63,7 +63,7 @@ impl AppState {
         connected
             .key_value
             .clone()
-            .ok_or_else(|| AppError::InvalidInput("当前会话不是键值型数据库".into()))
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("当前会话不是键值型数据库").into()))
     }
 
     pub async fn session_lock(&self, session_id: &str) -> tokio::sync::OwnedMutexGuard<()> {

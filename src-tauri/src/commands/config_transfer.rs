@@ -17,7 +17,7 @@ fn json_path(path: &str) -> AppResult<&Path> {
             .is_some_and(|e| e.eq_ignore_ascii_case("json"))
     {
         return Err(AppError::InvalidInput(
-            "请选择绝对路径的 JSON 配置文件".into(),
+            crate::i18n::tr!("请选择绝对路径的 JSON 配置文件").into(),
         ));
     }
     Ok(path)
@@ -38,17 +38,17 @@ fn write_bundle(path: &Path, bundle: &ConfigBundle) -> AppResult<()> {
     let bytes = serde_json::to_vec_pretty(&bundle)?;
     if bytes.len() > MAX_BYTES {
         return Err(AppError::InvalidInput(
-            "配置文件超过 16 MiB，请减少导出范围".into(),
+            crate::i18n::tr!("配置文件超过 16 MiB，请减少导出范围").into(),
         ));
     }
     let mut file = tempfile::NamedTempFile::new_in(
         path.parent()
-            .ok_or_else(|| AppError::InvalidInput("目标目录无效".into()))?,
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("目标目录无效").into()))?,
     )?;
     file.write_all(&bytes)?;
     file.as_file().sync_all()?;
     file.persist(path)
-        .map_err(|e| AppError::Internal(format!("保存配置文件失败：{}", e.error)))?;
+        .map_err(|e| AppError::Internal(crate::i18n::fmt!("保存配置文件失败：{}", e.error)))?;
     Ok(())
 }
 
@@ -59,13 +59,13 @@ pub fn config_read(path: String) -> AppResult<ConfigBundle> {
         .take(MAX_BYTES as u64 + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() > MAX_BYTES {
-        return Err(AppError::InvalidInput("配置文件超过 16 MiB".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("配置文件超过 16 MiB").into()));
     }
     let bundle: ConfigBundle = serde_json::from_slice(
         bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes),
     )
     .map_err(|_| {
-        AppError::InvalidInput("配置文件损坏或格式不受支持，请选择 DBFolio 导出的 JSON 文件".into())
+        AppError::InvalidInput(crate::i18n::tr!("配置文件损坏或格式不受支持，请选择 DBFolio 导出的 JSON 文件").into())
     })?;
     bundle.validate()?;
     Ok(bundle)
@@ -127,7 +127,7 @@ pub async fn config_import(
         || !state.running_queries.lock().await.is_empty()
     {
         return Err(AppError::InvalidInput(
-            "请先结束任务并断开所有会话，再导入配置".into(),
+            crate::i18n::tr!("请先结束任务并断开所有会话，再导入配置").into(),
         ));
     }
     state

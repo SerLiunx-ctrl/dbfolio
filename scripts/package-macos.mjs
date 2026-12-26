@@ -115,6 +115,13 @@ Apple Silicon（M 系列）使用 arm64 包；Intel Mac 使用 x64 包。
 构建时已验证 CPU 架构、签名、前端资源及应用启动。
 安装后的应用可检查签名更新。手动升级时请退出 DBFolio，并用新版替换整个 .app。
 密码使用 macOS Keychain；Windows 配置和密码不会自动迁入此包。
+
+DBFolio ${version} — macOS ${process.arch}
+Drag DBFolio.app from the DMG to Applications or extract the complete app from the ZIP.
+Use arm64 for Apple Silicon and x64 for Intel Macs. Keep the app bundle intact.
+${developerId ? 'The Developer ID signature and Apple notarization have been verified.' : 'This test build has an ad hoc signature and has not been notarized by Apple.'}
+Use DBFolio > Preferences > Appearance > Language to choose English or Simplified Chinese, then reopen the app.
+For a manual update, quit DBFolio and replace the entire app. Passwords are stored in macOS Keychain.
 `, 'utf8');
 const revision = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8' });
 const worktree = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });

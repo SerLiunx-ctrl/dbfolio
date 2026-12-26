@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Button } from "@fluentui/react-components";
 import { CircleFilled, DataBarVerticalRegular, SparkleRegular } from "@fluentui/react-icons";
 import { serverEngineLabel } from "../features/sessions/engine";
@@ -25,13 +26,13 @@ export function StatusBar() {
     : "";
 
   return (
-    <footer className="dw-status-bar" aria-label="状态栏">
+    <footer className="dw-status-bar" aria-label={tr("状态栏")}>
       <div className="dw-status-row">
         <WorkbenchHub />
         <div className="dw-status-context">
           <span className="dw-status-connections">
             <CircleFilled fontSize={8} className={connectedCount ? "is-connected" : undefined} />
-            {connectedCount ? `${connectedCount} 个连接` : "未连接"}
+            {connectedCount ? tr("{0} 个连接", connectedCount) : tr("未连接")}
           </span>
           {session && (
             <span className="dw-status-session" title={[session.name, engineLabel, status?.serverVersion].filter(Boolean).join(" · ")}>
@@ -42,17 +43,17 @@ export function StatusBar() {
           )}
           {objectPath && <span className="dw-status-ellipsis dw-status-object" title={objectPath}>{objectPath}</span>}
         </div>
-        <nav className="dw-status-tools" aria-label="常用工具">
+        <nav className="dw-status-tools" aria-label={tr("常用工具")}>
           <ProductivityHub />
           <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular />}
-            aria-label="数据分析" title="数据分析"
+            aria-label={tr("数据分析")} title={tr("数据分析")}
             onClick={() => window.dispatchEvent(new Event("dw:analysis"))}>
-            <span className="dw-status-action-label">数据分析</span>
+            <span className="dw-status-action-label">{tr("数据分析")}</span>
           </Button>
           <Button size="small" appearance="subtle" icon={<SparkleRegular />}
-            aria-label="AI 数据库设计" title="AI 数据库设计"
+            aria-label={tr("AI 数据库设计")} title={tr("AI 数据库设计")}
             onClick={() => window.dispatchEvent(new Event("dw:database-design"))}>
-            <span className="dw-status-action-label">AI 数据库设计</span>
+            <span className="dw-status-action-label">{tr("AI 数据库设计")}</span>
           </Button>
           <TaskCenter />
         </nav>

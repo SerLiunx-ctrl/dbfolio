@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { create } from "zustand";
 import { api } from "../ipc";
 import { runFolderOperation } from "./sessionFolderOperations";
@@ -6,15 +7,15 @@ export type MotionMode = "system" | "full" | "reduced" | "off";
 export type ThemeMode = "system" | "light" | "dark" | "oled";
 export type InterfaceStyle = "classic" | "aurora" | "studio" | "ocean" | "forest" | "sand" | "lavender" | "slate" | "rose";
 export const INTERFACE_STYLES = [
-  { value: "classic", name: "经典简洁", description: "熟悉的平面布局，轻量分隔与淡色条纹。" },
-  { value: "aurora", name: "流光层次", description: "渐变标题、柔和卡片与彩色类型标记，层次更鲜明。" },
-  { value: "studio", name: "专业工作台", description: "清晰网格、利落边框与等宽数据，方便逐列对照。" },
-  { value: "ocean", name: "海盐蓝", description: "清透蓝灰底色，轻盈的工作空间。" },
-  { value: "forest", name: "苔原绿", description: "柔和草木底色，低干扰的阅读层次。" },
-  { value: "sand", name: "暖砂纸", description: "暖纸色背景，适合长时间阅读。" },
-  { value: "lavender", name: "雾紫", description: "柔紫色面板与圆润卡片。" },
-  { value: "slate", name: "石墨", description: "中性灰阶与清晰直角边界。" },
-  { value: "rose", name: "玫瑰灰", description: "淡玫瑰底色，柔和且简洁。" },
+  { value: "classic", name: tr("经典简洁"), description: tr("熟悉的平面布局，轻量分隔与淡色条纹。") },
+  { value: "aurora", name: tr("流光层次"), description: tr("渐变标题、柔和卡片与彩色类型标记，层次更鲜明。") },
+  { value: "studio", name: tr("专业工作台"), description: tr("清晰网格、利落边框与等宽数据，方便逐列对照。") },
+  { value: "ocean", name: tr("海盐蓝"), description: tr("清透蓝灰底色，轻盈的工作空间。") },
+  { value: "forest", name: tr("苔原绿"), description: tr("柔和草木底色，低干扰的阅读层次。") },
+  { value: "sand", name: tr("暖砂纸"), description: tr("暖纸色背景，适合长时间阅读。") },
+  { value: "lavender", name: tr("雾紫"), description: tr("柔紫色面板与圆润卡片。") },
+  { value: "slate", name: tr("石墨"), description: tr("中性灰阶与清晰直角边界。") },
+  { value: "rose", name: tr("玫瑰灰"), description: tr("淡玫瑰底色，柔和且简洁。") },
 ] as const;
 const STYLE_KEY = "ui_interface_style";
 
@@ -38,14 +39,14 @@ export const DEFAULT_REDIS_TREE_WIDTH = 230;
 export const DEFAULT_REDIS_PREVIEW_WIDTH = 380;
 
 export const ACCENT_PRESETS = [
-  { name: "Windows 蓝", value: "#0f6cbd" },
-  { name: "青色", value: "#038387" },
-  { name: "蓝绿", value: "#00b294" },
-  { name: "绿色", value: "#107c10" },
-  { name: "紫色", value: "#7f3fbf" },
-  { name: "品红", value: "#c239b3" },
-  { name: "橙红", value: "#ca5010" },
-  { name: "红色", value: "#d13438" },
+  { name: tr("Windows 蓝"), value: "#0f6cbd" },
+  { name: tr("青色"), value: "#038387" },
+  { name: tr("蓝绿"), value: "#00b294" },
+  { name: tr("绿色"), value: "#107c10" },
+  { name: tr("紫色"), value: "#7f3fbf" },
+  { name: tr("品红"), value: "#c239b3" },
+  { name: tr("橙红"), value: "#ca5010" },
+  { name: tr("红色"), value: "#d13438" },
 ];
 
 interface SettingsState {
@@ -127,7 +128,7 @@ export function applySystemAccent(color: string | null) {
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   queryPageSize: 200,
   setQueryPageSize: async (size) => {
-    if (!Number.isInteger(size) || size < 1 || size > 5000) throw Error("请输入 1～5000 之间的整数");
+    if (!Number.isInteger(size) || size < 1 || size > 5000) throw Error(tr("请输入 1～5000 之间的整数"));
     await api.settingsSet("query_page_size", String(size)); set({queryPageSize:size});
   },
   motionMode: "system",

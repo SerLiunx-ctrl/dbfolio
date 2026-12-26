@@ -38,12 +38,12 @@ fn report() -> TestResult {
         ok: false,
         server_version: String::new(),
         steps: [
-            ("address", "地址解析"),
-            ("network", "网络连通"),
-            ("ssh", "SSH 与转发"),
-            ("tls", "TLS / 证书"),
-            ("authentication", "数据库认证"),
-            ("database", "库访问权限"),
+            ("address", crate::i18n::tr!("地址解析")),
+            ("network", crate::i18n::tr!("网络连通")),
+            ("ssh", crate::i18n::tr!("SSH 与转发")),
+            ("tls", crate::i18n::tr!("TLS / 证书")),
+            ("authentication", crate::i18n::tr!("数据库认证")),
+            ("database", crate::i18n::tr!("库访问权限")),
         ]
         .into_iter()
         .map(|(key, label)| DiagnosticStep {
@@ -77,7 +77,7 @@ async fn step<T>(
             .as_ref()
             .err()
             .map(ToString::to_string)
-            .unwrap_or_else(|| "通过".into());
+            .unwrap_or_else(|| crate::i18n::tr!("通过").into());
     }
     result
 }
@@ -210,10 +210,10 @@ async fn establish(
         ]
         .contains(&mode.as_str())
         {
-            return Err(crate::error::AppError::InvalidInput("TLS 模式无效".into()));
+            return Err(crate::error::AppError::InvalidInput(crate::i18n::tr!("TLS 模式无效").into()));
         }
     }
-    if input.engine.is_message_queue() && input.tls!=Some(true) && (input.network.ca_file.is_some()||input.network.client_cert.is_some()){return Err(crate::error::AppError::InvalidInput("配置证书前请启用 TLS".into()));}
+    if input.engine.is_message_queue() && input.tls!=Some(true) && (input.network.ca_file.is_some()||input.network.client_cert.is_some()){return Err(crate::error::AppError::InvalidInput(crate::i18n::tr!("配置证书前请启用 TLS").into()));}
     let has_cert = input.network.ca_file.is_some()
         || input.network.client_cert.is_some()
         || input.network.server_name.is_some();
@@ -223,7 +223,7 @@ async fn establish(
             || matches!(input.engine, Engine::Redis | Engine::Mongodb) && input.tls != Some(true))
     {
         return Err(crate::error::AppError::InvalidInput(
-            "已配置 TLS 证书或服务器名，请先启用 TLS".into(),
+            crate::i18n::tr!("已配置 TLS 证书或服务器名，请先启用 TLS").into(),
         ));
     }
     let host = params.host.clone().unwrap_or_else(|| "127.0.0.1".into());
@@ -233,12 +233,12 @@ async fn establish(
             "address",
             "skipped",
             if input.engine == Engine::Sqlite {
-                "本地文件"
+                crate::i18n::tr!("本地文件")
             } else {
-                "URI/SRV 由 MongoDB 驱动解析"
+                crate::i18n::tr!("URI/SRV 由 MongoDB 驱动解析")
             },
         );
-        mark(r, "network", "skipped", "由驱动连接阶段检查");
+        mark(r, "network", "skipped", crate::i18n::tr!("由驱动连接阶段检查"));
     } else {
         let (host, port) = input
             .network
@@ -295,7 +295,7 @@ async fn establish(
         if let Err(e) = &result {
             if e.to_string().contains("TLS") {
                 if input.network.ssh.is_some() {
-                    mark(r, "ssh", "ok", "SSH 认证通过");
+                    mark(r, "ssh", "ok", crate::i18n::tr!("SSH 认证通过"));
                 }
                 mark(r, "tls", "failed", e.to_string());
             }
@@ -305,10 +305,10 @@ async fn establish(
         None
     };
     if input.network.ssh.is_none() {
-        mark(r, "ssh", "skipped", "直连");
+        mark(r, "ssh", "skipped", crate::i18n::tr!("直连"));
     }
     if tls_bridge {
-        mark(r, "tls", "ok", "证书链与数据库服务器名校验通过");
+        mark(r, "tls", "ok", crate::i18n::tr!("证书链与数据库服务器名校验通过"));
     }
     let result = step(r, "authentication", async {
         let mongo = if input.engine == Engine::Mongodb {
@@ -340,7 +340,7 @@ async fn establish(
                 r,
                 "authentication",
                 "skipped",
-                "TLS 未通过，未完成数据库认证",
+                crate::i18n::tr!("TLS 未通过，未完成数据库认证"),
             );
         } else if lower.contains("unknown database")
             || lower.contains("1044")
@@ -376,7 +376,7 @@ async fn establish(
                 r,
                 "tls",
                 "skipped",
-                "未启用 TLS（MongoDB URI 以 URI 配置为准）",
+                crate::i18n::tr!("未启用 TLS（MongoDB URI 以 URI 配置为准）"),
             );
         } else {
             mark(
@@ -384,22 +384,22 @@ async fn establish(
                 "tls",
                 "ok",
                 if sql_engine && input.ssl_mode.as_deref().unwrap_or("prefer") == "prefer" {
-                    "驱动协商完成：prefer 允许回退明文"
+                    crate::i18n::tr!("驱动协商完成：prefer 允许回退明文")
                 } else {
-                    "驱动按所选模式完成 TLS 协商"
+                    crate::i18n::tr!("驱动按所选模式完成 TLS 协商")
                 },
             );
         }
     }
     if let Some(database) = input.database.as_deref().filter(|s| !s.is_empty()) {
         step(r, "database", adapter.database_info(database)).await?;
-        mark(r, "database", "ok", "默认库可访问；不代表所有表的读写权限");
+        mark(r, "database", "ok", crate::i18n::tr!("默认库可访问；不代表所有表的读写权限"));
     } else {
         mark(
             r,
             "database",
             "skipped",
-            "未指定默认库；后续操作由服务器校验对象权限",
+            crate::i18n::tr!("未指定默认库；后续操作由服务器校验对象权限"),
         );
     }
     let server_version = adapter
@@ -456,7 +456,7 @@ async fn attempt(
                 &mut r,
                 &key,
                 "failed",
-                format!("连接超时（{} 秒）", input.network.connect_timeout()),
+                crate::i18n::fmt!("连接超时（{} 秒）", input.network.connect_timeout()),
             );
             None
         }
@@ -464,7 +464,7 @@ async fn attempt(
     for s in &mut r.steps {
         if s.status == "pending" {
             s.status = "skipped".into();
-            s.message = "前序阶段未完成".into();
+            s.message = crate::i18n::tr!("前序阶段未完成").into();
         }
     }
     let _ = state;

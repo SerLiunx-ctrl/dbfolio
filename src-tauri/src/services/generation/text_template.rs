@@ -21,7 +21,7 @@ fn width(s: &str, max: usize) -> AppResult<usize> {
     s.parse::<usize>()
         .ok()
         .filter(|n| (1..=max).contains(n))
-        .ok_or_else(|| invalid(format!("模板长度应为 1–{max} 的整数")))
+        .ok_or_else(|| invalid(crate::i18n::fmt!("模板长度应为 1–{max} 的整数", max = max)))
 }
 fn token(s: &str) -> AppResult<Option<Part>> {
     let args: Vec<_> = s.split(':').collect();
@@ -42,7 +42,7 @@ fn token(s: &str) -> AppResult<Option<Part>> {
             "yyyyMMddHHmmss" => "%Y%m%d%H%M%S",
             _ => {
                 return Err(invalid(
-                    "日期模板支持 yyyyMMdd、yyyy-MM-dd、HHmmss、yyyyMMddHHmmss（UTC）",
+                    crate::i18n::tr!("日期模板支持 yyyyMMdd、yyyy-MM-dd、HHmmss、yyyyMMddHHmmss（UTC）"),
                 ))
             }
         }),
@@ -51,18 +51,18 @@ fn token(s: &str) -> AppResult<Option<Part>> {
         ["int", min, max] => {
             let min = min
                 .parse::<i64>()
-                .map_err(|_| invalid("随机整数下限必须是 64 位整数"))?;
+                .map_err(|_| invalid(crate::i18n::tr!("随机整数下限必须是 64 位整数")))?;
             let max = max
                 .parse::<i64>()
-                .map_err(|_| invalid("随机整数上限必须是 64 位整数"))?;
+                .map_err(|_| invalid(crate::i18n::tr!("随机整数上限必须是 64 位整数")))?;
             if min > max {
-                return Err(invalid("随机整数下限不能大于上限"));
+                return Err(invalid(crate::i18n::tr!("随机整数下限不能大于上限")));
             }
             Part::Integer(min, max)
         }
         ["n" | "uuid" | "uuid32" | "seeded_uuid" | "run_id" | "timestamp" | "timestamp_ms"
         | "date" | "hex" | "alnum" | "int", ..] => {
-            return Err(invalid(format!("模板变量 {{{s}}} 的参数格式不正确")))
+            return Err(invalid(crate::i18n::fmt!("模板变量 {{{s}}} 的参数格式不正确", s = s)))
         }
         _ => return Ok(None),
     };
@@ -76,7 +76,7 @@ pub fn parse(pattern: &str) -> AppResult<Vec<Part>> {
         let parsed = if let Some(tail) = rest.strip_prefix("${") {
             let end = tail
                 .find('}')
-                .ok_or_else(|| invalid("模板参数引用缺少 }"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("模板参数引用缺少 }")))?;
             Some((Part::Parameter(tail[..end].into()), end + 3))
         } else if let Some(tail) = rest.strip_prefix('{') {
             if let Some(end) = tail.find(['{', '}']) {
@@ -100,7 +100,7 @@ pub fn parse(pattern: &str) -> AppResult<Vec<Part>> {
                         | "alnum"
                         | "int"
                 ) {
-                    return Err(invalid("模板变量缺少 }"));
+                    return Err(invalid(crate::i18n::tr!("模板变量缺少 }")));
                 }
                 None
             }
@@ -138,7 +138,7 @@ pub fn render(
             Part::Parameter(name) => parameters
                 .get(&name)
                 .cloned()
-                .ok_or_else(|| invalid(format!("模板参数 {name} 未设置")))?,
+                .ok_or_else(|| invalid(crate::i18n::fmt!("模板参数 {name} 未设置", name = name)))?,
             Part::Number(width) => format!("{:0width$}", u64::from(n) + 1),
             Part::Uuid(compact) => {
                 let value = cache
@@ -175,7 +175,7 @@ pub fn render(
                 .to_string(),
         };
         if out.len() + value.len() > 1024 * 1024 {
-            return Err(invalid("文本展开超过 1 MiB"));
+            return Err(invalid(crate::i18n::tr!("文本展开超过 1 MiB")));
         }
         out.push_str(&value);
     }

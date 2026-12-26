@@ -126,7 +126,7 @@ impl Output {
         crate::tasks::checkpoint()?;
         self.file
             .persist(path)
-            .map_err(|e| AppError::Internal(format!("完成文件写入失败：{}", e.error)))?;
+            .map_err(|e| AppError::Internal(crate::i18n::fmt!("完成文件写入失败：{}", e.error)))?;
         Ok(self.bytes)
     }
 }
@@ -150,7 +150,7 @@ impl Batch {
     fn push(&mut self, row: String, out: &mut Output) -> AppResult<()> {
         if row.len() > 64 * 1024 * 1024 {
             return Err(AppError::InvalidInput(
-                "单行导出 SQL 超过 64 MiB，请缩小大字段后重试".into(),
+                crate::i18n::tr!("单行导出 SQL 超过 64 MiB，请缩小大字段后重试").into(),
             ));
         }
         if !self.values.is_empty()
@@ -188,7 +188,7 @@ async fn ddl(conn: &mut sqlx::MySqlConnection, db: &str, table: &str) -> AppResu
     let query=format!("SHOW CREATE TABLE {}.{}", ident(db), ident(table));
     let row=conn.fetch_one(query.as_str()).await?;
     if let Ok(value)=row.try_get::<String,_>(1){return Ok(value);}
-    String::from_utf8(row.try_get::<Vec<u8>,_>(1)?).map_err(|_|AppError::InvalidInput("建表定义不是有效 UTF-8".into()))
+    String::from_utf8(row.try_get::<Vec<u8>,_>(1)?).map_err(|_|AppError::InvalidInput(crate::i18n::tr!("建表定义不是有效 UTF-8").into()))
 }
 
 pub(super) async fn export(
@@ -208,7 +208,7 @@ pub(super) async fn export(
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ',')
     {
-        return Err(AppError::InvalidInput("无法识别源会话 SQL_MODE".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("无法识别源会话 SQL_MODE").into()));
     }
     // Shared filter literals use MySQL backslash escaping. Only adjust this owned
     // read connection and use the same compatible mode for SHOW CREATE/replay.
@@ -228,17 +228,17 @@ pub(super) async fn export(
     tables.dedup();
     let objects = crate::services::mysql_dump::collect(&mut conn, req).await?;
     if tables.is_empty() && objects.is_empty() {
-        return Err(AppError::InvalidInput("没有可导出的数据表".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("没有可导出的数据表").into()));
     }
     for t in &tables {
         if !available.contains_key(t) {
-            return Err(AppError::InvalidInput(format!(
-                "表 {t} 不存在、无权限或不是普通数据表"
+            return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                "表 {t} 不存在、无权限或不是普通数据表", t = t
             )));
         }
     }
     if req.filters.keys().any(|t| !tables.contains(t)) {
-        return Err(AppError::InvalidInput("筛选条件包含未选择的数据表".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("筛选条件包含未选择的数据表").into()));
     }
     if req.mode != "structure" && req.consistent_snapshot {
         if tables
@@ -246,7 +246,7 @@ pub(super) async fn export(
             .any(|t| !available[t].eq_ignore_ascii_case("InnoDB"))
         {
             return Err(AppError::InvalidInput(
-                "一致性快照仅支持 InnoDB 表；请排除其他引擎表或关闭快照选项".into(),
+                crate::i18n::tr!("一致性快照仅支持 InnoDB 表；请排除其他引擎表或关闭快照选项").into(),
             ));
         }
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ").await?;
@@ -262,7 +262,7 @@ pub(super) async fn export(
             .unwrap_or(Path::new("."))
     };
     if !parent.is_dir() {
-        return Err(AppError::InvalidInput("输出目录不存在".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("输出目录不存在").into()));
     }
     let staging = if req.split_files {
         Some(
@@ -296,7 +296,7 @@ pub(super) async fn export(
         crate::tasks::progress(
             at as u64,
             Some(tables.len() as u64),
-            format!("正在导出 {table} · {count} 行 · {bytes} 字节"),
+            crate::i18n::fmt!("正在导出 {table} · {count} 行 · {bytes} 字节", table = table, count = count, bytes = bytes),
         );
         let original = ddl(&mut conn, &req.database, table).await?;
         signatures.push((table.clone(), ddl_signature(&original)));
@@ -332,8 +332,8 @@ pub(super) async fn export(
                 .map(|r| (text(r, "COLUMN_NAME"), text(r, "DATA_TYPE")))
                 .collect();
             if columns.is_empty() {
-                return Err(AppError::InvalidInput(format!(
-                    "表 {table} 没有可写入的普通字段"
+                return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                    "表 {table} 没有可写入的普通字段", table = table
                 )));
             }
             let filter = if let Some(f) = req.filters.get(table) {
@@ -343,7 +343,7 @@ pub(super) async fn export(
                         .iter()
                         .any(|c| !filter_columns.contains(&c.column))
                 {
-                    return Err(AppError::InvalidInput(format!("表 {table} 的筛选条件无效")));
+                    return Err(AppError::InvalidInput(crate::i18n::fmt!("表 {table} 的筛选条件无效", table = table)));
                 }
                 crate::services::query::build_where_clause(adapter, &f.conditions, &f.conjunction)?
             } else {
@@ -377,8 +377,8 @@ pub(super) async fn export(
                 crate::tasks::checkpoint()?;
                 let values = (0..columns.len())
                     .map(|i| row.try_get::<String, _>(i).or_else(|_|row.try_get::<Vec<u8>,_>(i).and_then(|bytes|String::from_utf8(bytes).map_err(|e|sqlx::Error::Decode(Box::new(e))))))
-                    .enumerate().map(|(i, value)| value.map_err(|e| AppError::InvalidInput(format!(
-                        "表 {table} 的字段 {}（{}）无法生成无损 SQL 值，未发布导出文件：{e}", columns[i].0, columns[i].1))))
+                    .enumerate().map(|(i, value)| value.map_err(|e| AppError::InvalidInput(crate::i18n::fmt!(
+                        "表 {table} 的字段 {}（{}）无法生成无损 SQL 值，未发布导出文件：{e}", columns[i].0, columns[i].1, table = table, e = e))))
                     .collect::<Result<Vec<_>, _>>()?;
                 batch.push(format!("({})", values.join(", ")), output)?;
                 count += 1;
@@ -386,9 +386,9 @@ pub(super) async fn export(
                     crate::tasks::progress(
                         at as u64,
                         Some(tables.len() as u64),
-                        format!(
+                        crate::i18n::fmt!(
                             "{table} · 已导出 {count} 行 · {} 字节",
-                            bytes + output.bytes
+                            bytes + output.bytes, table = table, count = count
                         ),
                     );
                 }
@@ -414,14 +414,14 @@ pub(super) async fn export(
             manifest.push(serde_json::json!({"kind":item.object.kind,"name":item.object.name,"file":name}));
         }else{combined.as_mut().unwrap().write(&sql)?;}
         let latest=crate::services::mysql_objects::definition(&mut conn,&req.database,&item.object.kind,&item.object.name).await?;
-        if latest.sql!=item.definition.sql {return Err(AppError::InvalidInput(format!("对象 {} 在导出期间变化，未发布文件",item.object.name)));}
+        if latest.sql!=item.definition.sql {return Err(AppError::InvalidInput(crate::i18n::fmt!("对象 {} 在导出期间变化，未发布文件",item.object.name)));}
     }
     // Refuse to publish if DDL changed while reading data; do not replace an existing export.
     for (table, signature) in signatures {
         crate::tasks::checkpoint()?;
         if ddl_signature(&ddl(&mut conn, &req.database, &table).await?) != signature {
-            return Err(AppError::InvalidInput(format!(
-                "表 {table} 在导出期间结构发生变化，未生成正式文件，请重试"
+            return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                "表 {table} 在导出期间结构发生变化，未生成正式文件，请重试", table = table
             )));
         }
     }
@@ -432,7 +432,7 @@ pub(super) async fn export(
     pool.close().await;
     crate::tasks::checkpoint()?;
     let path = if let Some(staging) = staging {
-        let manifest=serde_json::to_vec_pretty(&serde_json::json!({"database":req.database,"targetDatabase":target_db,"mode":req.mode,"objects":manifest,"note":"按文件编号导入。先表结构和数据，再函数、过程、视图、触发器和事件；动态 SQL 字符串不重写"})).unwrap();
+        let manifest=serde_json::to_vec_pretty(&serde_json::json!({"database":req.database,"targetDatabase":target_db,"mode":req.mode,"objects":manifest,"note":crate::i18n::tr!("按文件编号导入。先表结构和数据，再函数、过程、视图、触发器和事件；动态 SQL 字符串不重写")})).unwrap();
         std::fs::write(staging.path().join("manifest.json"), &manifest)?;
         bytes += manifest.len() as u64;
         let path = parent.join(format!(
@@ -452,7 +452,7 @@ pub(super) async fn export(
     crate::tasks::progress(
         tables.len() as u64,
         Some(tables.len() as u64),
-        format!("导出完成 · {count} 行 · {bytes} 字节"),
+        crate::i18n::fmt!("导出完成 · {count} 行 · {bytes} 字节", count = count, bytes = bytes),
     );
     Ok(SqlExportResult {
         path: path.to_string_lossy().into_owned(),

@@ -41,7 +41,7 @@ fn validate(d: &Document) -> AppResult<()> {
         || d.entries.len() > 300
         || serde_json::to_vec(d)?.len() > 20 * 1024 * 1024
     {
-        return Err(invalid("字典范围或大小无效"));
+        return Err(invalid(crate::i18n::tr!("字典范围或大小无效")));
     }
     let mut seen = HashSet::new();
     let mut count = 0;
@@ -53,11 +53,11 @@ fn validate(d: &Document) -> AppResult<()> {
                 .keys()
                 .any(|k| !e.meta.columns.iter().any(|c| &c.name == k))
         {
-            return Err(invalid("字典对象重复或本地说明字段无效"));
+            return Err(invalid(crate::i18n::tr!("字典对象重复或本地说明字段无效")));
         }
     }
     if count > 30000 {
-        return Err(invalid("字典字段过多，请缩小范围"));
+        return Err(invalid(crate::i18n::tr!("字典字段过多，请缩小范围")));
     }
     Ok(())
 }
@@ -105,16 +105,16 @@ fn sections(e: &Entry) -> Vec<(&'static str, Vec<&'static str>, Vec<Vec<String>>
                 c.ordinal.to_string(),
                 c.name.clone(),
                 c.raw_type.clone(),
-                if c.nullable { "是" } else { "否" }.into(),
+                if c.nullable { crate::i18n::tr!("是") } else { crate::i18n::tr!("否") }.into(),
                 opt(&c.default_value),
                 if e.meta.primary_key.contains(&c.name) {
-                    "主键"
+                    crate::i18n::tr!("主键")
                 } else {
                     ""
                 }
                 .into(),
-                if c.auto_increment { "是" } else { "否" }.into(),
-                if c.unsigned { "是" } else { "否" }.into(),
+                if c.auto_increment { crate::i18n::tr!("是") } else { crate::i18n::tr!("否") }.into(),
+                if c.unsigned { crate::i18n::tr!("是") } else { crate::i18n::tr!("否") }.into(),
                 opt(&c.charset),
                 opt(&c.collation),
                 opt(&c.comment),
@@ -130,11 +130,11 @@ fn sections(e: &Entry) -> Vec<(&'static str, Vec<&'static str>, Vec<Vec<String>>
             vec![
                 i.name.clone(),
                 if i.primary {
-                    "主键"
+                    crate::i18n::tr!("主键")
                 } else if i.unique {
-                    "唯一"
+                    crate::i18n::tr!("唯一")
                 } else {
-                    "普通"
+                    crate::i18n::tr!("普通")
                 }
                 .into(),
                 i.columns
@@ -179,7 +179,7 @@ fn sections(e: &Entry) -> Vec<(&'static str, Vec<&'static str>, Vec<Vec<String>>
                     .iter()
                     .map(|c| {
                         if c.is_empty() {
-                            "隐式主键"
+                            crate::i18n::tr!("隐式主键")
                         } else {
                             c.as_str()
                         }
@@ -193,45 +193,45 @@ fn sections(e: &Entry) -> Vec<(&'static str, Vec<&'static str>, Vec<Vec<String>>
         .collect();
     vec![
         (
-            "字段",
+            crate::i18n::tr!("字段"),
             vec![
-                "序号",
-                "名称",
-                "类型",
-                "可空",
-                "默认值",
-                "键",
-                "自动增长",
-                "无符号",
-                "字符集",
-                "排序规则",
-                "数据库注释",
-                "本地说明",
+                crate::i18n::tr!("序号"),
+                crate::i18n::tr!("名称"),
+                crate::i18n::tr!("类型"),
+                crate::i18n::tr!("可空"),
+                crate::i18n::tr!("默认值"),
+                crate::i18n::tr!("键"),
+                crate::i18n::tr!("自动增长"),
+                crate::i18n::tr!("无符号"),
+                crate::i18n::tr!("字符集"),
+                crate::i18n::tr!("排序规则"),
+                crate::i18n::tr!("数据库注释"),
+                crate::i18n::tr!("本地说明"),
             ],
             columns,
         ),
         (
-            "索引",
-            vec!["名称", "类型", "列", "方法", "注释", "定义"],
+            crate::i18n::tr!("索引"),
+            vec![crate::i18n::tr!("名称"), crate::i18n::tr!("类型"), crate::i18n::tr!("列"), crate::i18n::tr!("方法"), crate::i18n::tr!("注释"), crate::i18n::tr!("定义")],
             indexes,
         ),
         (
-            "外键",
-            vec!["名称", "列", "引用对象", "引用列", "删除规则", "更新规则"],
+            crate::i18n::tr!("外键"),
+            vec![crate::i18n::tr!("名称"), crate::i18n::tr!("列"), crate::i18n::tr!("引用对象"), crate::i18n::tr!("引用列"), crate::i18n::tr!("删除规则"), crate::i18n::tr!("更新规则")],
             foreign,
         ),
     ]
 }
 pub fn markdown(d: &Document) -> String {
-    let mut out=format!("# 数据字典：{}\n\n引擎：{} · 服务器版本：{} · 采集时间：{}\n\n共 {} 个对象。分组与本地说明不修改数据库。\n\n",md(&d.database),d.engine.as_str(),md(&d.server_version),md(&d.collected_at),d.entries.len());
+    let mut out=crate::i18n::fmt!("# 数据字典：{}\n\n引擎：{} · 服务器版本：{} · 采集时间：{}\n\n共 {} 个对象。分组与本地说明不修改数据库。\n\n",md(&d.database),d.engine.as_str(),md(&d.server_version),md(&d.collected_at),d.entries.len());
     for e in &d.entries {
-        out += &format!(
+        out += &crate::i18n::fmt!(
             "## {}\n\n类型：{} · 分组：{}\n\n数据库注释：{}\n\n本地说明：{}\n\n",
             md(&full(e)),
             if e.meta.kind == crate::meta::TableKind::View {
-                "视图"
+                crate::i18n::tr!("视图")
             } else {
-                "表"
+                crate::i18n::tr!("表")
             },
             md(&e.group),
             md(&opt(&e.meta.comment)),
@@ -240,7 +240,7 @@ pub fn markdown(d: &Document) -> String {
         for (title, heads, rows) in sections(e) {
             out += &format!("### {title}\n\n");
             if rows.is_empty() {
-                out += "无。\n\n";
+                out += crate::i18n::tr!("无。\n\n");
                 continue;
             }
             out += &format!(
@@ -256,7 +256,7 @@ pub fn markdown(d: &Document) -> String {
             }
             out += "\n";
         }
-        out += "### 对象定义\n\n";
+        out += crate::i18n::tr!("### 对象定义\n\n");
         if let Some(ddl) = e.definition.as_ref().or(e.meta.raw_ddl.as_ref()) {
             for line in ddl.split('\n') {
                 out += "    ";
@@ -264,24 +264,24 @@ pub fn markdown(d: &Document) -> String {
                 out += "\n";
             }
         } else {
-            out += "当前适配器未提供对象定义。\n";
+            out += crate::i18n::tr!("当前适配器未提供对象定义。\n");
         }
         out += "\n";
     }
     out
 }
 pub fn html_document(d: &Document) -> String {
-    let mut out=format!("<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>数据字典：{}</title><style>body{{font:14px/1.6 system-ui,'Microsoft YaHei',sans-serif;margin:24px;color:#1e293b}}table{{border-collapse:collapse;width:100%;font-size:12px}}td,th{{border:1px solid #cbd5e1;padding:5px 8px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}}th{{background:#edf2f7}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;padding:12px}}section{{margin-block:28px}}.text{{white-space:pre-wrap}}nav a{{margin-right:16px}}@media print{{section{{break-before:page}}}}</style></head><body><h1>数据字典：{}</h1><p>引擎：{} · 服务器版本：{} · 采集时间：{} · {} 个对象</p><p>分组与本地说明不修改数据库。</p><nav>",html(&d.database),html(&d.database),d.engine.as_str(),html(&d.server_version),html(&d.collected_at),d.entries.len());
+    let mut out=crate::i18n::fmt!("<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>数据字典：{}</title><style>body{{font:14px/1.6 system-ui,'Microsoft YaHei',sans-serif;margin:24px;color:#1e293b}}table{{border-collapse:collapse;width:100%;font-size:12px}}td,th{{border:1px solid #cbd5e1;padding:5px 8px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}}th{{background:#edf2f7}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;padding:12px}}section{{margin-block:28px}}.text{{white-space:pre-wrap}}nav a{{margin-right:16px}}@media print{{section{{break-before:page}}}}</style></head><body><h1>数据字典：{}</h1><p>引擎：{} · 服务器版本：{} · 采集时间：{} · {} 个对象</p><p>分组与本地说明不修改数据库。</p><nav>",html(&d.database),html(&d.database),d.engine.as_str(),html(&d.server_version),html(&d.collected_at),d.entries.len());
     for (i, e) in d.entries.iter().enumerate() {
         out += &format!("<a href=\"#object-{i}\">{}</a>", html(&full(e)));
     }
     out += "</nav>";
     for (i, e) in d.entries.iter().enumerate() {
-        out+=&format!("<section id=\"object-{i}\"><h2>{}</h2><p>类型：{} · 分组：{}</p><p class=\"text\">数据库注释：{}</p><p class=\"text\">本地说明：{}</p>",html(&full(e)),if e.meta.kind==crate::meta::TableKind::View{"视图"}else{"表"},html(&e.group),html(&opt(&e.meta.comment)),html(&e.note));
+        out+=&crate::i18n::fmt!("<section id=\"object-{i}\"><h2>{}</h2><p>类型：{} · 分组：{}</p><p class=\"text\">数据库注释：{}</p><p class=\"text\">本地说明：{}</p>",html(&full(e)),if e.meta.kind==crate::meta::TableKind::View{crate::i18n::tr!("视图")}else{crate::i18n::tr!("表")},html(&e.group),html(&opt(&e.meta.comment)),html(&e.note), i = i);
         for (title, heads, rows) in sections(e) {
             out += &format!("<h3>{title}</h3>");
             if rows.is_empty() {
-                out += "<p>无。</p>";
+                out += crate::i18n::tr!("<p>无。</p>");
                 continue;
             }
             out += "<table><thead><tr>";
@@ -298,13 +298,13 @@ pub fn html_document(d: &Document) -> String {
             }
             out += "</tbody></table>";
         }
-        out += &format!(
+        out += &crate::i18n::fmt!(
             "<h3>对象定义</h3><pre>{}</pre></section>",
             html(
                 e.definition
                     .as_deref()
                     .or(e.meta.raw_ddl.as_deref())
-                    .unwrap_or("当前适配器未提供对象定义。")
+                    .unwrap_or(crate::i18n::tr!("当前适配器未提供对象定义。"))
             )
         );
     }
@@ -334,25 +334,25 @@ fn excel(d: &Document) -> AppResult<Vec<u8>> {
     let text = Format::new().set_text_wrap();
     let mut sheets: Vec<(&str, Vec<String>, Vec<Vec<String>>)> = vec![
         (
-            "对象总览",
-            vec!["对象", "类型", "业务分组", "数据库注释", "本地说明"]
+            crate::i18n::tr!("对象总览"),
+            vec![crate::i18n::tr!("对象"), crate::i18n::tr!("类型"), crate::i18n::tr!("业务分组"), crate::i18n::tr!("数据库注释"), crate::i18n::tr!("本地说明")]
                 .into_iter()
                 .map(String::from)
                 .collect(),
             vec![],
         ),
-        ("字段", vec![], vec![]),
-        ("索引", vec![], vec![]),
-        ("外键", vec![], vec![]),
-        ("对象定义", vec!["对象".into(), "定义".into()], vec![]),
+        (crate::i18n::tr!("字段"), vec![], vec![]),
+        (crate::i18n::tr!("索引"), vec![], vec![]),
+        (crate::i18n::tr!("外键"), vec![], vec![]),
+        (crate::i18n::tr!("对象定义"), vec![crate::i18n::tr!("对象").into(), crate::i18n::tr!("定义").into()], vec![]),
     ];
     for e in &d.entries {
         sheets[0].2.push(vec![
             full(e),
             if e.meta.kind == crate::meta::TableKind::View {
-                "视图"
+                crate::i18n::tr!("视图")
             } else {
-                "表"
+                crate::i18n::tr!("表")
             }
             .into(),
             e.group.clone(),
@@ -360,7 +360,7 @@ fn excel(d: &Document) -> AppResult<Vec<u8>> {
             e.note.clone(),
         ]);
         for (i, (_, heads, rows)) in sections(e).into_iter().enumerate() {
-            sheets[i + 1].1 = std::iter::once("对象".into())
+            sheets[i + 1].1 = std::iter::once(crate::i18n::tr!("对象").into())
                 .chain(heads.into_iter().map(String::from))
                 .collect();
             for row in rows {
@@ -374,7 +374,7 @@ fn excel(d: &Document) -> AppResult<Vec<u8>> {
             e.definition
                 .clone()
                 .or(e.meta.raw_ddl.clone())
-                .unwrap_or_else(|| "当前适配器未提供对象定义。".into()),
+                .unwrap_or_else(|| crate::i18n::tr!("当前适配器未提供对象定义。").into()),
         ]);
     }
     for (name, heads, rows) in sheets {
@@ -388,7 +388,7 @@ fn excel(d: &Document) -> AppResult<Vec<u8>> {
             .map_err(|e| invalid(&e.to_string()))?;
         for (i, h) in heads
             .iter()
-            .chain(std::iter::once(&"续行".to_string()))
+            .chain(std::iter::once(&crate::i18n::tr!("续行").to_string()))
             .enumerate()
         {
             sheet
@@ -433,7 +433,7 @@ pub fn validate_path(path: &str, format: &str) -> AppResult<()> {
             != format
     {
         return Err(invalid(
-            "请选择与导出格式一致的 Markdown、HTML 或 Excel 绝对路径",
+            crate::i18n::tr!("请选择与导出格式一致的 Markdown、HTML 或 Excel 绝对路径"),
         ));
     }
     Ok(())
@@ -444,27 +444,27 @@ pub fn render(d: &Document, format: &str) -> AppResult<Vec<u8>> {
         "md" => markdown(d).into_bytes(),
         "html" => html_document(d).into_bytes(),
         "xlsx" => excel(d)?,
-        _ => return Err(invalid("字典格式无效")),
+        _ => return Err(invalid(crate::i18n::tr!("字典格式无效"))),
     };
     if bytes.len() > 64 * 1024 * 1024 {
-        return Err(invalid("导出文件超过 64 MiB，请缩小范围"));
+        return Err(invalid(crate::i18n::tr!("导出文件超过 64 MiB，请缩小范围")));
     }
     Ok(bytes)
 }
 pub fn write(path: &str, bytes: &[u8], format: &str) -> AppResult<usize> {
     validate_path(path, format)?;
     if bytes.len() > 64 * 1024 * 1024 {
-        return Err(invalid("导出文件超过 64 MiB，请缩小范围"));
+        return Err(invalid(crate::i18n::tr!("导出文件超过 64 MiB，请缩小范围")));
     }
     let path = Path::new(path);
-    let parent = path.parent().ok_or_else(|| invalid("导出路径无效"))?;
+    let parent = path.parent().ok_or_else(|| invalid(crate::i18n::tr!("导出路径无效")))?;
     let mut temp =
         tempfile::NamedTempFile::new_in(parent).map_err(|e| AppError::Message(e.to_string()))?;
     temp.write_all(bytes)
         .and_then(|_| temp.as_file().sync_all())
         .map_err(|e| AppError::Message(e.to_string()))?;
     temp.persist(path)
-        .map_err(|e| AppError::Message(format!("导出失败，原文件未修改：{e}")))?;
+        .map_err(|e| AppError::Message(crate::i18n::fmt!("导出失败，原文件未修改：{e}", e = e)))?;
     Ok(bytes.len())
 }
 #[cfg(test)]
@@ -496,6 +496,21 @@ mod tests {
             }],
         }
     }
+    #[test]
+    fn english_headings_preserve_chinese_schema_names_and_notes() {
+        crate::i18n::test_english();
+        let d = document(Engine::Mysql);
+        let html = html_document(&d);
+        assert!(html.contains(r#"<html lang="en">"#));
+        assert!(html.contains("Database comment: "));
+        assert!(html.contains("Local notes: 本地说明"));
+        assert!(html.contains("复合索引"));
+        assert!(html.contains("default-src 'none'"));
+        assert!(!html.contains("<script>"));
+        assert!(markdown(&d).contains("Data dictionary: 库"));
+        assert!(excel(&d).is_ok());
+    }
+
     #[test]
     fn safe_exports_preserve_metadata_and_atomic_files() {
         let directory = tempfile::tempdir().unwrap();

@@ -72,17 +72,17 @@ pub async fn save(
     p.model = p.model.trim().into();
     validate(&p)?;
     if p.model.is_empty() {
-        return Err(invalid("请选择模型，获取不到列表时可手动填写模型 ID"));
+        return Err(invalid(crate::i18n::tr!("请选择模型，获取不到列表时可手动填写模型 ID")));
     }
     let _lock = CONFIG_LOCK.lock().await;
     let mut values = providers(state).await?;
     if !values.iter().any(|v| v.id == p.id) && values.len() >= 20 {
-        return Err(invalid("最多配置 20 个 AI 服务"));
+        return Err(invalid(crate::i18n::tr!("最多配置 20 个 AI 服务")));
     }
     let old = read_key(&p.id)?;
     if let Some(k) = &key {
         if k.len() > 8192 || k.contains(['\n', '\r']) {
-            return Err(invalid("API Key 格式无效"));
+            return Err(invalid(crate::i18n::tr!("API Key 格式无效")));
         }
         write_key(&p.id, Some(k))?;
     }
@@ -134,12 +134,12 @@ pub async fn selected(state: &AppState, id: &str, model: Option<&str>) -> AppRes
         .await?
         .into_iter()
         .find(|p| p.id == id)
-        .ok_or_else(|| invalid("请先在设置中配置 AI 服务"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("请先在设置中配置 AI 服务")))?;
     if let Some(model) = model.filter(|s| !s.trim().is_empty()) {
         p.model = model.into();
     }
     if p.model.trim().is_empty() {
-        return Err(invalid("请先选择生成模型"));
+        return Err(invalid(crate::i18n::tr!("请先选择生成模型")));
     }
     validate(&p)?;
     Ok(p)
@@ -171,7 +171,7 @@ async fn transport(
         REQUESTS
             .acquire()
             .await
-            .map_err(|_| invalid("AI 请求队列已关闭"))
+            .map_err(|_| invalid(crate::i18n::tr!("AI 请求队列已关闭")))
     })
     .await?;
     let client = reqwest::Client::builder()
@@ -179,7 +179,7 @@ async fn transport(
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(p.timeout_seconds))
         .build()
-        .map_err(|_| invalid("无法初始化 AI HTTP 客户端"))?;
+        .map_err(|_| invalid(crate::i18n::tr!("无法初始化 AI HTTP 客户端")))?;
     let url = format!("{}/{}", p.base_url.trim_end_matches('/'), path);
     let mut r = if let Some(body) = body {
         client.post(url).json(&body)
@@ -198,9 +198,9 @@ async fn transport(
     let result = cancellable(async {
         let mut response = r.send().await.map_err(|e| {
             invalid(if e.is_timeout() {
-                "AI 请求超时；可缩短内容或增加超时"
+                crate::i18n::tr!("AI 请求超时；可缩短内容或增加超时")
             } else {
-                "AI 服务连接失败；请检查地址、证书及网络"
+                crate::i18n::tr!("AI 服务连接失败；请检查地址、证书及网络")
             })
         })?;
         code = response.status().as_u16();
@@ -220,7 +220,7 @@ async fn transport(
         while let Some(chunk) = response
             .chunk()
             .await
-            .map_err(|_| invalid("AI 响应读取中断；可查看已接收内容"))?
+            .map_err(|_| invalid(crate::i18n::tr!("AI 响应读取中断；可查看已接收内容")))?
         {
             let remaining = limit.saturating_sub(received);
             received += chunk.len();
@@ -233,9 +233,9 @@ async fn transport(
             if received > limit {
                 limited = true;
                 return Err(invalid(if streamed {
-                    "AI 流式传输超过 32 MiB（含协议开销），已停止接收；可查看已收到的响应"
+                    crate::i18n::tr!("AI 流式传输超过 32 MiB（含协议开销），已停止接收；可查看已收到的响应")
                 } else {
-                    "AI HTTP 响应超过 2 MiB，已停止接收；可查看已收到的响应"
+                    crate::i18n::tr!("AI HTTP 响应超过 2 MiB，已停止接收；可查看已收到的响应")
                 }));
             }
             if streamed && decoder.is_done() {
@@ -243,15 +243,15 @@ async fn transport(
             }
         }
         if !success {
-            return Err(AppError::Message(format!(
+            return Err(AppError::Message(crate::i18n::fmt!(
                 "AI 服务返回 HTTP {}：{}",
                 code,
                 match code {
-                    401 | 403 => "请检查密钥与模型权限",
-                    404 => "请检查基础地址、模型及接口路径",
-                    429 => "请求限流或额度不足，请稍后重试",
-                    400 | 422 => "请求参数或输出格式不受支持，可调整格式或关闭流式",
-                    _ => "服务异常；本次不会自动重试",
+                    401 | 403 => crate::i18n::tr!("请检查密钥与模型权限"),
+                    404 => crate::i18n::tr!("请检查基础地址、模型及接口路径"),
+                    429 => crate::i18n::tr!("请求限流或额度不足，请稍后重试"),
+                    400 | 422 => crate::i18n::tr!("请求参数或输出格式不受支持，可调整格式或关闭流式"),
+                    _ => crate::i18n::tr!("服务异常；本次不会自动重试"),
                 }
             )));
         }
@@ -259,7 +259,7 @@ async fn transport(
             return decoder.finish(output.as_deref_mut().unwrap());
         }
         let value: Value = serde_json::from_slice(&bytes)
-            .map_err(|_| invalid("服务未返回合法 JSON；可查看 AI 响应检查内容"))?;
+            .map_err(|_| invalid(crate::i18n::tr!("服务未返回合法 JSON；可查看 AI 响应检查内容")))?;
         if let (Some(out), Some(content)) = (
             output.as_deref_mut(),
             value["choices"][0]["message"]["content"].as_str(),
@@ -284,7 +284,7 @@ async fn transport(
         let content_bytes = text.len();
         let redact = |value: String| {
             if let Some(key) = key.filter(|s| !s.is_empty()) {
-                value.replace(key, "[已隐藏密钥]")
+                value.replace(key, crate::i18n::tr!("[已隐藏密钥]"))
             } else {
                 value
             }
@@ -293,9 +293,9 @@ async fn transport(
             text: redact(text),
             diagnostic: redact(decoder.diagnostic.clone()),
             format: if streamed || content.is_some() {
-                "AI 正文"
+                crate::i18n::tr!("AI 正文")
             } else {
-                "HTTP 响应正文"
+                crate::i18n::tr!("HTTP 响应正文")
             }
             .into(),
             status: code,
@@ -325,7 +325,7 @@ pub async fn models(p: &Provider, key: Option<String>) -> AppResult<Vec<String>>
     let data = value
         .get("data")
         .and_then(Value::as_array)
-        .ok_or_else(|| invalid("模型列表缺少 data 数组；可手动填写模型 ID"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("模型列表缺少 data 数组；可手动填写模型 ID")))?;
     let mut ids: Vec<String> = data
         .iter()
         .filter_map(|v| v["id"].as_str())
@@ -371,15 +371,15 @@ pub fn parse_completion(value: &Value) -> AppResult<AiResult> {
         .is_some_and(|s| s != "stop")
     {
         return Err(invalid(
-            "AI 输出被截断或拒绝，未采用结果；请减少内容或增加输出上限",
+            crate::i18n::tr!("AI 输出被截断或拒绝，未采用结果；请减少内容或增加输出上限"),
         ));
     }
     if !choice["message"]["refusal"].is_null() {
-        return Err(invalid("模型拒绝了本次请求"));
+        return Err(invalid(crate::i18n::tr!("模型拒绝了本次请求")));
     }
     let content = choice["message"]["content"]
         .as_str()
-        .ok_or_else(|| invalid("AI 响应缺少文本内容"))?
+        .ok_or_else(|| invalid(crate::i18n::tr!("AI 响应缺少文本内容")))?
         .trim();
     let content = content
         .strip_prefix("```json")
@@ -387,7 +387,7 @@ pub fn parse_completion(value: &Value) -> AppResult<AiResult> {
         .map(|s| s.trim().trim_end_matches("```").trim())
         .unwrap_or(content);
     let result = serde_json::from_str(content)
-        .map_err(|_| invalid("模型输出不是有效 JSON，结果未采用；请调整要求后重试"))?;
+        .map_err(|_| invalid(crate::i18n::tr!("模型输出不是有效 JSON，结果未采用；请调整要求后重试")))?;
     Ok(AiResult {
         value: result,
         usage: Usage {
@@ -460,7 +460,7 @@ fn completion_body(
     schema: Option<Value>,
 ) -> AppResult<Value> {
     if prompt.len() > 128 * 1024 {
-        return Err(invalid("AI 输入超过 128 KiB，请减少字段或提示词"));
+        return Err(invalid(crate::i18n::tr!("AI 输入超过 128 KiB，请减少字段或提示词")));
     }
     completion_body_unbounded(p, system, prompt, schema)
 }
@@ -471,7 +471,7 @@ fn completion_body_unbounded(
     schema: Option<Value>,
 ) -> AppResult<Value> {
     if p.model.trim().is_empty() {
-        return Err(invalid("请选择模型"));
+        return Err(invalid(crate::i18n::tr!("请选择模型")));
     }
     let mut body = json!({"model":p.model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}],"stream":false});
     // Omit unset options so existing providers retain their server defaults.
@@ -492,7 +492,7 @@ fn completion_body_unbounded(
 pub async fn test(p: &Provider, key: Option<String>) -> AppResult<AiResult> {
     let result=completion(p,key,"Return only JSON.","Return {\"ok\":true}.",Some(json!({"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"],"additionalProperties":false}))).await?;
     if result.value["ok"] != true {
-        return Err(invalid("模型可连接，但未返回约定的测试结果"));
+        return Err(invalid(crate::i18n::tr!("模型可连接，但未返回约定的测试结果")));
     }
     Ok(result)
 }

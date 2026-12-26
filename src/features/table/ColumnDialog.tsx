@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import { renderTypeOptions } from "./TypeOptions";
 import { availableTypeOptions, defaultColumnType, hasLength, hasPrecision, hasTimePrecision, supportsIdentity, typeHint } from "./columnTypes";
@@ -234,7 +235,7 @@ export function ColumnDialog({
       setStatements(await api.ddlPreview(sessionId, database, ddlSpec));
       setStep("preview");
     } catch (error) {
-      notify.error(error, "生成预览失败");
+      notify.error(error, tr("生成预览失败"));
     } finally {
       setBusy(false);
     }
@@ -245,11 +246,11 @@ export function ColumnDialog({
     setBusy(true);
     try {
       await api.ddlApply(sessionId, database, ddlSpec);
-      notify.success(mode === "add" ? "列已添加" : "列已修改", `${table}.${spec.name}`);
+      notify.success(mode === "add" ? tr("列已添加") : tr("列已修改"), `${table}.${spec.name}`);
       onDone();
       onClose();
     } catch (error) {
-      notify.error(error, "执行失败");
+      notify.error(error, tr("执行失败"));
     } finally {
       setBusy(false);
     }
@@ -270,18 +271,18 @@ export function ColumnDialog({
     >
       <DialogSurface style={{ maxWidth: "560px" }}>
         <DialogBody>
-          <DialogTitle>{mode === "add" ? "添加列" : `编辑列 · ${initial?.name}`}</DialogTitle>
+          <DialogTitle>{mode === "add" ? tr("添加列") : tr("编辑列 · {0}", initial?.name)}</DialogTitle>
           <DialogContent>
             {step === "form" ? (
               <div className={styles.form}>
-                <Field label="列名" required>
+                <Field label={tr("列名")} required>
                   <Input
                     value={spec.name}
                     disabled={mode === "edit"}
                     onChange={(_, data) => setSpec({ ...spec, name: data.value })}
                   />
                 </Field>
-                <Field label={`类型（${engine}）`} hint={<details><summary>类型说明</summary>{typeHint(engine)}</details>}>
+                <Field label={tr("类型（{0}）", engine)} hint={<details><summary>{tr("类型说明")}</summary>{typeHint(engine)}</details>}>
                   <Dropdown
                     selectedOptions={[spec.dataType]}
                     value={selectedType?.label??spec.dataType}
@@ -296,10 +297,10 @@ export function ColumnDialog({
                     {renderTypeOptions(engine, spec.dataType,typeCatalog.catalog)}
                   </Dropdown>
                 </Field>
-                {!spec.preserveType&&selectedType?.arguments==='values'&&<Field label="集合值"><Input value={typeArguments} onChange={(_,data)=>setTypeArguments(data.value)} placeholder="'值1','值2'"/></Field>}
+                {!spec.preserveType&&selectedType?.arguments==='values'&&<Field label={tr("集合值")}><Input value={typeArguments} onChange={(_,data)=>setTypeArguments(data.value)} placeholder={tr("'值1','值2'")}/></Field>}
                 {isDecimal ? (
                   <div className={styles.row}>
-                    <Field label="精度">
+                    <Field label={tr("精度")}>
                       <Input
                         value={String(spec.precision ?? "")}
                         onChange={(_, data) =>
@@ -307,7 +308,7 @@ export function ColumnDialog({
                         }
                       />
                     </Field>
-                    <Field label="小数位">
+                    <Field label={tr("小数位")}>
                       <Input
                         value={String(spec.scale ?? "")}
                         onChange={(_, data) =>
@@ -317,7 +318,7 @@ export function ColumnDialog({
                     </Field>
                   </div>
                 ) : isLength ? (
-                  <Field label={selectedType?.arguments==='dimensions'?'向量维度':'长度'}>
+                  <Field label={selectedType?.arguments==='dimensions'?tr("向量维度"):tr("长度")}>
                     <Input
                       value={String(spec.length ?? "")}
                       onChange={(_, data) =>
@@ -326,7 +327,7 @@ export function ColumnDialog({
                     />
                   </Field>
                 ) : isTemporal ? (
-                  <Field label="小数秒精度">
+                  <Field label={tr("小数秒精度")}>
                     <Input
                       value={String(spec.precision ?? 0)}
                       onChange={(_, data) =>
@@ -335,14 +336,14 @@ export function ColumnDialog({
                     />
                   </Field>
                 ) : null}
-                <Field label="默认值（留空表示无；字符串将自动加引号）">
+                <Field label={tr("默认值（留空表示无；字符串将自动加引号）")}>
                   <Input
                     value={spec.defaultValue ?? ""}
                     onChange={(_, data) => setSpec({ ...spec, defaultValue: data.value })}
                   />
                 </Field>
                 {engine === "mysql" && (
-                  <Field label="注释">
+                  <Field label={tr("注释")}>
                     <Input
                       value={spec.comment ?? ""}
                       onChange={(_, data) => setSpec({ ...spec, comment: data.value })}
@@ -351,19 +352,19 @@ export function ColumnDialog({
                 )}
                 <div className={styles.switches}>
                   <Switch
-                    label="允许 NULL"
+                    label={tr("允许 NULL")}
                     checked={spec.nullable}
                     onChange={(_, data) => setSpec({ ...spec, nullable: data.checked })}
                   />
                   <Switch
-                    label="自增"
+                    label={tr("自增")}
                     disabled={engine === "sqlite" || !supportsIdentity(engine, spec.dataType.toLowerCase())}
                     checked={spec.autoIncrement}
                     onChange={(_, data) => setSpec({ ...spec, autoIncrement: data.checked })}
                   />
                   {mode === "edit" && (
                     <Checkbox
-                      label="设为主键"
+                      label={tr("设为主键")}
                       checked={spec.primaryKey}
                       onChange={(_, data) =>
                         setSpec({ ...spec, primaryKey: Boolean(data.checked) })
@@ -385,32 +386,24 @@ export function ColumnDialog({
           <DialogActions>
             {step === "form" ? (
               <>
-                <Button appearance="secondary" onClick={onClose}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   disabled={!canNext || busy}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void goPreview()}
-                >
-                  下一步：预览 SQL
-                </Button>
+                >{tr("下一步：预览 SQL")}</Button>
               </>
             ) : (
               <>
-                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>
-                  上一步
-                </Button>
+                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>{tr("上一步")}</Button>
                 <Button
                   appearance="primary"
                   disabled={readOnly || busy}
-                  title={readOnly?"只读会话不能修改结构":undefined}
+                  title={readOnly?tr("只读会话不能修改结构"):undefined}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void apply()}
-                >
-                  执行
-                </Button>
+                >{tr("执行")}</Button>
               </>
             )}
           </DialogActions>

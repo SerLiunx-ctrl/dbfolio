@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   Badge,
   Button,
@@ -181,7 +182,7 @@ export function RedisOverview({ tab }: Props) {
       const sections = [...new Set(entries.map((entry) => entry.section))];
       setCollapsed(new Set(sections.filter((section) => !DEFAULT_EXPANDED.has(section))));
     } catch (error) {
-      notify.error(error, "读取 Redis 信息失败");
+      notify.error(error, tr("读取 Redis 信息失败"));
     } finally {
       setLoading(false);
     }
@@ -207,14 +208,14 @@ export function RedisOverview({ tab }: Props) {
     hits + misses > 0 ? `${((hits / (hits + misses)) * 100).toFixed(1)}%` : "—";
 
   const cards: Array<{ label: string; value: string }> = [
-    { label: "版本", value: pick(info, "redis_version") ?? "—" },
-    { label: "模式", value: pick(info, "redis_mode") ?? "—" },
-    { label: "运行时间", value: `${pick(info, "uptime_in_days") ?? "—"} 天` },
-    { label: "客户端连接", value: pick(info, "connected_clients") ?? "—" },
-    { label: "内存占用", value: pick(info, "used_memory_human") ?? "—" },
-    { label: "最大内存", value: pick(info, "maxmemory_human") ?? "不限" },
-    { label: "总连接数", value: pick(info, "total_connections_received") ?? "—" },
-    { label: "缓存命中率", value: hitRate },
+    { label: tr("版本"), value: pick(info, "redis_version") ?? "—" },
+    { label: tr("模式"), value: pick(info, "redis_mode") ?? "—" },
+    { label: tr("运行时间"), value: tr("{0} 天", pick(info, "uptime_in_days") ?? "—") },
+    { label: tr("客户端连接"), value: pick(info, "connected_clients") ?? "—" },
+    { label: tr("内存占用"), value: pick(info, "used_memory_human") ?? "—" },
+    { label: tr("最大内存"), value: pick(info, "maxmemory_human") ?? tr("不限") },
+    { label: tr("总连接数"), value: pick(info, "total_connections_received") ?? "—" },
+    { label: tr("缓存命中率"), value: hitRate },
   ];
 
   const toggleSection = (section: string) => {
@@ -229,7 +230,7 @@ export function RedisOverview({ tab }: Props) {
   if (loading && info.length === 0) {
     return (
       <div className={styles.centered}>
-        <Spinner label="读取 Redis 服务器信息…" />
+        <Spinner label={tr("读取 Redis 服务器信息…")} />
       </div>
     );
   }
@@ -237,7 +238,7 @@ export function RedisOverview({ tab }: Props) {
   return (
     <div className={styles.wrap}>
       <div className={styles.toolbar}>
-        <span className={styles.title}>Redis 概览</span>
+        <span className={styles.title}>{tr("Redis 概览")}</span>
         <Badge appearance="tint" color="brand" size="small">
           {pick(info, "redis_version") ?? "unknown"}
         </Badge>
@@ -247,26 +248,20 @@ export function RedisOverview({ tab }: Props) {
           appearance="subtle"
           disabled={loading}
           onClick={() => setCollapsed(new Set())}
-        >
-          展开全部
-        </Button>
+        >{tr("展开全部")}</Button>
         <Button
           size="small"
           appearance="subtle"
           disabled={loading}
           onClick={() => setCollapsed(new Set(sections.map(([section]) => section)))}
-        >
-          折叠全部
-        </Button>
+        >{tr("折叠全部")}</Button>
         <Button
           size="small"
           appearance="subtle"
           icon={loading ? <Spinner size="tiny" /> : <ArrowClockwiseRegular />}
           disabled={loading}
           onClick={() => void load()}
-        >
-          刷新
-        </Button>
+        >{tr("刷新")}</Button>
       </div>
 
       <div className={styles.cards}>
@@ -291,7 +286,7 @@ export function RedisOverview({ tab }: Props) {
               )}
               <span className={styles.sectionTitle}>{label}</span>
               {original && <span className={styles.sectionOriginal}>{original}</span>}
-              <span className={styles.sectionCount}>{entries.length} 项</span>
+              <span className={styles.sectionCount}>{entries.length}{tr(" 项")}</span>
             </div>
             {!isCollapsed && (
               <div className={styles.entries}>
@@ -299,7 +294,7 @@ export function RedisOverview({ tab }: Props) {
                   const item = keyLabel(entry.key);
                   return (
                     <div key={entry.key} className={styles.entry}>
-                      <span className={styles.entryKey} title={`${item.label}（${entry.key}）`}>
+                      <span className={styles.entryKey} title={tr("{0}（{1}）", item.label, entry.key)}>
                         {item.label}
                         {item.original && (
                           <span className={styles.entryOriginal}>{item.original}</span>

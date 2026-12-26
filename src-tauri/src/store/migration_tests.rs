@@ -49,7 +49,10 @@ fn sample() -> ConfigBundle {
         exported_at: "2026-10-18".into(),
         sessions,
         folders: vec!["开发".into(), "空分组".into()],
-        preferences: BTreeMap::from([("ui_theme".into(), "dark".into())]),
+        preferences: BTreeMap::from([
+            ("ui_theme".into(), "dark".into()),
+            ("ui_language".into(), "en".into()),
+        ]),
         favorites: vec![
             json!({"id":1,"sessionId":"source-0","database":"demo","sql":"SELECT '中文', 9007199254740993","success":true,"rowsAffected":1,"durationMs":1,"errorCode":null,"executedAt":"2026-10-18"}),
         ],
@@ -124,6 +127,7 @@ async fn roundtrip_all_engines_remaps_dependencies_and_excludes_unselected_secre
     };
     let exported = s.config_export(&options).await.unwrap();
     assert_eq!(exported.sessions.len(), 1);
+    assert_eq!(exported.preferences["ui_language"], "en");
     assert_eq!(exported.filters.len(), 1);
     assert_eq!(exported.filters[0]["filters"][1]["enabled"], false);
     assert_eq!(exported.filters[0]["filters"][1]["value"], "draft");
@@ -135,6 +139,7 @@ async fn roundtrip_all_engines_remaps_dependencies_and_excludes_unselected_secre
     let (_d, target) = store().await;
     apply(&target, &exported, ImportMode::Copy).await;
     assert_eq!(target.list_sessions().await.unwrap().len(), 1);
+    assert_eq!(target.get_setting("ui_language").await.unwrap().as_deref(), Some("en"));
     let restored = value(&target, LIBRARY).await;
     assert_eq!(restored["filters"][0]["filters"][1]["enabled"], false);
     assert_eq!(restored["filters"][0]["filters"][1]["value"], "draft");
@@ -228,6 +233,10 @@ async fn write_failure_rolls_back_sessions_and_every_setting() {
 
 #[test]
 fn rejects_invalid_versions_references_credentials_and_shapes() {
+    for locale in ["system", "zh-CN", "en"] {
+        assert!(validate_preference("ui_language", locale).is_ok());
+    }
+    assert!(validate_preference("ui_language", "unsupported").is_err());
     let original = sample();
     let mut b = original.clone();
     b.analyses[0]["metadataSource"] = json!({"table":"x".repeat(513),"schema":"main"});

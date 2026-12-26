@@ -27,10 +27,10 @@ pub fn render(
     position: Option<&ColumnPosition>,
 ) -> AppResult<Vec<String>> {
     if meta.kind != TableKind::Table {
-        return Err(invalid("仅普通表支持添加列"));
+        return Err(invalid(crate::i18n::tr!("仅普通表支持添加列")));
     }
     if !matches!(engine, Engine::Mysql | Engine::Postgres | Engine::Sqlite | Engine::Dameng) {
-        return Err(invalid("仅关系型数据库支持添加列"));
+        return Err(invalid(crate::i18n::tr!("仅关系型数据库支持添加列")));
     }
     if meta.columns.iter().any(|c| {
         if engine == Engine::Postgres {
@@ -39,35 +39,35 @@ pub fn render(
             c.name.eq_ignore_ascii_case(&column.name)
         }
     }) {
-        return Err(invalid("字段名已存在"));
+        return Err(invalid(crate::i18n::tr!("字段名已存在")));
     }
     if column.primary_key != (key == ColumnKey::Primary) {
-        return Err(invalid("主键设置不一致"));
+        return Err(invalid(crate::i18n::tr!("主键设置不一致")));
     }
     if key == ColumnKey::Primary && !meta.primary_key.is_empty() {
-        return Err(invalid("表已有主键，请通过索引页管理复合主键"));
+        return Err(invalid(crate::i18n::tr!("表已有主键，请通过索引页管理复合主键")));
     }
     if column.auto_increment
         && engine == Engine::Mysql
         && meta.columns.iter().any(|c| c.auto_increment)
     {
-        return Err(invalid("MySQL 每张表只能有一个自动增长字段"));
+        return Err(invalid(crate::i18n::tr!("MySQL 每张表只能有一个自动增长字段")));
     }
     if engine == Engine::Sqlite {
         if key == ColumnKey::Primary || column.auto_increment {
-            return Err(invalid("SQLite 追加列不能设置主键或自动增长；需要重建表"));
+            return Err(invalid(crate::i18n::tr!("SQLite 追加列不能设置主键或自动增长；需要重建表")));
         }
         if column.default_mode == "timestamp" {
             return Err(invalid(
-                "SQLite 追加列只支持常量默认值，CURRENT_TIMESTAMP 需要重建表",
+                crate::i18n::tr!("SQLite 追加列只支持常量默认值，CURRENT_TIMESTAMP 需要重建表"),
             ));
         }
         if !column.nullable && column.default_mode != "literal" {
-            return Err(invalid("SQLite 追加不可空列需要非 NULL 的常量默认值"));
+            return Err(invalid(crate::i18n::tr!("SQLite 追加不可空列需要非 NULL 的常量默认值")));
         }
     }
     if engine != Engine::Mysql && position.is_some_and(|p| p.first || p.after.is_some()) {
-        return Err(invalid("此数据库添加列仅支持追加到末尾"));
+        return Err(invalid(crate::i18n::tr!("此数据库添加列仅支持追加到末尾")));
     }
     let q = |name: &str| {
         if engine == Engine::Mysql {
@@ -89,7 +89,7 @@ pub fn render(
             add.push_str(" FIRST");
         } else if let Some(after) = &pos.after {
             if !meta.columns.iter().any(|c| &c.name == after) {
-                return Err(invalid("插入位置的字段已不存在，请刷新结构"));
+                return Err(invalid(crate::i18n::tr!("插入位置的字段已不存在，请刷新结构")));
             }
             add.push_str(&format!(" AFTER {}", q(after)));
         }

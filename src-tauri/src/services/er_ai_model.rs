@@ -152,17 +152,17 @@ pub fn check(
             .any(|k| k.len() == c.ref_columns.len() && k.iter().all(|n| c.ref_columns.contains(n)))
         {
             c.warnings
-                .push("目标字段不是已识别的完整主键或唯一键，仅建议作为业务关联".into());
+                .push(crate::i18n::tr!("目标字段不是已识别的完整主键或唯一键，仅建议作为业务关联").into());
         }
         if c.columns.iter().zip(&c.ref_columns).any(|(x, y)| {
             a.columns.iter().find(|f| &f.name == x).unwrap().kind
                 != b.columns.iter().find(|f| &f.name == y).unwrap().kind
         }) {
             c.warnings
-                .push("两端字段类型类别不同，请人工核对业务含义".into());
+                .push(crate::i18n::tr!("两端字段类型类别不同，请人工核对业务含义").into());
         }
         c.warnings
-            .push("未检查数据值、基数与引用完整性，不代表可直接建立外键".into());
+            .push(crate::i18n::tr!("未检查数据值、基数与引用完整性，不代表可直接建立外键").into());
         result.candidates.push(c);
     }
     Ok(result)

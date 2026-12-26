@@ -38,7 +38,7 @@ async fn collect(
     objects: Vec<ObjectRef>,
 ) -> AppResult<Snapshot> {
     if objects.is_empty() || objects.len() > 300 {
-        return Err(AppError::InvalidInput("请选择 1～300 个表或视图".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请选择 1～300 个表或视图").into()));
     }
     let session = state.local.get_session(&session_id).await?;
     crate::services::database_access::check(session.allowed_databases.as_deref(), &database)?;
@@ -46,7 +46,7 @@ async fn collect(
     let engine = connected.adapter.engine();
     if !engine.is_sql() {
         return Err(AppError::InvalidInput(
-            "数据字典支持 MySQL、PostgreSQL、SQLite".into(),
+            crate::i18n::tr!("数据字典支持 MySQL、PostgreSQL、SQLite").into(),
         ));
     }
     let catalog = crate::services::ai::cancellable(async {
@@ -55,7 +55,7 @@ async fn collect(
             connected.adapter.list_tables(&database),
         )
         .await
-        .map_err(|_| AppError::Message("读取对象列表超时".into()))?
+        .map_err(|_| AppError::Message(crate::i18n::tr!("读取对象列表超时").into()))?
     })
     .await?;
     let mut seen = HashSet::new();
@@ -70,13 +70,13 @@ async fn collect(
                 .any(|v| v.schema == object.schema && v.name == object.name)
         {
             return Err(AppError::InvalidInput(
-                "选定范围重复或对象已不存在，请刷新对象列表".into(),
+                crate::i18n::tr!("选定范围重复或对象已不存在，请刷新对象列表").into(),
             ));
         }
         tasks::progress(
             items.len() as u64,
             Some(objects.len() as u64),
-            format!("读取数据字典：{}", object.name),
+            crate::i18n::fmt!("读取数据字典：{}", object.name),
         );
         let result = crate::services::ai::cancellable(async {
             tokio::time::timeout(
@@ -88,7 +88,7 @@ async fn collect(
                 ),
             )
             .await
-            .map_err(|_| AppError::Message("读取结构超时".into()))?
+            .map_err(|_| AppError::Message(crate::i18n::tr!("读取结构超时").into()))?
         })
         .await;
         let (meta, error) = match result {
@@ -106,7 +106,7 @@ async fn collect(
         }
         if fields > 30000 || bytes > 16 * 1024 * 1024 {
             return Err(AppError::InvalidInput(
-                "字典超过 30000 个字段或 16 MiB，请缩小对象范围".into(),
+                crate::i18n::tr!("字典超过 30000 个字段或 16 MiB，请缩小对象范围").into(),
             ));
         }
         items.push(Item {
@@ -119,7 +119,7 @@ async fn collect(
     tasks::progress(
         items.len() as u64,
         Some(items.len() as u64),
-        "数据字典读取完成",
+        crate::i18n::tr!("数据字典读取完成"),
     );
     Ok(Snapshot {
         engine,
@@ -155,7 +155,7 @@ pub async fn dictionary_export(
         .tasks
         .scope(task_id, async {
             tasks::checkpoint()?;
-            tasks::progress(0, Some(2), "正在生成字典文档");
+            tasks::progress(0, Some(2), crate::i18n::tr!("正在生成字典文档"));
             let render_format = format.clone();
             let bytes = tauri::async_runtime::spawn_blocking(move || {
                 crate::services::dictionary::render(&document, &render_format)
@@ -164,13 +164,13 @@ pub async fn dictionary_export(
             .map_err(|e| AppError::Internal(e.to_string()))??;
             // Cancellation during rendering must not replace the destination file.
             tasks::checkpoint()?;
-            tasks::progress(1, Some(2), "正在保存字典文档");
+            tasks::progress(1, Some(2), crate::i18n::tr!("正在保存字典文档"));
             let length = tauri::async_runtime::spawn_blocking(move || {
                 crate::services::dictionary::write(&path, &bytes, &format)
             })
             .await
             .map_err(|e| AppError::Internal(e.to_string()))??;
-            tasks::progress(2, Some(2), "数据字典已导出");
+            tasks::progress(2, Some(2), crate::i18n::tr!("数据字典已导出"));
             Ok(length)
         })
         .await

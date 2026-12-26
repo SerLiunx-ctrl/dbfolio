@@ -76,7 +76,7 @@ fn inspect(
         .unwrap_or_default();
     if first == "USE" {
         if w.len() != 2 {
-            return Err(invalid("USE 必须包含一个明确的数据库名称"));
+            return Err(invalid(crate::i18n::tr!("USE 必须包含一个明确的数据库名称")));
         }
         super::database_access::check(allowed, &w[1])?;
         *current = w[1].clone();
@@ -111,8 +111,8 @@ fn inspect(
     ]
     .contains(&first.as_str())
     {
-        return Err(invalid(format!(
-            "不支持 SQL/客户端指令 {first}；SOURCE、shell、连接切换等客户端指令不会执行"
+        return Err(invalid(crate::i18n::fmt!(
+            "不支持 SQL/客户端指令 {first}；SOURCE、shell、连接切换等客户端指令不会执行", first = first
         )));
     }
     if first == "SET"
@@ -121,18 +121,18 @@ fn inspect(
             || sql.to_ascii_uppercase().contains("ANSI_QUOTES"))
     {
         return Err(invalid(
-            "导入暂不支持在脚本中启用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，请用标准转义模式导出",
+            crate::i18n::tr!("导入暂不支持在脚本中启用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，请用标准转义模式导出"),
         ));
     }
     super::database_access::sql(allowed, current, sql)?;
-    scopes.insert(format!("默认库：{current}"));
+    scopes.insert(crate::i18n::fmt!("默认库：{current}", current = current));
     if first == "SET"
         && w.iter().any(|s| {
             ["GLOBAL", "PERSIST", "PERSIST_ONLY", "GTID_PURGED"]
                 .contains(&s.to_ascii_uppercase().as_str())
         })
     {
-        scopes.insert("服务器级设置：请核对 GLOBAL / PERSIST / GTID 影响".into());
+        scopes.insert(crate::i18n::tr!("服务器级设置：请核对 GLOBAL / PERSIST / GTID 影响").into());
     }
     if ["CREATE", "ALTER", "DROP"].contains(&first.as_str())
         && w.get(1)
@@ -142,11 +142,11 @@ fn inspect(
     }
     for pair in w.windows(2) {
         if pair[1] == "." {
-            scopes.insert(format!("限定名称/别名：{}", pair[0]));
+            scopes.insert(crate::i18n::fmt!("限定名称/别名：{}", pair[0]));
         }
     }
     if scopes.len() > 1000 {
-        return Err(invalid("脚本作用范围超过 1000 项，请拆分文件"));
+        return Err(invalid(crate::i18n::tr!("脚本作用范围超过 1000 项，请拆分文件")));
     }
     Ok(())
 }
@@ -166,12 +166,12 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
     conn.close().await?;
     if mysql_script::nonstandard_quotes(&mode) {
         return Err(invalid(
-            "目标会话使用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，暂不支持该脚本解析模式",
+            crate::i18n::tr!("目标会话使用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，暂不支持该脚本解析模式"),
         ));
     }
     let path = std::path::Path::new(&request.path);
     if !path.is_absolute() || !path.is_file() {
-        return Err(invalid("请选择本机 SQL 文件"));
+        return Err(invalid(crate::i18n::tr!("请选择本机 SQL 文件")));
     }
     let bytes = std::fs::metadata(path)?.len();
     let decoded = mysql_script::decode(path, &request.encoding)?;
@@ -189,7 +189,7 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
             record.allowed_databases.as_deref(),
             &mut scopes,
         )
-        .map_err(|e| invalid(format!("第 {} 行：{e}", statement.line)))?;
+        .map_err(|e| invalid(crate::i18n::fmt!("第 {} 行：{e}", statement.line, e = e)))?;
         count += 1;
         if samples.len() < 200 {
             samples.push(Statement {
@@ -200,15 +200,15 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
         serde_json::to_writer(&mut spool, &statement).map_err(|e| invalid(e.to_string()))?;
         spool.write_all(b"\n")?;
         if count % 100 == 0 {
-            crate::tasks::progress(count, None, "预检 SQL 语句");
+            crate::tasks::progress(count, None, crate::i18n::tr!("预检 SQL 语句"));
             tokio::task::yield_now().await;
         }
     }
     if count == 0 {
-        return Err(invalid("SQL 文件没有可执行语句"));
+        return Err(invalid(crate::i18n::tr!("SQL 文件没有可执行语句")));
     }
     spool.flush()?;
-    let preview=Preview{id:uuid::Uuid::new_v4().to_string(),statements:count,bytes,scopes:scopes.into_iter().collect(),samples,warnings:vec!["执行预检时固定的文件快照。DDL 通常隐式提交；停止或取消不会撤销此前已提交的修改。".into(),"显示的作用范围为静态提示；存储程序、动态 SQL、触发器可产生间接影响。限制数据库的会话拒绝无法可靠判定范围的语句。".into()]};
+    let preview=Preview{id:uuid::Uuid::new_v4().to_string(),statements:count,bytes,scopes:scopes.into_iter().collect(),samples,warnings:vec![crate::i18n::tr!("执行预检时固定的文件快照。DDL 通常隐式提交；停止或取消不会撤销此前已提交的修改。").into(),crate::i18n::tr!("显示的作用范围为静态提示；存储程序、动态 SQL、触发器可产生间接影响。限制数据库的会话拒绝无法可靠判定范围的语句。").into()]};
     let mut plans = state.sql_imports.0.lock().await;
     plans.retain(|_, p| p.created.elapsed() < Duration::from_secs(1800));
     if plans.len() >= 8 {
@@ -240,20 +240,20 @@ pub async fn execute(
 ) -> AppResult<Report> {
     if state.connected(session_id).await?.adapter.engine()==crate::meta::Engine::Dameng{return super::dameng_import::execute(state,session_id,id,confirmed,report_directory).await;}
     if !confirmed {
-        return Err(AppError::Dangerous("请先确认目标与脚本作用范围".into()));
+        return Err(AppError::Dangerous(crate::i18n::tr!("请先确认目标与脚本作用范围").into()));
     }
     let _lock = state.session_lock(session_id).await;
     super::readonly::writable(state, session_id).await?;
     let mut registry = state.sql_imports.0.lock().await;
     let plan = registry
         .get(id)
-        .ok_or_else(|| invalid("预检已失效，请重新预检"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("预检已失效，请重新预检")))?;
     if plan.request.session_id != session_id || plan.created.elapsed() > Duration::from_secs(1800) {
-        return Err(invalid("预检会话不匹配或已过期"));
+        return Err(invalid(crate::i18n::tr!("预检会话不匹配或已过期")));
     }
     let directory = std::path::Path::new(report_directory);
     if !directory.is_absolute() || !directory.is_dir() {
-        return Err(invalid("请选择报告目录"));
+        return Err(invalid(crate::i18n::tr!("请选择报告目录")));
     }
     let report_path = directory.join(format!("dbfolio-import-{}.jsonl", uuid::Uuid::new_v4()));
     let mut file = std::fs::OpenOptions::new()
@@ -264,7 +264,7 @@ pub async fn execute(
     drop(registry);
     let record = state.local.get_session(session_id).await?;
     let connected = state.connected(session_id).await?;
-    if plan.engine!=connected.adapter.engine(){return Err(invalid("会话数据库类型已改变，请重新预检"));}
+    if plan.engine!=connected.adapter.engine(){return Err(invalid(crate::i18n::tr!("会话数据库类型已改变，请重新预检")));}
     let mut conn = connected
         .adapter
         .mysql_connection(&plan.request.database, true)
@@ -282,7 +282,7 @@ pub async fn execute(
     writeln!(
         file,
         "{}",
-        serde_json::json!({"status":"running","statements":plan.preview.statements,"database":current,"note":"语句执行成功不等于事务已提交；最终关闭连接会回滚未提交事务"})
+        serde_json::json!({"status":"running","statements":plan.preview.statements,"database":current,"note":crate::i18n::tr!("语句执行成功不等于事务已提交；最终关闭连接会回滚未提交事务")})
     )?;
     file.sync_data()?;
     let mut explicit_transaction = false;
@@ -337,7 +337,7 @@ pub async fn execute(
                     if uncertain { "uncertain" } else { "failed" },
                     0,
                     Some(if uncertain {
-                        format!("{error}；可能已发生部分写入，请核对服务器结果")
+                        crate::i18n::fmt!("{error}；可能已发生部分写入，请核对服务器结果", error = error)
                     } else {
                         error.to_string()
                     }),
@@ -347,13 +347,13 @@ pub async fn execute(
             Ok(Err(error)) => (
                 "uncertain",
                 0,
-                Some(format!("连接中断，结果待核对：{error}")),
+                Some(crate::i18n::fmt!("连接中断，结果待核对：{error}", error = error)),
                 true,
             ),
             Err(_) => (
                 "uncertain",
                 0,
-                Some("执行超过 300 秒，结果待核对；不会自动重试".into()),
+                Some(crate::i18n::tr!("执行超过 300 秒，结果待核对；不会自动重试").into()),
                 true,
             ),
         };
@@ -373,13 +373,13 @@ pub async fn execute(
         crate::tasks::progress(
             number,
             Some(plan.preview.statements),
-            format!(
+            crate::i18n::fmt!(
                 "第 {number} 条 · 成功 {} · 失败 {}",
-                report.executed, report.failed
+                report.executed, report.failed, number = number
             ),
         );
         if let Some(error) = error {
-            report.error = Some(format!("第 {} 行：{error}", statement.line));
+            report.error = Some(crate::i18n::fmt!("第 {} 行：{error}", statement.line, error = error));
             report.uncertain = uncertain;
             if uncertain || explicit_transaction || !plan.request.continue_on_error {
                 break;
@@ -401,14 +401,14 @@ pub async fn execute(
                     explicit_transaction = true;
                 }
                 if mysql_script::nonstandard_quotes(&mode) {
-                    report.error = Some("SQL_MODE 已变化，已停止，剩余语句未执行".into());
+                    report.error = Some(crate::i18n::tr!("SQL_MODE 已变化，已停止，剩余语句未执行").into());
                     break;
                 }
             }
             _ => {
                 report.uncertain = true;
                 report.error =
-                    Some("无法确认连接/事务状态，已停止，请核对服务器；剩余语句未执行".into());
+                    Some(crate::i18n::tr!("无法确认连接/事务状态，已停止，请核对服务器；剩余语句未执行").into());
                 break;
             }
         }
@@ -420,7 +420,7 @@ pub async fn execute(
             Ok(Ok(_))
         ) {
             report.uncertain = true;
-            report.error = Some("事务收尾失败，请核对服务器状态".into());
+            report.error = Some(crate::i18n::tr!("事务收尾失败，请核对服务器状态").into());
         }
     }
     drop(conn);

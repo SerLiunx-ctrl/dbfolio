@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   Button,
   Dialog,
@@ -96,7 +97,7 @@ export function InfoDialog({ open, title, entries, loading = false, onClose }: P
           <DialogTitle>{title}</DialogTitle>
           <DialogContent>
             {loading ? (
-              <Spinner size="tiny" label="读取信息…" />
+              <Spinner size="tiny" label={tr("读取信息…")} />
             ) : (
               <div className={styles.body}>
                 {[...sections.entries()].map(([section, list]) => (
@@ -117,15 +118,13 @@ export function InfoDialog({ open, title, entries, loading = false, onClose }: P
                   </div>
                 ))}
                 {entries.length === 0 && (
-                  <div className={styles.key}>暂无可用信息</div>
+                  <div className={styles.key}>{tr("暂无可用信息")}</div>
                 )}
               </div>
             )}
           </DialogContent>
           <DialogActions>
-            <Button appearance="secondary" onClick={onClose}>
-              关闭
-            </Button>
+            <Button appearance="secondary" onClick={onClose}>{tr("关闭")}</Button>
           </DialogActions>
         </DialogBody>
       </DialogSurface>

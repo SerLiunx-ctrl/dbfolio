@@ -32,29 +32,29 @@ pub(crate) fn asset(raw: &serde_json::Value, target: &str, version: &str) -> Res
     let arch = match target {
         "darwin-aarch64" => "arm64",
         "darwin-x86_64" => "x64",
-        _ => return Err("当前 Mac 架构不支持在线更新".into()),
+        _ => return Err(crate::i18n::tr!("当前 Mac 架构不支持在线更新").into()),
     };
     let version = semver::Version::parse(version).map_err(err)?;
     if !version.build.is_empty() {
-        return Err("更新版本包含不支持的构建标识".into());
+        return Err(crate::i18n::tr!("更新版本包含不支持的构建标识").into());
     }
     let value = raw["platforms"].get(target).ok_or(
-        "当前更新通道尚未发布适用于这台 Mac 的签名更新包，请从 GitHub Releases 下载并手动更新",
+        crate::i18n::tr!("当前更新通道尚未发布适用于这台 Mac 的签名更新包，请从 GitHub Releases 下载并手动更新"),
     )?;
     let expected = format!(
         "{RELEASES}/v{version}/DBFolio_{version}_macos_{arch}_update.app.tar.gz"
     );
     if value["url"].as_str() != Some(expected.as_str()) {
-        return Err("Mac 更新包的下载地址、版本或架构不匹配".into());
+        return Err(crate::i18n::tr!("Mac 更新包的下载地址、版本或架构不匹配").into());
     }
     let signature = value["signature"]
         .as_str()
         .filter(|signature| !signature.is_empty())
-        .ok_or("Mac 更新包缺少签名")?;
+        .ok_or(crate::i18n::tr!("Mac 更新包缺少签名"))?;
     let size = value["size"]
         .as_u64()
         .filter(|size| *size > 0 && *size <= MAX_PACKAGE)
-        .ok_or("Mac 更新包大小无效或超过 256 MiB 限制")?;
+        .ok_or(crate::i18n::tr!("Mac 更新包大小无效或超过 256 MiB 限制"))?;
     Ok(Asset {
         url: reqwest::Url::parse(&expected).map_err(err)?,
         signature: signature.to_owned(),
@@ -70,16 +70,16 @@ fn app_from_executable(executable: &Path) -> Result<PathBuf> {
             app.extension() == Some(std::ffi::OsStr::new("app"))
                 && app.join(EXECUTABLE) == executable
         })
-        .ok_or("请在本机应用程序目录运行完整的 DBFolio.app 后更新")?;
+        .ok_or(crate::i18n::tr!("请在本机应用程序目录运行完整的 DBFolio.app 后更新"))?;
     if app
         .components()
         .any(|component| component.as_os_str() == "AppTranslocation")
     {
-        return Err("请先把 DBFolio.app 移到应用程序目录，再检查更新".into());
+        return Err(crate::i18n::tr!("请先把 DBFolio.app 移到应用程序目录，再检查更新").into());
     }
     reject_links(executable)?;
     if !app.join("Contents/Info.plist").is_file() {
-        return Err("当前应用包缺少信息文件，请重新安装 DBFolio".into());
+        return Err(crate::i18n::tr!("当前应用包缺少信息文件，请重新安装 DBFolio").into());
     }
     Ok(app.to_path_buf())
 }
@@ -98,7 +98,7 @@ fn extract(bytes: &[u8], staging: &Path) -> Result<()> {
         let mut entry = entry.map_err(err)?;
         let kind = entry.header().entry_type();
         if !kind.is_dir() && !kind.is_file() {
-            return Err("Mac 更新包仅允许普通文件和目录".into());
+            return Err(crate::i18n::tr!("Mac 更新包仅允许普通文件和目录").into());
         }
         let path = entry.path_bytes();
         let name = std::str::from_utf8(&path).map_err(err)?;
@@ -113,36 +113,36 @@ fn extract(bytes: &[u8], staging: &Path) -> Result<()> {
             || !safe_relative(name)
             || !(name == BUNDLE || name.starts_with("DBFolio.app/"))
         {
-            return Err("Mac 更新包应只包含一个 DBFolio.app 目录".into());
+            return Err(crate::i18n::tr!("Mac 更新包应只包含一个 DBFolio.app 目录").into());
         }
         if entries.len() >= MAX_ENTRIES || !entries.insert(name.to_ascii_lowercase()) {
-            return Err("Mac 更新包包含重复文件或文件数超限".into());
+            return Err(crate::i18n::tr!("Mac 更新包包含重复文件或文件数超限").into());
         }
         let path = staging.join(name);
         if kind.is_dir() {
             if entry.size() != 0 {
-                return Err("Mac 更新包目录项大小无效".into());
+                return Err(crate::i18n::tr!("Mac 更新包目录项大小无效").into());
             }
             fs::create_dir_all(&path).map_err(err)?;
             found_root |= name == BUNDLE;
             continue;
         }
         if name == BUNDLE {
-            return Err("Mac 更新包缺少 DBFolio.app 目录".into());
+            return Err(crate::i18n::tr!("Mac 更新包缺少 DBFolio.app 目录").into());
         }
         expanded_files = expanded_files
             .checked_add(entry.size())
             .filter(|size| *size <= MAX_EXPANDED)
-            .ok_or("Mac 更新包解压后超过大小限制")?;
+            .ok_or(crate::i18n::tr!("Mac 更新包解压后超过大小限制"))?;
         let executable = entry.header().mode().map_err(err)? & 0o111 != 0;
-        fs::create_dir_all(path.parent().ok_or("Mac 更新项缺少父目录")?).map_err(err)?;
+        fs::create_dir_all(path.parent().ok_or(crate::i18n::tr!("Mac 更新项缺少父目录"))?).map_err(err)?;
         let mut file = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(path)
             .map_err(err)?;
         if io::copy(&mut entry, &mut file).map_err(err)? != entry.size() {
-            return Err("Mac 更新包文件不完整".into());
+            return Err(crate::i18n::tr!("Mac 更新包文件不完整").into());
         }
         file.set_permissions(fs::Permissions::from_mode(if executable {
             0o755
@@ -155,10 +155,10 @@ fn extract(bytes: &[u8], staging: &Path) -> Result<()> {
     io::copy(&mut decoder, &mut io::sink()).map_err(err)?;
     if decoder.limit() == 0 || decoder.into_inner().into_inner().position() != bytes.len() as u64
     {
-        return Err("Mac 更新包不完整或解压后超过大小限制".into());
+        return Err(crate::i18n::tr!("Mac 更新包不完整或解压后超过大小限制").into());
     }
     if !found_root {
-        return Err("Mac 更新包缺少 DBFolio.app 目录".into());
+        return Err(crate::i18n::tr!("Mac 更新包缺少 DBFolio.app 目录").into());
     }
     Ok(())
 }
@@ -167,7 +167,7 @@ fn validate_macho(executable: &Path, target: &str) -> Result<()> {
     let expected = match target {
         "darwin-aarch64" => 0x0100000cu32,
         "darwin-x86_64" => 0x01000007u32,
-        _ => return Err("当前 Mac 架构不支持在线更新".into()),
+        _ => return Err(crate::i18n::tr!("当前 Mac 架构不支持在线更新").into()),
     };
     let mut header = [0u8; 16];
     fs::File::open(executable)
@@ -177,7 +177,7 @@ fn validate_macho(executable: &Path, target: &str) -> Result<()> {
         || header[4..8] != expected.to_le_bytes()
         || header[12..16] != 2u32.to_le_bytes()
     {
-        return Err("Mac 更新包的应用程序架构不匹配".into());
+        return Err(crate::i18n::tr!("Mac 更新包的应用程序架构不匹配").into());
     }
     Ok(())
 }
@@ -189,14 +189,14 @@ fn verify_app(bundle: &Path, version: &str) -> Result<()> {
         .output()
         .map_err(err)?;
     if !plist.status.success() {
-        return Err("无法读取新版 Mac 应用的信息文件".into());
+        return Err(crate::i18n::tr!("无法读取新版 Mac 应用的信息文件").into());
     }
     let info: serde_json::Value = serde_json::from_slice(&plist.stdout).map_err(err)?;
     if info["CFBundleIdentifier"] != IDENTIFIER
         || info["CFBundleShortVersionString"] != version
         || info["CFBundleExecutable"] != "dbfolio"
     {
-        return Err("Mac 更新包的应用标识、版本或程序名称不匹配".into());
+        return Err(crate::i18n::tr!("Mac 更新包的应用标识、版本或程序名称不匹配").into());
     }
     let executable = bundle.join(EXECUTABLE);
     validate_macho(&executable, TARGET)?;
@@ -207,7 +207,7 @@ fn verify_app(bundle: &Path, version: &str) -> Result<()> {
         .output()
         .map_err(err)?;
     if !signed.status.success() {
-        return Err("新版 Mac 应用的代码签名校验失败".into());
+        return Err(crate::i18n::tr!("新版 Mac 应用的代码签名校验失败").into());
     }
     let verified = Command::new(executable)
         .arg("--verify-resources")
@@ -215,7 +215,7 @@ fn verify_app(bundle: &Path, version: &str) -> Result<()> {
         .status()
         .map_err(err)?;
     if !verified.success() {
-        return Err("新版 Mac 应用的前端资源校验失败".into());
+        return Err(crate::i18n::tr!("新版 Mac 应用的前端资源校验失败").into());
     }
     Ok(())
 }
@@ -235,11 +235,11 @@ pub(crate) struct StagedApp {
 impl StagedApp {
     pub(crate) fn prepare(bytes: &[u8], version: &str) -> Result<Self> {
         let installed = installed_app()?;
-        let parent = installed.parent().ok_or("无法确定 Mac 应用目录")?;
+        let parent = installed.parent().ok_or(crate::i18n::tr!("无法确定 Mac 应用目录"))?;
         let staging = tempfile::Builder::new()
             .prefix(".dbfolio-update-")
             .tempdir_in(parent)
-            .map_err(|_| "当前应用目录不可写，请把 DBFolio.app 移到可写目录或手动更新")?;
+            .map_err(|_| crate::i18n::tr!("当前应用目录不可写，请把 DBFolio.app 移到可写目录或手动更新"))?;
         extract(bytes, staging.path())?;
         verify_app(&staging.path().join(BUNDLE), version)?;
         Ok(Self { installed, staging })
@@ -255,14 +255,14 @@ impl StagedApp {
                 "originalApplication": self.installed,
                 "previousApplication": previous,
                 "databaseSnapshot": snapshot,
-                "note": "退出应用后可用备份中的完整应用包恢复旧版。恢复前请检查本地数据库兼容性。",
+                "note": crate::i18n::tr!("退出应用后可用备份中的完整应用包恢复旧版。恢复前请检查本地数据库兼容性。"),
             }),
         )?;
         let directory = self.staging.keep();
         if let Err(error) = swap(&self.installed, &previous) {
             let _ = fs::remove_file(recovery);
             let _ = fs::remove_dir_all(directory);
-            return Err(format!("无法替换 Mac 应用包，原版已保留，可手动更新。{error}"));
+            return Err(crate::i18n::fmt!("无法替换 Mac 应用包，原版已保留，可手动更新。{error}", error = error));
         }
 
         // 使用更新后的程序，不转发旧进程的隔离测试或其他命令行参数。
@@ -275,11 +275,11 @@ impl StagedApp {
                 Ok(()) => {
                     let _ = fs::remove_file(recovery);
                     let _ = fs::remove_dir_all(directory);
-                    Err(format!("新版无法启动，已恢复原版。{error}"))
+                    Err(crate::i18n::fmt!("新版无法启动，已恢复原版。{error}", error = error))
                 }
-                Err(rollback) => Err(format!(
+                Err(rollback) => Err(crate::i18n::fmt!(
                     "新版无法启动，自动恢复失败。原版应用备份位于 {}。{error}，{rollback}",
-                    previous.display()
+                    previous.display(), error = error, rollback = rollback
                 )),
             },
         }

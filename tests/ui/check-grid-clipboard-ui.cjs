@@ -7,19 +7,25 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  const cell=(r,c)=>p.locator(`.ag-row[row-index="${r}"] [col-id="c${c}"]`).first();
  const go=async(engine,extra='')=>{await p.goto(`${base}/tests/fixtures/grid-workbench.html?clipboardRows&engine=${engine}${extra}`);await cell(0,0).waitFor();};
  const blank=async()=>{const box=await p.locator('.ag-root-wrapper').boundingBox();await p.mouse.click(box.x+250,box.y+240,{button:'right'});};
- const copy=async(r=0)=>{await cell(r,3).click({button:'right'});await grouped('复制','复制行');await p.waitForFunction(()=>typeof window.copied==='string');};
+ const discard=async()=>{
+  await p.evaluate(()=>window.grid.current.discard());
+  // discard 触发 React 更新，等上批草稿从网格移除后再测试下一次粘贴。
+  await p.waitForFunction(()=>window.grid.current.getChanges().length===0);
+  await cell(2,1).waitFor({state:"detached"});
+ };
+ const copy=async(r=0)=>{await p.evaluate(()=>{window.copied=undefined;});await cell(r,3).click({button:'right'});await grouped('复制','复制行');await p.waitForFunction(()=>typeof window.copied==='string');};
  for(const engine of ['mysql','postgres','sqlite','dameng']){
   await go(engine);await copy();assert((await p.evaluate(()=>window.copied)).includes('"第一行\n带\t制表和""引号"""'));
   await blank();await grouped('粘贴','粘贴为新行（待提交）');await cell(2,1).waitFor();await p.keyboard.press('Escape');
   let changes=await p.evaluate(()=>window.grid.current.getChanges());assert.equal(changes.length,1);assert.equal(changes[0].kind,'insert');
   const values=Object.fromEntries(changes[0].values.map(v=>[v.column,v.value]));assert(!('id'in values));assert.deepEqual(values.count,['int',2]);assert.deepEqual(values.nullable,['null',null]);assert.deepEqual(values.notes,['text','第一行\n带\t制表和"引号"']);assert.deepEqual(values.binary,['bytes','0x0102']);
   assert.equal(await p.evaluate(()=>window.calls.filter(v=>['grid_commit','update_cell'].includes(v.c)).length),0);
-  await p.evaluate(()=>window.grid.current.discard());await copy(1);assert((await p.evaluate(()=>window.copied)).startsWith('2\t4\t'));
+  await discard();await copy(1);assert((await p.evaluate(()=>window.copied)).startsWith('2\t4\t'));
   await p.evaluate(()=>window.grid.current.pasteFromClipboard());await cell(2,1).waitFor();await p.keyboard.press('Escape');
   changes=await p.evaluate(()=>window.grid.current.getChanges());assert.deepEqual(changes[0].values.find(v=>v.column==='notes').value,['text','']);assert.deepEqual(changes[0].values.find(v=>v.column==='nullable').value,['text','']);
-  await p.evaluate(()=>window.grid.current.discard());
-  await p.evaluate(()=>{window.clipboard='\tbad-number\t1.25';});let failed=false;try{await p.evaluate(()=>window.grid.current.pasteAsRows());}catch{failed=true;}assert(failed);assert.deepEqual(await p.evaluate(()=>window.grid.current.getChanges()),[]);
-  await cell(0,1).click();await p.evaluate(()=>{window.clipboard='42\t9.125';});assert.equal(await p.evaluate(()=>window.grid.current.pasteFromClipboard()),2);changes=await p.evaluate(()=>window.grid.current.getChanges());assert.deepEqual(changes[0].changes[0].newValue,['int',42]);assert.deepEqual(changes[0].changes[1].newValue,['decimal','9.125']);await p.evaluate(()=>window.grid.current.discard());
+  await discard();
+  await p.evaluate(()=>{window.clipboard='\tbad-number\t1.25';});await assert.rejects(p.evaluate(()=>window.grid.current.pasteAsRows()),/请输入有效整数/);assert.deepEqual(await p.evaluate(()=>window.grid.current.getChanges()),[]);
+  await cell(0,1).click();await p.evaluate(()=>{window.clipboard='42\t9.125';});assert.equal(await p.evaluate(()=>window.grid.current.pasteFromClipboard()),2);changes=await p.evaluate(()=>window.grid.current.getChanges());assert.deepEqual(changes[0].changes[0].newValue,['int',42]);assert.deepEqual(changes[0].changes[1].newValue,['decimal','9.125']);await discard();
   await cell(0,3).click({button:'right'});await grouped('复制 SQL','复制为 INSERT 语句…');await p.getByRole('button',{name:'复制 SQL',exact:true}).click();await p.waitForFunction(()=>window.copied?.startsWith('INSERT INTO '));assert(!(await p.evaluate(()=>window.copied)).includes('(`id`, '));await p.getByRole('button',{name:'关闭',exact:true}).click();
   await cell(0,3).click({button:'right'});await grouped('复制 SQL','复制为 UPDATE 语句…');await p.getByRole('button',{name:'复制 SQL',exact:true}).click();await p.waitForFunction(()=>window.copied?.startsWith('UPDATE '));assert((await p.evaluate(()=>window.copied)).includes(' WHERE '));await p.getByRole('button',{name:'关闭',exact:true}).click();
   results.push({engine,appendTyped:true,blankMenu:true,rightClickTarget:true,emptyAndNullDistinct:true,autoIncrementOmitted:true,externalTypedOverwrite:true,atomicFailure:true,insertAndUpdatePreview:true,noImmediateWrite:true});console.log('PASS',engine,'行复制/空白菜单/追加/精确类型/SQL/原子校验');
@@ -45,6 +51,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  await detailInput.focus();
  await p.keyboard.press('Control+a');
  await p.keyboard.type('9');
+ // 关闭 Monaco 的只读提示，避免浮层挡住工具栏的复制按钮。
+ await p.keyboard.press('Escape');
  assert.equal(await p.evaluate(()=>window.editorText()),'1');
  assert.deepEqual(await p.evaluate(()=>window.grid.current.getChanges()),[]);
  await inspector.getByRole('button',{name:'复制',exact:true}).click();

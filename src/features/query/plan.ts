@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type {QueryOutcome} from "../../ipc/types";
 export interface PlanNode {label:string;table?:string;index?:string;rows?:string;cost?:string;warning?:string;children:PlanNode[];}
 export function parsePlan(result:QueryOutcome):{nodes:PlanNode[];raw:unknown}|null {
@@ -14,7 +15,7 @@ export function parsePlan(result:QueryOutcome):{nodes:PlanNode[];raw:unknown}|nu
   const label=String(nodeType), table=o["Relation Name"]??o.table_name, index=o["Index Name"]??o.key;
   const rows=o["Plan Rows"]??o.rows_examined_per_scan??o.estimated_rows;
   const cost=o["Total Cost"]??(o.cost_info as Record<string,unknown>|undefined)?.prefix_cost??o.estimated_total_cost;
-  return [{label,table:table==null?undefined:String(table),index:index==null?undefined:String(index),rows:rows==null?undefined:String(rows),cost:cost==null?undefined:String(cost),warning:label==="ALL"||label==="Seq Scan"?"全表扫描；小表可能是合理选择":label==="index"?"全索引扫描":undefined,children}];
+  return [{label,table:table==null?undefined:String(table),index:index==null?undefined:String(index),rows:rows==null?undefined:String(rows),cost:cost==null?undefined:String(cost),warning:label==="ALL"||label==="Seq Scan"?tr("全表扫描；小表可能是合理选择"):label==="index"?tr("全索引扫描"):undefined,children}];
  }
  return {nodes:walk(raw),raw};
 }

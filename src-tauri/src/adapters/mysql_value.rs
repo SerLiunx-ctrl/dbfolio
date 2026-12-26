@@ -34,14 +34,14 @@ pub(super) fn normalize_column_value(column: &str, raw_type: &str, value: &DbVal
         return unsigned_integer(value, true)
             .filter(|value| *value <= maximum)
             .map(DbValue::UInt)
-            .ok_or_else(|| AppError::InvalidInput(format!("列 {column} 的 BIT({bits}) 值必须为 0～{maximum} 的无符号整数")));
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::fmt!("列 {column} 的 BIT({bits}) 值必须为 0～{maximum} 的无符号整数", column = column, bits = bits, maximum = maximum)));
     }
     let base = raw_type.trim().split('(').next().unwrap_or("").trim();
     if base.eq_ignore_ascii_case("year") {
         return unsigned_integer(value, false)
             .filter(|value| *value == 0 || (1901..=2155).contains(value))
             .map(DbValue::UInt)
-            .ok_or_else(|| AppError::InvalidInput(format!("列 {column} 的 YEAR 值必须为 0 或 1901～2155，不能使用两位年份")));
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::fmt!("列 {column} 的 YEAR 值必须为 0 或 1901～2155，不能使用两位年份", column = column)));
     }
     Ok(value.clone())
 }

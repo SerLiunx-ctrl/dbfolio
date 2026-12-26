@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { Engine } from "../../ipc/types";
 import { engineIconColor } from "./EngineIcon";
 
@@ -5,7 +6,7 @@ export const ENGINE_LABELS: Record<Engine, string> = {
   mysql: "MySQL",
   postgres: "PostgreSQL",
   sqlite: "SQLite",
-  dameng: "达梦 DM8",
+  dameng: tr("达梦 DM8"),
   redis: "Redis",
   mongodb: "MongoDB",
   kafka: "Kafka",

@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import { TaskActivity } from "../../app/TaskActivity";
 import {
@@ -95,10 +96,10 @@ const useStyles = makeStyles({
 });
 
 const DELIMITERS = [
-  { value: ",", label: "逗号 ," },
-  { value: ";", label: "分号 ;" },
-  { value: "\t", label: "制表符 Tab" },
-  { value: "|", label: "竖线 |" },
+  { value: ",", label: tr("逗号 ,") },
+  { value: ";", label: tr("分号 ;") },
+  { value: "\t", label: tr("制表符 Tab") },
+  { value: "|", label: tr("竖线 |") },
 ];
 
 interface Props {
@@ -165,7 +166,7 @@ export function ImportDialog({
       });
       setMapping(autoMapping);
     } catch (error) {
-      notify.error(error, "读取文件失败");
+      notify.error(error, tr("读取文件失败"));
       setPreview(null);
     } finally {
       setLoading(false);
@@ -177,8 +178,8 @@ export function ImportDialog({
       multiple: false,
       directory: false,
       filters: [
-        { name: "CSV 文件", extensions: ["csv", "txt", "tsv"] },
-        { name: "所有文件", extensions: ["*"] },
+        { name: tr("CSV 文件"), extensions: ["csv", "txt", "tsv"] },
+        { name: tr("所有文件"), extensions: ["*"] },
       ],
     });
     if (typeof selected === "string") {
@@ -204,13 +205,13 @@ export function ImportDialog({
       });
       setResult(outcome);
       if (outcome.error) {
-        notify.success("导入部分完成", `成功 ${outcome.inserted} 行`);
+        notify.success(tr("导入部分完成"), tr("成功 {0} 行", outcome.inserted));
       } else {
-        notify.success("导入完成", `成功 ${outcome.inserted} 行`);
+        notify.success(tr("导入完成"), tr("成功 {0} 行", outcome.inserted));
         onDone();
       }
     } catch (error) {
-      notify.error(error, "导入失败");
+      notify.error(error, tr("导入失败"));
     } finally {
       setRunning(false);
     }
@@ -227,32 +228,30 @@ export function ImportDialog({
     >
       <DialogSurface style={{ maxWidth: "720px" }}>
         <DialogBody>
-          <DialogTitle>导入 CSV · {table}</DialogTitle>
+          <DialogTitle>{tr("导入 CSV · ")}{table}</DialogTitle>
           <DialogContent>
             <TaskActivity kind="导入" sessionId={sessionId} />
             {result ? (
               <div className={styles.summary}>
-                <div>成功插入 {result.inserted.toLocaleString()} 行</div>
-                {result.skipped > 0 && <div>跳过 {result.skipped} 行</div>}
+                <div>{tr("成功插入 {0} 行",result.inserted.toLocaleString(appLanguage))}</div>
+                {result.skipped > 0 && <div>{tr("跳过 {0} 行",result.skipped)}</div>}
                 {result.error && <div className={styles.error}>{result.error}</div>}
               </div>
             ) : (
               <div className={styles.form}>
-                <Field label="CSV 文件" required>
+                <Field label={tr("CSV 文件")} required>
                   <div className={styles.fileRow}>
                     <Input
                       value={filePath}
-                      placeholder="选择要导入的 CSV 文件"
+                      placeholder={tr("选择要导入的 CSV 文件")}
                       onChange={(_, data) => setFilePath(data.value)}
                     />
-                    <Button icon={<FolderOpenRegular />} onClick={() => void pickFile()}>
-                      浏览
-                    </Button>
+                    <Button icon={<FolderOpenRegular />} onClick={() => void pickFile()}>{tr("浏览")}</Button>
                   </div>
                 </Field>
 
                 <div className={styles.row}>
-                  <Field label="分隔符">
+                  <Field label={tr("分隔符")}>
                     <Dropdown
                       selectedOptions={[delimiter]}
                       value={
@@ -269,7 +268,7 @@ export function ImportDialog({
                       ))}
                     </Dropdown>
                   </Field>
-                  <Field label="编码">
+                  <Field label={tr("编码")}>
                     <Dropdown
                       selectedOptions={[encoding]}
                       value={encoding === "gbk" ? "GBK" : "UTF-8"}
@@ -285,35 +284,33 @@ export function ImportDialog({
 
                 <div style={{ display: "flex", gap: 20 }}>
                   <Checkbox
-                    label="首行为表头"
+                    label={tr("首行为表头")}
                     checked={hasHeader}
                     onChange={(_, data) => setHasHeader(Boolean(data.checked))}
                   />
                   <Checkbox
-                    label="空字符串视为 NULL"
+                    label={tr("空字符串视为 NULL")}
                     checked={emptyAsNull}
                     onChange={(_, data) => setEmptyAsNull(Boolean(data.checked))}
                   />
                 </div>
 
-                {loading && <Spinner size="tiny" label="读取预览…" />}
+                {loading && <Spinner size="tiny" label={tr("读取预览…")} />}
 
                 {preview && (
                   <>
-                    <div className={styles.hint}>
-                      共 {preview.totalRows.toLocaleString()} 行数据，已映射 {mappedCount} 列
-                    </div>
+                    <div className={styles.hint}>{tr("共 {0} 行数据，已映射 {1} 列",preview.totalRows.toLocaleString(appLanguage),mappedCount)}</div>
                     <div className={styles.mapping}>
                       {preview.columns.map((fileColumn, index) => (
                         <div key={`${fileColumn}-${index}`} className={styles.mappingRow}>
                           <span className={styles.fileColumn} title={fileColumn}>
-                            {fileColumn || `第 ${index + 1} 列`}
+                            {fileColumn || tr("第 {0} 列", index + 1)}
                           </span>
                           <Dropdown
                             size="small"
-                            placeholder="忽略此列"
+                            placeholder={tr("忽略此列")}
                             selectedOptions={mapping[index] ? [mapping[index] as string] : []}
-                            value={mapping[index] ?? "（忽略）"}
+                            value={mapping[index] ?? tr("（忽略）")}
                             onOptionSelect={(_, data) =>
                               setMapping((current) =>
                                 current.map((item, i) =>
@@ -322,7 +319,7 @@ export function ImportDialog({
                               )
                             }
                           >
-                            <Option value="">（忽略）</Option>
+                            <Option value="">{tr("（忽略）")}</Option>
                             {columns.map((column) => (
                               <Option key={column.name} value={column.name}>
                                 {column.name}
@@ -368,22 +365,16 @@ export function ImportDialog({
                   setResult(null);
                   onClose();
                 }}
-              >
-                完成
-              </Button>
+              >{tr("完成")}</Button>
             ) : (
               <>
-                <Button appearance="secondary" onClick={onClose} disabled={running}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose} disabled={running}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   disabled={readOnly || !preview || mappedCount === 0 || running}
                   icon={running ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void run()}
-                >
-                  开始导入
-                </Button>
+                >{tr("开始导入")}</Button>
               </>
             )}
           </DialogActions>

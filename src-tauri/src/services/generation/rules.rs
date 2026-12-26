@@ -5,11 +5,11 @@ use std::collections::{HashMap, HashSet};
 
 pub fn catalog() -> Value {
     json!({
-     "omit":{},"null":{},"constant":{"value":"任意 JSON 值"},"sequence":{"start":"1","step":"1"},
+     "omit":{},"null":{},"constant":{"value":crate::i18n::tr!("任意 JSON 值")},"sequence":{"start":"1","step":"1"},
      "integer":{"min":"1","max":"100"},"decimal":{"min":"0","max":"100","scale":2},
-     "boolean":{},"choice":{"values":["A","B"]},"text":{"pattern":"样本-{n:6}-{uuid}","help":"支持 ${参数}、{n}、{n:6}、{uuid}、{uuid32}、{seeded_uuid}、{run_id}、{timestamp}、{timestamp_ms}、{date:yyyyMMdd}、{hex:8}、{alnum:12}、{int:1:100}；日期为 UTC"},
+     "boolean":{},"choice":{"values":["A","B"]},"text":{"pattern":crate::i18n::tr!("样本-{n:6}-{uuid}"),"help":crate::i18n::tr!("支持 ${参数}、{n}、{n:6}、{uuid}、{uuid32}、{seeded_uuid}、{run_id}、{timestamp}、{timestamp_ms}、{date:yyyyMMdd}、{hex:8}、{alnum:12}、{int:1:100}；日期为 UTC")},
      "uuid":{},"random_uuid":{},"objectId":{},"date":{"start":"2026-01-01","end":"2026-12-31"},
-     "name":{},"email":{},"company":{},"ai":{"prompt":"生成要求"},
+     "name":{},"email":{},"company":{},"ai":{"prompt":crate::i18n::tr!("生成要求")},
      "compute":{"op":"concat","fields":["first","last"],"separator":" "}
     })
 }
@@ -19,26 +19,26 @@ fn number(args: &Value, key: &str, default: &str) -> AppResult<i128> {
         .map(str::to_owned)
         .unwrap_or_else(|| v.to_string())
         .parse()
-        .map_err(|_| invalid(format!("{key} 必须是整数（大整数请使用字符串）")))
+        .map_err(|_| invalid(crate::i18n::fmt!("{key} 必须是整数（大整数请使用字符串）", key = key)))
 }
 fn range(f: &FieldRule) -> AppResult<(i128, i128)> {
     let a = number(&f.args, "min", "1")?;
     let b = number(&f.args, "max", "100")?;
     if a > b || a < i64::MIN as i128 || b > u64::MAX as i128 {
-        return Err(invalid("整数范围无效"));
+        return Err(invalid(crate::i18n::tr!("整数范围无效")));
     }
     Ok((a, b))
 }
 pub fn validate_rule(f: &FieldRule) -> AppResult<()> {
     if !f.args.is_object() || !catalog().as_object().unwrap().contains_key(&f.kind) {
-        return Err(invalid(format!("字段 {} 的规则不受支持", f.name)));
+        return Err(invalid(crate::i18n::fmt!("字段 {} 的规则不受支持", f.name)));
     }
     if matches!(f.kind.as_str(), "ai" | "compute" | "omit") && f.null_percent != 0 {
-        return Err(invalid("AI、计算、默认值规则不支持随机空值比例"));
+        return Err(invalid(crate::i18n::tr!("AI、计算、默认值规则不支持随机空值比例")));
     }
     match f.kind.as_str() {
         "constant" if !f.args.as_object().unwrap().contains_key("value") => {
-            return Err(invalid("固定值需要 value"))
+            return Err(invalid(crate::i18n::tr!("固定值需要 value")))
         }
         "sequence" => {
             number(&f.args, "start", "1")?;
@@ -53,14 +53,14 @@ pub fn validate_rule(f: &FieldRule) -> AppResult<()> {
         "choice" => {
             let a = f.args["values"]
                 .as_array()
-                .ok_or_else(|| invalid("候选值必须是数组"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("候选值必须是数组")))?;
             if a.is_empty() || a.len() > 10000 {
-                return Err(invalid("候选值数量应为 1–10000"));
+                return Err(invalid(crate::i18n::tr!("候选值数量应为 1–10000")));
             }
         }
         "text" => {
             if f.args["pattern"].as_str().is_none() {
-                return Err(invalid("文本规则需要 pattern"));
+                return Err(invalid(crate::i18n::tr!("文本规则需要 pattern")));
             }
             super::text_template::parse(f.args["pattern"].as_str().unwrap())?;
         }
@@ -69,12 +69,12 @@ pub fn validate_rule(f: &FieldRule) -> AppResult<()> {
         }
         "compute" => {
             if !matches!(f.args["op"].as_str(), Some("concat" | "add" | "multiply")) {
-                return Err(invalid("计算仅支持 concat/add/multiply，不执行脚本"));
+                return Err(invalid(crate::i18n::tr!("计算仅支持 concat/add/multiply，不执行脚本")));
             }
             if f.args["fields"].as_array().is_none_or(|a| {
                 a.is_empty() || a.len() > 200 || a.iter().any(|v| v.as_str().is_none())
             }) {
-                return Err(invalid("计算规则需要 fields 数组"));
+                return Err(invalid(crate::i18n::tr!("计算规则需要 fields 数组")));
             }
         }
         _ => {}
@@ -84,12 +84,12 @@ pub fn validate_rule(f: &FieldRule) -> AppResult<()> {
 fn dates(a: &Value) -> AppResult<(chrono::NaiveDate, chrono::NaiveDate)> {
     let parse = |k: &str| {
         chrono::NaiveDate::parse_from_str(a[k].as_str().unwrap_or(""), "%Y-%m-%d")
-            .map_err(|_| invalid("日期范围格式为 YYYY-MM-DD"))
+            .map_err(|_| invalid(crate::i18n::tr!("日期范围格式为 YYYY-MM-DD")))
     };
     let x = parse("start")?;
     let y = parse("end")?;
     if x > y {
-        return Err(invalid("开始日期不能晚于结束日期"));
+        return Err(invalid(crate::i18n::tr!("开始日期不能晚于结束日期")));
     }
     Ok((x, y))
 }
@@ -107,22 +107,22 @@ pub fn scaled(s: &str, scale: u32) -> AppResult<i128> {
         || fraction.len() > scale as usize
         || scale > 12
     {
-        return Err(invalid("小数格式或精度无效（最多 12 位小数）"));
+        return Err(invalid(crate::i18n::tr!("小数格式或精度无效（最多 12 位小数）")));
     }
-    let w = whole.parse::<i128>().map_err(|_| invalid("数值过大"))?;
+    let w = whole.parse::<i128>().map_err(|_| invalid(crate::i18n::tr!("数值过大")))?;
     let f = format!("{fraction:0<width$}", width = scale as usize)
         .parse::<i128>()
         .unwrap_or(0);
     let v = w
         .checked_mul(10i128.pow(scale))
         .and_then(|v| v.checked_add(f))
-        .ok_or_else(|| invalid("数值过大"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("数值过大")))?;
     Ok(if negative { -v } else { v })
 }
 fn decimal_bounds(a: &Value) -> AppResult<(i128, i128, u32)> {
     let s = a["scale"].as_u64().unwrap_or(2);
     if s > 12 {
-        return Err(invalid("小数位应为 0–12"));
+        return Err(invalid(crate::i18n::tr!("小数位应为 0–12")));
     }
     let get = |key: &str, default: &str| {
         let v = a.get(key).cloned().unwrap_or(json!(default));
@@ -136,7 +136,7 @@ fn decimal_bounds(a: &Value) -> AppResult<(i128, i128, u32)> {
     let x = get("min", "0")?;
     let y = get("max", "100")?;
     if x > y || y.checked_sub(x).is_none_or(|d| d > u64::MAX as i128) {
-        return Err(invalid("小数取值范围过大或顺序错误"));
+        return Err(invalid(crate::i18n::tr!("小数取值范围过大或顺序错误")));
     }
     Ok((x, y, s as u32))
 }
@@ -170,18 +170,18 @@ pub fn ordered_fields(fields: &[FieldRule]) -> AppResult<Vec<&FieldRule>> {
             return Ok(());
         }
         if !visiting.insert(f.name.clone()) {
-            return Err(invalid("计算字段存在循环引用"));
+            return Err(invalid(crate::i18n::tr!("计算字段存在循环引用")));
         }
         if f.kind == "compute" {
             for dep in f.args["fields"]
                 .as_array()
-                .ok_or_else(|| invalid("缺少依赖字段"))?
+                .ok_or_else(|| invalid(crate::i18n::tr!("缺少依赖字段")))?
             {
                 let other = names
                     .get(dep.as_str().unwrap_or(""))
-                    .ok_or_else(|| invalid("计算引用了不存在的字段"))?;
+                    .ok_or_else(|| invalid(crate::i18n::tr!("计算引用了不存在的字段")))?;
                 if other.kind == "omit" {
-                    return Err(invalid("不能引用数据库自动生成的字段"));
+                    return Err(invalid(crate::i18n::tr!("不能引用数据库自动生成的字段")));
                 }
                 visit(other, names, visiting, done, out)?;
             }
@@ -253,7 +253,7 @@ impl Generator {
                         json!(step
                             .checked_mul(n as i128)
                             .and_then(|x| start.checked_add(x))
-                            .ok_or_else(|| invalid("序列溢出"))?
+                            .ok_or_else(|| invalid(crate::i18n::tr!("序列溢出")))?
                             .to_string())
                     }
                     "integer" => {
@@ -316,7 +316,7 @@ impl Generator {
                             a[self.next() as usize % a.len()]
                         ))
                     }
-                    _ => return Err(invalid("未知规则")),
+                    _ => return Err(invalid(crate::i18n::tr!("未知规则"))),
                 }
             };
             row.insert(f.name.clone(), value);
@@ -336,7 +336,7 @@ pub fn finish_computed(
             .iter()
             .map(|name| {
                 row.get(name.as_str().unwrap())
-                    .ok_or_else(|| invalid("计算依赖字段尚未生成"))
+                    .ok_or_else(|| invalid(crate::i18n::tr!("计算依赖字段尚未生成")))
             })
             .collect::<AppResult<_>>()?;
         let v = if f.args["op"] == "concat" {
@@ -348,7 +348,7 @@ pub fn finish_computed(
                     .map(str::to_owned)
                     .unwrap_or_else(|| value.to_string());
                 if text.len() + value.len() + sep.len() > 1024 * 1024 {
-                    return Err(invalid("计算结果超过 1 MiB"));
+                    return Err(invalid(crate::i18n::tr!("计算结果超过 1 MiB")));
                 }
                 if i > 0 {
                     text.push_str(sep);
@@ -364,13 +364,13 @@ pub fn finish_computed(
                     .map(str::to_owned)
                     .unwrap_or_else(|| v.to_string())
                     .parse::<i128>()
-                    .map_err(|_| invalid("add/multiply 仅支持整数；金额请使用定点规则"))?;
+                    .map_err(|_| invalid(crate::i18n::tr!("add/multiply 仅支持整数；金额请使用定点规则")))?;
                 acc = if f.args["op"] == "multiply" {
                     acc.checked_mul(n)
                 } else {
                     acc.checked_add(n)
                 }
-                .ok_or_else(|| invalid("计算结果溢出"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("计算结果溢出")))?;
             }
             json!(acc.to_string())
         };

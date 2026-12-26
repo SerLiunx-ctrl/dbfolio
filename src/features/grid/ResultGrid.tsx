@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { loadedFindRules } from './GridFind';
 import {valueCellStyle} from "./valueColor";
 import {
@@ -138,9 +139,9 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
   const copyRows = useCallback(async (targets: ResultRow[]) => {
     if (targets.length === 0) return 0;
     try {const selected=visibleRows(targets);return await writeRowClipboard(selected.columns,selected.rows);}
-    catch(error){notify.error(error,"复制行失败");return 0;}
+    catch(error){notify.error(error,tr("复制行失败"));return 0;}
   }, [notify,visibleRows]);
-  const sqlCopyUnavailable=!sessionId||!database?"查询结果缺少会话或数据库上下文，无法选择目标表":!cellMenu?.targets.length?"请先选择要复制的行":undefined;
+  const sqlCopyUnavailable=!sessionId||!database?tr("查询结果缺少会话或数据库上下文，无法选择目标表"):!cellMenu?.targets.length?tr("请先选择要复制的行"):undefined;
   const openSqlCopy=(kind:"insert"|"update")=>{
     if(sqlCopyUnavailable||!cellMenu||!sessionId||!database)return;
     setSqlCopy({kind,...visibleRows(cellMenu.targets),sessionId,database,schema});setCellMenu(null);
@@ -153,7 +154,7 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
       await writeCellClipboard(cellText(value));
       return 1;
     } catch (error) {
-      notify.error(error, "复制单元格失败");
+      notify.error(error, tr("复制单元格失败"));
       return 0;
     }
   }, [notify]);
@@ -200,7 +201,7 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
         void copyCellAt(rowIndex, colIndex);
       }}
     >
-      <GridWorkbench toolbarHost={toolbarHost} layout={layout} tools={<><GridColumns layout={layout} columns={columns}/><GridIconButton showLabel label="单元格详情" icon={<TextFieldRegular/>} aria-pressed={inspectorOpen} appearance={inspectorOpen?"primary":"secondary"} onClick={()=>{if(inspectorOpen){setInspectorOpen(false);setDetail(null);}else{setInspectorOpen(true);inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex,true);}}}/></>} inspector={inspectorOpen?<CellInspector target={detail}/>:null} onClose={()=>{setInspectorOpen(false);setDetail(null);}}><AgGridReact<ResultRow>
+      <GridWorkbench toolbarHost={toolbarHost} layout={layout} tools={<><GridColumns layout={layout} columns={columns}/><GridIconButton showLabel label={tr("单元格详情")} icon={<TextFieldRegular/>} aria-pressed={inspectorOpen} appearance={inspectorOpen?"primary":"secondary"} onClick={()=>{if(inspectorOpen){setInspectorOpen(false);setDetail(null);}else{setInspectorOpen(true);inspect(focusedRef.current.rowIndex,focusedRef.current.colIndex,true);}}}/></>} inspector={inspectorOpen?<CellInspector target={detail}/>:null} onClose={()=>{setInspectorOpen(false);setDetail(null);}}><AgGridReact<ResultRow>
         theme={theme}
         rowData={rowData}
         columnDefs={columnDefs}
@@ -272,14 +273,14 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
         animateRows={false}
       /></GridWorkbench>
       {cellMenu && (
-        <ActionContextMenu label="网格右键菜单" x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
+        <ActionContextMenu label={tr("网格右键菜单")} x={cellMenu.x} y={cellMenu.y} onClose={() => setCellMenu(null)}>
           <MenuItem icon={<ZoomInRegular />} disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0} onClick={()=>{
             const value=apiRef.current?.getDisplayedRowAtIndex(cellMenu.rowIndex)?.data?.cells[cellMenu.colIndex];
             if(value)inspect(cellMenu.rowIndex,cellMenu.colIndex,true);
             setCellMenu(null);
-          }}>查看单元格详情</MenuItem>
+          }}>{tr("查看单元格详情")}</MenuItem>
           <MenuDivider/>
-          <ContextMenuSubmenu label="复制" icon={<CopyRegular/>}>
+          <ContextMenuSubmenu label={tr("复制")} icon={<CopyRegular/>}>
             <MenuItem
               icon={<CopyRegular />}
               disabled={cellMenu.rowIndex<0||cellMenu.colIndex<0}
@@ -287,9 +288,7 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
                 void copyCellAt(cellMenu.rowIndex, cellMenu.colIndex);
                 setCellMenu(null);
               }}
-            >
-              复制单元格
-            </MenuItem>
+            >{tr("复制单元格")}</MenuItem>
             <MenuItem
               icon={<CopyRegular />}
               disabled={!cellMenu.targets.length}
@@ -297,13 +296,11 @@ export const ResultGrid = forwardRef<ResultGridHandle, Props>(function ResultGri
                 void copyRows(cellMenu.targets);
                 setCellMenu(null);
               }}
-            >
-              复制行
-            </MenuItem>
+            >{tr("复制行")}</MenuItem>
           </ContextMenuSubmenu>
-          <ContextMenuSubmenu label="复制 SQL" icon={<CodeRegular/>}>
-            <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("insert")}>复制为 INSERT 语句…</MenuItem>
-            <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("update")}>复制为 UPDATE 语句…</MenuItem>
+          <ContextMenuSubmenu label={tr("复制 SQL")} icon={<CodeRegular/>}>
+            <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("insert")}>{tr("复制为 INSERT 语句…")}</MenuItem>
+            <MenuItem icon={<CodeRegular/>} disabled={!!sqlCopyUnavailable} title={sqlCopyUnavailable} onClick={()=>openSqlCopy("update")}>{tr("复制为 UPDATE 语句…")}</MenuItem>
           </ContextMenuSubmenu>
         </ActionContextMenu>
       )}

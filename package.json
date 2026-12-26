@@ -1,8 +1,8 @@
 {
   "name": "dbfolio",
   "private": true,
-  "version": "1.0.0-rc.3",
-  "releaseDate": "2026-12-25",
+  "version": "1.0.0",
+  "releaseDate": "2026-12-26",
   "license": "MIT",
   "type": "module",
   "scripts": {

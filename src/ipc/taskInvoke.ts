@@ -1,27 +1,28 @@
+import { tr } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { connectionBridge } from "./connectionBridge";
 import { errorText, updateTask, useTaskStore, isTaskActive, isBackgroundTask, type TaskKind, type TaskProgress } from "../stores/useTaskStore";
 
 const commands: Record<string, [TaskKind, string]> = {
-  mq_catalog:["查询","刷新消息对象"],mq_inspect:["查询","读取消息诊断"],mq_read:["查询","读取消息"],mq_mutate:["修改","消息系统操作"],mq_export:["导出","导出已加载消息"],
-  dictionary_collect:['元数据','采集数据字典'], dictionary_export:['导出','导出数据字典'],
-  er_ai_suggest:['AI','ER 关联识别'],er_ai_verify:['AI','ER 采用前核对'],
-  database_design_generate: ['AI', '生成数据库设计方案'],
-  database_design_import: ['元数据', '导入 MySQL 表结构'],
-  database_design_trial: ['修改', '试建数据库设计'],
-  updater_download:['更新','下载软件更新'],
-  sql_import_preview: ['导入','预检 SQL 文件'],sql_import_execute:['导入','导入 SQL 文件'],mysql_procedure_call:['修改','调用存储过程'],
-  export_sql: ["导出", "导出 SQL 文件"],
-  transaction_execute: ["查询", "事务内执行 SQL"],
-  query_ai: ["AI", "智能生成"],
-  analysis_query: ["查询", "分析查询"],
-  generation_generate:["生成","生成测试数据"],generation_write:["修改","写入生成数据"],generation_export:["导出","导出生成数据"],generation_suggest:["AI","AI 配置生成规则"],ai_models:["AI","获取模型列表"],ai_test:["AI","测试 AI 服务"],
-  mongo_inspect:["查询","MongoDB 集合分析"], mongo_create_index:["修改","MongoDB 创建索引"], mongo_transfer:["导出","MongoDB 文件传输"],
-  mongo_find:["查询","MongoDB 查询"], mongo_next:["查询","MongoDB 下一批"], mongo_write:["修改","MongoDB 文档修改"],
-  query_execute: ["查询", "执行 SQL"], query_fetch_page: ["查询", "读取数据页"], query_explain: ["查询", "执行计划"],
-  import_csv: ["导入", "CSV 导入"], export_data: ["导出", "导出数据"],
-  sync_compare_schema: ["同步", "比较表结构"], sync_preview_schema: ["同步", "生成结构脚本"],
-  sync_execute_schema: ["同步", "同步表结构"], sync_compare_data: ["同步", "比较表数据"], sync_execute_data: ["同步", "同步表数据"],
+  mq_catalog:["查询",tr("刷新消息对象")],mq_inspect:["查询",tr("读取消息诊断")],mq_read:["查询",tr("读取消息")],mq_mutate:["修改",tr("消息系统操作")],mq_export:["导出",tr("导出已加载消息")],
+  dictionary_collect:['元数据',tr("采集数据字典")], dictionary_export:['导出',tr("导出数据字典")],
+  er_ai_suggest:['AI',tr("ER 关联识别")],er_ai_verify:['AI',tr("ER 采用前核对")],
+  database_design_generate: ['AI', tr("生成数据库设计方案")],
+  database_design_import: ['元数据', tr("导入 MySQL 表结构")],
+  database_design_trial: ['修改', tr("试建数据库设计")],
+  updater_download:['更新',tr("下载软件更新")],
+  sql_import_preview: ['导入',tr("预检 SQL 文件")],sql_import_execute:['导入',tr("导入 SQL 文件")],mysql_procedure_call:['修改',tr("调用存储过程")],
+  export_sql: ["导出", tr("导出 SQL 文件")],
+  transaction_execute: ["查询", tr("事务内执行 SQL")],
+  query_ai: ["AI", tr("智能生成")],
+  analysis_query: ["查询", tr("分析查询")],
+  generation_generate:["生成",tr("生成测试数据")],generation_write:["修改",tr("写入生成数据")],generation_export:["导出",tr("导出生成数据")],generation_suggest:["AI",tr("AI 配置生成规则")],ai_models:["AI",tr("获取模型列表")],ai_test:["AI",tr("测试 AI 服务")],
+  mongo_inspect:["查询",tr("MongoDB 集合分析")], mongo_create_index:["修改",tr("MongoDB 创建索引")], mongo_transfer:["导出",tr("MongoDB 文件传输")],
+  mongo_find:["查询",tr("MongoDB 查询")], mongo_next:["查询",tr("MongoDB 下一批")], mongo_write:["修改",tr("MongoDB 文档修改")],
+  query_execute: ["查询", tr("执行 SQL")], query_fetch_page: ["查询", tr("读取数据页")], query_explain: ["查询", tr("执行计划")],
+  import_csv: ["导入", tr("CSV 导入")], export_data: ["导出", tr("导出数据")],
+  sync_compare_schema: ["同步", tr("比较表结构")], sync_preview_schema: ["同步", tr("生成结构脚本")],
+  sync_execute_schema: ["同步", tr("同步表结构")], sync_compare_data: ["同步", tr("比较表数据")], sync_execute_data: ["同步", tr("同步表数据")],
 };
 function describeResult(value: unknown): { result?: string; error?: string } {
   if (!value || typeof value !== "object") return {};
@@ -29,14 +30,14 @@ function describeResult(value: unknown): { result?: string; error?: string } {
   const errors: string[] = [];
   if (v.error) errors.push(String(v.error));
   if (Array.isArray(v.tables)) for (const table of v.tables) if (table.error) errors.push(`${table.table}: ${table.error}`);
-  let result = "操作完成";
-  if (typeof v.uncertain === "number") result = `已提交 ${v.inserted}，失败 ${v.failed}，待核对 ${v.uncertain}，未尝试 ${v.unattempted}${v.cancelled ? " · 已停止" : ""}`;
-  else if (typeof v.count === "number" && typeof v.id === "string" && typeof v.bytes === "number") result = `已生成 ${v.count} 条，尚未写入`;
-  else if (typeof v.inserted === "number") result = `已提交 ${v.inserted} 行，跳过 ${v.skipped ?? 0} 行`;
-  else if (typeof v.rows === "number") result = `已导出 ${v.rows} 行 · ${v.path}`;
-  else if (Array.isArray(v.rows)) result = v.affected == null ? `返回 ${v.rows.length} 行` : `影响 ${v.affected} 行`;
-  else if (typeof v.executed === "number") result = `已执行 ${v.executed} 条，失败 ${v.failed} 条`;
-  else if (v.backupDirectory) result = `回滚材料：${v.backupDirectory}`;
+  let result = tr("操作完成");
+  if (typeof v.uncertain === "number") result = tr("已提交 {0}，失败 {1}，待核对 {2}，未尝试 {3}{4}", v.inserted, v.failed, v.uncertain, v.unattempted, v.cancelled ? tr(" · 已停止") : "");
+  else if (typeof v.count === "number" && typeof v.id === "string" && typeof v.bytes === "number") result = tr("已生成 {0} 条，尚未写入", v.count);
+  else if (typeof v.inserted === "number") result = tr("已提交 {0} 行，跳过 {1} 行", v.inserted, v.skipped ?? 0);
+  else if (typeof v.rows === "number") result = tr("已导出 {0} 行 · {1}", v.rows, v.path);
+  else if (Array.isArray(v.rows)) result = v.affected == null ? tr("返回 {0} 行", v.rows.length) : tr("影响 {0} 行", v.affected);
+  else if (typeof v.executed === "number") result = tr("已执行 {0} 条，失败 {1} 条", v.executed, v.failed);
+  else if (v.backupDirectory) result = tr("回滚材料：{0}", v.backupDirectory);
   return { result, error: errors.length ? errors.join("\n") : undefined };
 }
 export async function trackedInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -46,9 +47,9 @@ export async function trackedInvoke<T>(command: string, args?: Record<string, un
   const sessionIds = [...new Set([request.sessionId, args?.sessionId, source?.sessionId, target?.sessionId].filter((id): id is string => typeof id === "string"))];
   const networkOperation = command !== "generation_export" && !command.startsWith("session_") && !command.startsWith("query_history") && command !== "query_cancel" && command !== "transaction_finish";
   if (networkOperation && sessionIds.some(id => connectionBridge.isOffline?.(id))) {
-    throw { code: "E_CONN", message: "连接已断开，编辑内容已保留。请重新连接后再操作。" };
+    throw { code: "E_CONN", message: tr("连接已断开，编辑内容已保留。请重新连接后再操作。") };
   }
-  const spec = command === "mongo_transfer" ? [request.direction === "import" ? "导入" : "导出", "MongoDB " + (request.direction === "import" ? "导入" : "导出")] as [TaskKind,string] : commands[command];
+  const spec = command === "mongo_transfer" ? [request.direction === "import" ? "导入" : "导出", "MongoDB " + tr(request.direction === "import" ? "导入" : "导出")] as [TaskKind,string] : commands[command];
   if (!spec) {
     try { return await invoke<T>(command, args); }
     catch (error) { if (networkOperation) connectionBridge.onFailure?.(sessionIds); throw error; }

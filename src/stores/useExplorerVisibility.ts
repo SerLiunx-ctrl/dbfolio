@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { create } from 'zustand';
 import { api } from '../ipc';
 
@@ -27,7 +28,7 @@ export function loadExplorerVisibility() {
     const raw = await api.settingsGet(KEY);
     if (!raw) return;
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('对象树视图显隐设置格式无效');
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(tr("对象树视图显隐设置格式无效"));
     const entries = Object.entries(value).filter(([key, hidden]) => {
       try { const parts = JSON.parse(key); return hidden === true && Array.isArray(parts) && parts.length === 2 && parts.every(v => typeof v === 'string'); }
       catch { return false; }
@@ -69,7 +70,7 @@ export function loadExplorerDatabaseVisibility(): Promise<void> {
     if (!raw) return;
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw Error('数据库显隐设置格式无效');
+      throw Error(tr("数据库显隐设置格式无效"));
     }
     const entries: [string, string[]][] = [];
     for (const [sessionId, names] of Object.entries(value)) {

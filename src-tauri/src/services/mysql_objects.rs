@@ -83,7 +83,7 @@ pub async fn catalog(conn: &mut MySqlConnection, db: &str) -> AppResult<Catalog>
             kind: Kind::View,
             name: text(&row, "TABLE_NAME"),
             parent: None,
-            detail: "视图".into(),
+            detail: crate::i18n::tr!("视图").into(),
         });
     }
     for row in sqlx::query("SELECT ROUTINE_NAME,ROUTINE_TYPE,SQL_DATA_ACCESS,SECURITY_TYPE FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA=? ORDER BY ROUTINE_NAME").bind(db).fetch_all(&mut *conn).await? {objects.push(Object{kind:if text(&row,"ROUTINE_TYPE")=="PROCEDURE"{Kind::Procedure}else{Kind::Function},name:text(&row,"ROUTINE_NAME"),parent:None,detail:format!("{} · {}",text(&row,"SQL_DATA_ACCESS"),text(&row,"SECURITY_TYPE"))});}
@@ -118,7 +118,7 @@ pub async fn definition(
     };
     let sql = text(&row, key);
     if sql.is_empty() {
-        return Err(AppError::InvalidInput(format!("{} {}：服务器未返回定义；请检查 SHOW_ROUTINE / SHOW VIEW / TRIGGER / EVENT 权限（返回列：{}）",kind.sql(),name,row.columns().iter().map(|c|c.name()).collect::<Vec<_>>().join(", "))));
+        return Err(AppError::InvalidInput(crate::i18n::fmt!("{} {}：服务器未返回定义；请检查 SHOW_ROUTINE / SHOW VIEW / TRIGGER / EVENT 权限（返回列：{}）",kind.sql(),name,row.columns().iter().map(|c|c.name()).collect::<Vec<_>>().join(", "))));
     }
     let tokens = words(&sql);
     let mut dependencies = vec![];
@@ -187,13 +187,13 @@ fn validate_create(sql: &str, db: &str, kind: &Kind, name: &str) -> AppResult<()
     let w = words(sql);
     if !w.first().is_some_and(|v| v.eq_ignore_ascii_case("CREATE")) {
         return Err(AppError::InvalidInput(
-            "请输入单条 CREATE 对象定义，不要包含 DELIMITER 或 DROP".into(),
+            crate::i18n::tr!("请输入单条 CREATE 对象定义，不要包含 DELIMITER 或 DROP").into(),
         ));
     }
     let i = w
         .iter()
         .position(|s| s.eq_ignore_ascii_case(kind.sql()))
-        .ok_or_else(|| AppError::InvalidInput("对象类型与定义不匹配".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("对象类型与定义不匹配").into()))?;
     let valid = if w.get(i + 2).is_some_and(|s| s == ".") {
         w.get(i + 1).is_some_and(|s| s == db) && w.get(i + 3).is_some_and(|s| s == name)
     } else {
@@ -201,7 +201,7 @@ fn validate_create(sql: &str, db: &str, kind: &Kind, name: &str) -> AppResult<()
     };
     if !valid {
         return Err(AppError::InvalidInput(
-            "定义中的对象名称/数据库与编辑目标不一致".into(),
+            crate::i18n::tr!("定义中的对象名称/数据库与编辑目标不一致").into(),
         ));
     }
     Ok(())
@@ -213,12 +213,12 @@ fn single_definition(sql: &str) -> AppResult<()> {
     };
     let raw_tokens = Tokenizer::new(&MySqlDialect {}, sql)
         .tokenize()
-        .map_err(|e| AppError::InvalidInput(format!("定义词法错误：{e}")))?;
+        .map_err(|e| AppError::InvalidInput(crate::i18n::fmt!("定义词法错误：{e}", e = e)))?;
     if raw_tokens.iter().any(
         |t| matches!(t,Token::Whitespace(Whitespace::MultiLineComment(s)) if s.starts_with('!')),
     ) {
         return Err(AppError::InvalidInput(
-            "对象定义编辑暂不支持可执行注释，请展开为明确的 SQL 后再编辑".into(),
+            crate::i18n::tr!("对象定义编辑暂不支持可执行注释，请展开为明确的 SQL 后再编辑").into(),
         ));
     }
     let tokens = raw_tokens
@@ -246,7 +246,7 @@ fn single_definition(sql: &str) -> AppResult<()> {
         let w = word(i);
         if w == "DELIMITER" {
             return Err(AppError::InvalidInput(
-                "对象编辑器只接受定义，不接受 DELIMITER 指令".into(),
+                crate::i18n::tr!("对象编辑器只接受定义，不接受 DELIMITER 指令").into(),
             ));
         }
         if w == "END" {
@@ -276,12 +276,12 @@ fn single_definition(sql: &str) -> AppResult<()> {
             depth += 1;
         }
         if matches!(t, Token::SemiColon) && depth == 0 && i + 1 < tokens.len() {
-            return Err(AppError::InvalidInput("对象定义后不能附带其他语句".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("对象定义后不能附带其他语句").into()));
         }
     }
     if depth != 0 {
         return Err(AppError::InvalidInput(
-            "对象的 BEGIN / END 或控制块未闭合".into(),
+            crate::i18n::tr!("对象的 BEGIN / END 或控制块未闭合").into(),
         ));
     }
     Ok(())
@@ -290,7 +290,7 @@ pub async fn apply(state: &AppState, req: Change) -> AppResult<()> {
     let _lock = state.session_lock(&req.session_id).await;
     if !req.confirmed {
         return Err(AppError::Dangerous(
-            "请预览差异并确认执行；对象 DDL 不能整体回滚".into(),
+            crate::i18n::tr!("请预览差异并确认执行；对象 DDL 不能整体回滚").into(),
         ));
     }
     let record = state.local.get_session(&req.session_id).await?;
@@ -300,7 +300,7 @@ pub async fn apply(state: &AppState, req: Change) -> AppResult<()> {
         .await?;
     if req.sql.is_some() && super::mysql_script::nonstandard_quotes(&mode) {
         return Err(AppError::InvalidInput(
-            "暂不支持 NO_BACKSLASH_ESCAPES / ANSI_QUOTES 模式下的对象编辑".into(),
+            crate::i18n::tr!("暂不支持 NO_BACKSLASH_ESCAPES / ANSI_QUOTES 模式下的对象编辑").into(),
         ));
     }
     let drop_sql = format!(
@@ -319,7 +319,7 @@ pub async fn apply(state: &AppState, req: Change) -> AppResult<()> {
         let tokens = words(sql);
         if req.original.is_none() && tokens.get(1).is_some_and(|w| w.eq_ignore_ascii_case("OR")) {
             return Err(AppError::InvalidInput(
-                "替换对象前必须先读取原定义，不能从新建入口使用 CREATE OR REPLACE".into(),
+                crate::i18n::tr!("替换对象前必须先读取原定义，不能从新建入口使用 CREATE OR REPLACE").into(),
             ));
         }
     }
@@ -327,12 +327,12 @@ pub async fn apply(state: &AppState, req: Change) -> AppResult<()> {
         let latest = definition(&mut conn, &req.database, &req.kind, &req.name).await?;
         if latest.sql != *expected {
             return Err(AppError::InvalidInput(
-                "服务器定义已变化，请刷新后重新编辑".into(),
+                crate::i18n::tr!("服务器定义已变化，请刷新后重新编辑").into(),
             ));
         }
         if req.sql.is_some() && super::mysql_script::nonstandard_quotes(&latest.sql_mode) {
             return Err(AppError::InvalidInput(
-                "当前定义使用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，暂不支持该模式下的对象替换；原对象未修改"
+                crate::i18n::tr!("当前定义使用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，暂不支持该模式下的对象替换；原对象未修改")
                     .into(),
             ));
         }
@@ -359,11 +359,11 @@ pub async fn apply(state: &AppState, req: Change) -> AppResult<()> {
         }
         conn.execute(drop_sql.as_str()).await?;
     } else if req.sql.is_none() {
-        return Err(AppError::InvalidInput("删除对象前必须读取原定义".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("删除对象前必须读取原定义").into()));
     }
     if let Some(sql) = &req.sql {
         if let Err(e) = conn.execute(sql.as_str()).await {
-            return Err(AppError::Message(format!("创建失败：{e}。DDL 非原子操作；若已删除旧对象，原定义仍保留在编辑器中，请核对后恢复，程序不会自动重试。")));
+            return Err(AppError::Message(crate::i18n::fmt!("创建失败：{e}。DDL 非原子操作；若已删除旧对象，原定义仍保留在编辑器中，请核对后恢复，程序不会自动重试。", e = e)));
         }
     }
     conn.close().await?;
@@ -387,7 +387,7 @@ pub async fn call(state: &AppState, req: Call) -> AppResult<CallResult> {
     let _lock = state.session_lock(&req.session_id).await;
     if !req.confirmed {
         return Err(AppError::Dangerous(
-            "过程调用可能写入数据或操作其他数据库，请先确认".into(),
+            crate::i18n::tr!("过程调用可能写入数据或操作其他数据库，请先确认").into(),
         ));
     }
     let record = state.local.get_session(&req.session_id).await?;
@@ -397,7 +397,7 @@ pub async fn call(state: &AppState, req: Call) -> AppResult<CallResult> {
     let def = definition(&mut conn, &req.database, &Kind::Procedure, &req.name).await?;
     if def.parameters.len() != req.values.len() {
         return Err(AppError::InvalidInput(
-            "过程参数已变化，请重新读取定义".into(),
+            crate::i18n::tr!("过程参数已变化，请重新读取定义").into(),
         ));
     }
     let mut args = vec![];
@@ -424,10 +424,10 @@ pub async fn call(state: &AppState, req: Call) -> AppResult<CallResult> {
     loop {
         if crate::tasks::cancelled() || started.elapsed() > std::time::Duration::from_secs(300) {
             return Err(AppError::WriteUncertain(
-                "过程调用已中断，可能已产生写入；请核对服务器结果，不会自动重试".into(),
+                crate::i18n::tr!("过程调用已中断，可能已产生写入；请核对服务器结果，不会自动重试").into(),
             ));
         }
-        let item = tokio::select! {r=stream.try_next()=>r.map_err(|e|AppError::WriteUncertain(format!("过程执行失败：{e}；过程可能部分写入，请核对结果")))?,_=tokio::time::sleep(std::time::Duration::from_millis(200))=>continue};
+        let item = tokio::select! {r=stream.try_next()=>r.map_err(|e|AppError::WriteUncertain(crate::i18n::fmt!("过程执行失败：{e}；过程可能部分写入，请核对结果", e = e)))?,_=tokio::time::sleep(std::time::Duration::from_millis(200))=>continue};
         let Some(item) = item else { break };
         match item {
             sqlx::Either::Left(result) => {

@@ -1,9 +1,10 @@
+import { tr } from "../../i18n";
 // Top-level names from older versions remain verbatim, including literal slashes.
 const FOLDER_PATH_PREFIX = "\u001fdbfolio-folder:";
 
 export function folderKey(path: readonly string[]): string {
   const root = path[0];
-  if (!root) throw Error("请输入文件夹名称");
+  if (!root) throw Error(tr("请输入文件夹名称"));
   if (path.length === 1 && !root.startsWith(FOLDER_PATH_PREFIX)) return root;
   return FOLDER_PATH_PREFIX + JSON.stringify(path);
 }

@@ -27,20 +27,20 @@ pub async fn settings_set_many(state: State<'_, AppState>, values: std::collecti
 #[tauri::command]
 pub fn clipboard_read_text() -> AppResult<String> {
     let mut clipboard = arboard::Clipboard::new()
-        .map_err(|error| AppError::Internal(format!("剪贴板不可用: {error}")))?;
+        .map_err(|error| AppError::Internal(crate::i18n::fmt!("剪贴板不可用: {error}", error = error)))?;
     clipboard
         .get_text()
-        .map_err(|error| AppError::Internal(format!("读取剪贴板失败: {error}")))
+        .map_err(|error| AppError::Internal(crate::i18n::fmt!("读取剪贴板失败: {error}", error = error)))
 }
 
 /// 写入系统剪贴板文本
 #[tauri::command]
 pub fn clipboard_write_text(text: String) -> AppResult<()> {
     let mut clipboard = arboard::Clipboard::new()
-        .map_err(|error| AppError::Internal(format!("剪贴板不可用: {error}")))?;
+        .map_err(|error| AppError::Internal(crate::i18n::fmt!("剪贴板不可用: {error}", error = error)))?;
     clipboard
         .set_text(text)
-        .map_err(|error| AppError::Internal(format!("写入剪贴板失败: {error}")))
+        .map_err(|error| AppError::Internal(crate::i18n::fmt!("写入剪贴板失败: {error}", error = error)))
 }
 
 /// 读取系统强调色（十六进制 #rrggbb），不可用时返回 None。
@@ -98,4 +98,41 @@ pub async fn local_data_clear_history(state: State<'_, AppState>, older_than_day
 #[tauri::command]
 pub async fn local_data_compact(state: State<'_, AppState>) -> AppResult<()> {
     state.local.compact_local_data().await
+}
+
+/// 前端先解析“跟随系统”，只传入本次启动实际使用的语言。
+#[tauri::command]
+pub fn set_app_language(
+    _app: tauri::AppHandle,
+    language: String,
+) -> AppResult<()> {
+    let english = match language.as_str() {
+        "en" => true,
+        "zh-CN" => false,
+        _ => return Err(AppError::InvalidInput(crate::i18n::tr!("不支持的界面语言").into())),
+    };
+    crate::i18n::set_english(english);
+    #[cfg(target_os = "macos")]
+    crate::native_app_menu::install(&_app).map_err(|error| AppError::Internal(error.to_string()))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::AppError;
+
+    #[test]
+    fn localized_errors_preserve_parameters_codes_and_server_messages() {
+        let conflict = AppError::GridRowCount { item: 3, rows: 0 };
+        assert!(conflict.to_string().contains("第 3 项"));
+        crate::i18n::test_english();
+        let localized = serde_json::to_value(conflict).unwrap();
+        assert_eq!(localized["code"], "E_MESSAGE");
+        assert!(localized["message"].as_str().unwrap().starts_with("Change 3 matched 0 rows."));
+        assert_eq!(AppError::Secret("密钥".into()).to_string(), "Credential operation failed: 密钥");
+        let server = serde_json::to_value(AppError::Database("连接超时".into())).unwrap();
+        assert_eq!(server["message"], "连接超时");
+        assert_eq!(server["detail"], "连接超时");
+        assert_eq!(server["code"], "E_SQL_EXEC");
+    }
 }

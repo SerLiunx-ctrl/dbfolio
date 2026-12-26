@@ -16,12 +16,12 @@ pub struct TransferRequest {
 // An allowlist also prevents output stages hidden inside a nested pipeline.
 pub fn pipeline(text: &str) -> AppResult<Vec<Document>> {
     let value: Value = serde_json::from_str(text)
-        .map_err(|_| AppError::InvalidInput("聚合管道必须是 JSON 数组".into()))?;
+        .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("聚合管道必须是 JSON 数组").into()))?;
     let array = value
         .as_array()
-        .ok_or_else(|| AppError::InvalidInput("聚合管道必须是数组".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("聚合管道必须是数组").into()))?;
     if array.len() > 100 {
-        return Err(AppError::InvalidInput("最多 100 个聚合阶段".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("最多 100 个聚合阶段").into()));
     }
     let mut stages = Vec::new();
     for value in array {
@@ -52,8 +52,8 @@ pub fn pipeline(text: &str) -> AppResult<Vec<Document>> {
                     | "$unionWith"
             )
         {
-            return Err(AppError::InvalidInput(format!(
-                "此只读管道不支持阶段 {name}"
+            return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                "此只读管道不支持阶段 {name}", name = name
             )));
         }
         reject_scripts(&Bson::Document(d.clone()))?;
@@ -61,7 +61,7 @@ pub fn pipeline(text: &str) -> AppResult<Vec<Document>> {
             let facets = value
                 .get(name)
                 .and_then(Value::as_object)
-                .ok_or_else(|| AppError::InvalidInput("$facet 必须为对象".into()))?;
+                .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("$facet 必须为对象").into()))?;
             for nested in facets.values() {
                 pipeline(&nested.to_string())?;
             }
@@ -89,7 +89,7 @@ impl MongoAdapter {
         match operation {
             "generationSchema" => {
                 let mut cursor=db.list_collections().filter(doc!{"name":collection}).await.map_err(mongo_error)?;
-                let spec=cursor.try_next().await.map_err(mongo_error)?.ok_or_else(||AppError::InvalidInput("目标集合不存在，请先创建集合".into()))?;
+                let spec=cursor.try_next().await.map_err(mongo_error)?.ok_or_else(||AppError::InvalidInput(crate::i18n::tr!("目标集合不存在，请先创建集合").into()))?;
                 let indexes=c.list_indexes().await.map_err(mongo_error)?.try_collect::<Vec<_>>().await.map_err(mongo_error)?;
                 Ok(json!({"options":spec.options,"indexes":indexes}))
             },
@@ -149,7 +149,7 @@ impl MongoAdapter {
                     }
                 }
                 Ok(
-                    json!({"sampled":count,"fields":fields,"note":"自然顺序前 100 条顶层字段抽样，不代表完整结构；未出现次数 = 抽样数 - 各类型次数之和"}),
+                    json!({"sampled":count,"fields":fields,"note":crate::i18n::tr!("自然顺序前 100 条顶层字段抽样，不代表完整结构；未出现次数 = 抽样数 - 各类型次数之和")}),
                 )
             }
             "aggregate" => {
@@ -176,10 +176,10 @@ impl MongoAdapter {
                     rows.push(serde_json::from_str::<Value>(&value)?);
                 }
                 Ok(
-                    json!({"rows":rows,"limited":limited,"note":"只读聚合，最多 500 条 / 8 MiB；不支持 $out、$merge 或服务端 JavaScript"}),
+                    json!({"rows":rows,"limited":limited,"note":crate::i18n::tr!("只读聚合，最多 500 条 / 8 MiB；不支持 $out、$merge 或服务端 JavaScript")}),
                 )
             }
-            _ => Err(AppError::InvalidInput("未知集合工具".into())),
+            _ => Err(AppError::InvalidInput(crate::i18n::tr!("未知集合工具").into())),
         }
     }
     pub(super) async fn add_index(
@@ -191,15 +191,15 @@ impl MongoAdapter {
         let spec = parse_document(text)?;
         let keys = spec
             .get_document("keys")
-            .map_err(|_| AppError::InvalidInput("请输入 keys 索引键对象".into()))?
+            .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("请输入 keys 索引键对象").into()))?
             .clone();
         if keys.is_empty() {
-            return Err(AppError::InvalidInput("索引键不能为空".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("索引键不能为空").into()));
         }
         let options = match spec.get("options") {
             None => Document::new(),
             Some(Bson::Document(d)) => d.clone(),
-            _ => return Err(AppError::InvalidInput("options 必须为对象".into())),
+            _ => return Err(AppError::InvalidInput(crate::i18n::tr!("options 必须为对象").into())),
         };
         for key in options.keys() {
             if !matches!(
@@ -216,11 +216,11 @@ impl MongoAdapter {
                     | "language_override"
                     | "wildcardProjection"
             ) {
-                return Err(AppError::InvalidInput(format!("不支持的索引选项：{key}")));
+                return Err(AppError::InvalidInput(crate::i18n::fmt!("不支持的索引选项：{key}", key = key)));
             }
         }
         let options: mongodb::options::IndexOptions = bson::from_document(options)
-            .map_err(|_| AppError::InvalidInput("索引选项无效".into()))?;
+            .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("索引选项无效").into()))?;
         let model = mongodb::IndexModel::builder()
             .keys(keys)
             .options(options)
@@ -237,7 +237,7 @@ impl MongoAdapter {
 
     pub(super) async fn transfer_file(&self, r: TransferRequest) -> AppResult<Value> {
         if !matches!(r.format.as_str(), "json" | "jsonl") {
-            return Err(AppError::InvalidInput("格式仅支持 json / jsonl".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("格式仅支持 json / jsonl").into()));
         }
         let c = self
             .client
@@ -255,7 +255,7 @@ impl MongoAdapter {
                 .map_err(mongo_error)?;
             let parent = path
                 .parent()
-                .ok_or_else(|| AppError::InvalidInput("请选择导出文件".into()))?;
+                .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("请选择导出文件").into()))?;
             let mut file = tempfile::NamedTempFile::new_in(parent)?;
             if r.format == "json" {
                 file.write_all(b"[\n")?;
@@ -265,7 +265,7 @@ impl MongoAdapter {
                 crate::tasks::checkpoint()?;
                 let next = tokio::time::timeout(Duration::from_secs(30), cursor.try_next())
                     .await
-                    .map_err(|_| AppError::Message("导出读取超时，目标文件未替换".into()))?
+                    .map_err(|_| AppError::Message(crate::i18n::tr!("导出读取超时，目标文件未替换").into()))?
                     .map_err(mongo_error)?;
                 let Some(d) = next else {
                     break;
@@ -278,7 +278,7 @@ impl MongoAdapter {
                     file.write_all(b"\n")?;
                 }
                 count += 1;
-                crate::tasks::progress(count, None, "正在导出文档；完成后替换目标文件");
+                crate::tasks::progress(count, None, crate::i18n::tr!("正在导出文档；完成后替换目标文件"));
             }
             if r.format == "json" {
                 file.write_all(b"\n]\n")?;
@@ -287,11 +287,11 @@ impl MongoAdapter {
             file.as_file().sync_all()?;
             crate::tasks::checkpoint()?;
             file.persist(path)
-                .map_err(|e| AppError::Message(format!("保存导出文件失败：{}", e.error)))?;
+                .map_err(|e| AppError::Message(crate::i18n::fmt!("保存导出文件失败：{}", e.error)))?;
             return Ok(json!({"rows":count,"path":r.path}));
         }
         if r.direction != "import" {
-            return Err(AppError::InvalidInput("未知传输方向".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("未知传输方向").into()));
         }
         let file = std::fs::File::open(path)?;
         // JSON arrays are bounded in memory; JSON Lines streams one bounded document at a time.
@@ -304,11 +304,11 @@ impl MongoAdapter {
                 .read_to_string(&mut text)?;
             if text.len() > 64 * 1024 * 1024 {
                 return Err(AppError::InvalidInput(
-                    "JSON 数组文件上限 64 MiB，大文件请使用 JSON Lines".into(),
+                    crate::i18n::tr!("JSON 数组文件上限 64 MiB，大文件请使用 JSON Lines").into(),
                 ));
             }
             let values: Vec<Value> = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-                .map_err(|_| AppError::InvalidInput("JSON 文件必须为文档数组".into()))?;
+                .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("JSON 文件必须为文档数组").into()))?;
             Some(values.into_iter())
         } else {
             None
@@ -330,9 +330,9 @@ impl MongoAdapter {
             crate::tasks::progress(
                 inserted,
                 None,
-                format!(
+                crate::i18n::fmt!(
                     "已写入 {inserted}，失败 {failed}；失败记录：{}",
-                    report_path.display()
+                    report_path.display(), inserted = inserted, failed = failed
                 ),
             );
             crate::tasks::checkpoint()?;
@@ -351,15 +351,15 @@ impl MongoAdapter {
                     break;
                 }
                 if bytes.len() > 48 * 1024 * 1024 {
-                    return Err(AppError::InvalidInput(format!(
+                    return Err(AppError::InvalidInput(crate::i18n::fmt!(
                         "第 {} 行过大；此前已提交 {inserted} 条",
-                        line + 1
+                        line + 1, inserted = inserted
                     )));
                 }
                 String::from_utf8(bytes).map_err(|_| {
-                    AppError::InvalidInput(format!(
+                    AppError::InvalidInput(crate::i18n::fmt!(
                         "第 {} 行不是 UTF-8；此前已提交 {inserted} 条",
-                        line + 1
+                        line + 1, inserted = inserted
                     ))
                 })?
             };
@@ -379,8 +379,8 @@ impl MongoAdapter {
                 )
                 .await
                 .map_err(|_| {
-                    AppError::WriteUncertain(format!(
-                        "第 {line} 条写入超时，结果待确认；已确认写入 {inserted} 条"
+                    AppError::WriteUncertain(crate::i18n::fmt!(
+                        "第 {line} 条写入超时，结果待确认；已确认写入 {inserted} 条", line = line, inserted = inserted
                     ))
                 })
                 .and_then(|r| r.map(|_| ()).map_err(write_error)),
@@ -399,9 +399,9 @@ impl MongoAdapter {
                     crate::tasks::progress(
                         inserted,
                         None,
-                        format!(
+                        crate::i18n::fmt!(
                             "已写入 {inserted}，失败 {failed}；失败记录：{}",
-                            report_path.display()
+                            report_path.display(), inserted = inserted, failed = failed
                         ),
                     );
                     if matches!(e, AppError::WriteUncertain(_) | AppError::Connection(_)) {
@@ -416,7 +416,7 @@ impl MongoAdapter {
             std::fs::remove_file(&report_path)?;
         }
         Ok(
-            json!({"inserted":inserted,"skipped":failed,"errors":details,"report":if failed>0{Some(report_path.to_string_lossy())}else{None},"error":if failed>0{Some(format!("{failed} 条失败，已成功写入的文档保留"))}else{None}}),
+            json!({"inserted":inserted,"skipped":failed,"errors":details,"report":if failed>0{Some(report_path.to_string_lossy())}else{None},"error":if failed>0{Some(crate::i18n::fmt!("{failed} 条失败，已成功写入的文档保留", failed = failed))}else{None}}),
         )
     }
 }

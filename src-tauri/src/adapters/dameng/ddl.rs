@@ -114,7 +114,7 @@ async fn native(
         .first()
         .and_then(|row| field(row, "DDL"))
         .filter(|sql| !sql.trim().is_empty())
-        .ok_or_else(|| format!("GET_DDL({kind}) 未返回可读取的文本"))
+        .ok_or_else(|| crate::i18n::fmt!("GET_DDL({kind}) 未返回可读取的文本", kind = kind))
 }
 
 fn comment_statements(
@@ -161,7 +161,7 @@ pub(super) async fn read(
         Err(error) => {
             return Definition {
                 sql: None,
-                warnings: vec![format!("达梦原生 DDL 读取连接失败：{error}")],
+                warnings: vec![crate::i18n::fmt!("达梦原生 DDL 读取连接失败：{error}", error = error)],
             }
         }
     };
@@ -170,9 +170,9 @@ pub(super) async fn read(
         Err(error) => {
             return Definition {
                 sql: None,
-                warnings: vec![format!(
+                warnings: vec![crate::i18n::fmt!(
                     "达梦{} {owner}.{table} 的原生 DDL 读取失败：{error}；未生成替代定义",
-                    if view { "视图" } else { "表" }
+                    if view { crate::i18n::tr!("视图") } else { crate::i18n::tr!("表") }, owner = owner, table = table, error = error
                 )],
             }
         }
@@ -180,8 +180,8 @@ pub(super) async fn read(
     let main_tokens = match tokens(&main) {
         Ok(tokens) => Some(tokens),
         Err(error) => {
-            warnings.push(format!(
-                "达梦原生 DDL 词法检查失败，暂不追加可能重复的约束：{error}"
+            warnings.push(crate::i18n::fmt!(
+                "达梦原生 DDL 词法检查失败，暂不追加可能重复的约束：{error}", error = error
             ));
             None
         }
@@ -204,12 +204,12 @@ pub(super) async fn read(
                         Ok(sql) => match tokens(&sql) {
                             Ok(definition) if already_has_clause(main_tokens, &definition) => {},
                             Ok(_) => append(&mut parts, &sql),
-                            Err(error) => warnings.push(format!("达梦约束 {name} 的原生定义无法检查，未追加：{error}")),
+                            Err(error) => warnings.push(crate::i18n::fmt!("达梦约束 {name} 的原生定义无法检查，未追加：{error}", name = name, error = error)),
                         },
-                        Err(error) => warnings.push(format!("达梦约束 {name} 的原生 DDL 读取失败：{error}")),
+                        Err(error) => warnings.push(crate::i18n::fmt!("达梦约束 {name} 的原生 DDL 读取失败：{error}", name = name, error = error)),
                     }
                 },
-                Err(error) => warnings.push(format!("达梦依赖约束列表读取失败，当前 DDL 可能缺少约束：{error}")),
+                Err(error) => warnings.push(crate::i18n::fmt!("达梦依赖约束列表读取失败，当前 DDL 可能缺少约束：{error}", error = error)),
             }
         }
         // FLAG bit 1 is the documented system-index marker. A user-created
@@ -220,7 +220,7 @@ pub(super) async fn read(
                 if flag & 1 != 0 { field(row, "INDEX_NAME") } else { None }
             }).collect::<HashSet<_>>(),
             Err(error) => {
-                warnings.push(format!("达梦系统索引标识读取失败，将逐项请求原生定义并保留失败诊断：{error}"));
+                warnings.push(crate::i18n::fmt!("达梦系统索引标识读取失败，将逐项请求原生定义并保留失败诊断：{error}", error = error));
                 HashSet::new()
             }
         };
@@ -231,9 +231,9 @@ pub(super) async fn read(
         }) {
             match native(&mut conn, "INDEX", &index.name, owner).await {
                 Ok(sql) => append(&mut parts, &sql),
-                Err(error) => warnings.push(format!(
+                Err(error) => warnings.push(crate::i18n::fmt!(
                     "达梦索引 {} 的原生 DDL 读取失败，已保留其他定义：{error}",
-                    index.name
+                    index.name, error = error
                 )),
             }
         }

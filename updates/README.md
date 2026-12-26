@@ -19,7 +19,9 @@ macOS 更新要求完整应用位于可写的目录。应用会校验签名和�
 
 ## 既有 Windows 发布流程
 
-2026-10-28：alpha.33 [预发布](https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.33) 与 preview.json 已公开，八项公开文件下载、签名及资源预检通过。Release 与在线更新采用同一份最终双语说明，附真实提交记录及从 v1.0.0-alpha.28 开始的 Full Changelog。选择「预览版」通道检查更新；同版本会显示「当前没有可用的新版本」。本轮未执行实际客户端界面或完整安装升级，R06 保持待验收，详见 [R06 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r06.md)。稳定通道等待首个正式版索引。
+2026-10-28：alpha.33 [预发布](https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.33) 与 preview.json 已公开，八项公开文件下载、签名及资源预检通过。Release 与在线更新采用同一份最终双语说明，附真实提交记录及从 v1.0.0-alpha.28 开始的 Full Changelog。选择「预览版」通道检查更新；同版本会显示「当前没有可用的新版本」。本轮未执行实际客户端界面或完整安装升级，R06 保持待验收，详见 [R06 验收记录](https://github.com/SerLiunx-ctrl/dbfolio/blob/v1.0.0-alpha.74/docs/verification/r06.md)。
+
+从 Windows 1.0.0 正式版起，稳定通道只提供正式版。为让预览用户也能升级到 1.0.0，发布时将验签后的 stable.json 同步至 preview.json。之后发布预览版时只更新 preview.json。
 
 此目录保存实际已发布版本的 `stable.json` / `preview.json`。没有可下载的签名发布包时不放占位索引，以免把“未发布”误报成“已是最新版”。
 

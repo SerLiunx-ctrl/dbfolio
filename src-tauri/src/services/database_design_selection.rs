@@ -42,7 +42,7 @@ fn require_draft_scope(baseline: &ImportBaseline, draft: &DesignPlan) -> AppResu
         || draft.engine != Engine::Mysql
         || baseline.design.database != draft.database
     {
-        return Err(invalid("草案必须属于导入的 MySQL 数据库"));
+        return Err(invalid(crate::i18n::tr!("草案必须属于导入的 MySQL 数据库")));
     }
     Ok(())
 }
@@ -52,21 +52,21 @@ fn find_table<'a>(plan: &'a DesignPlan, name: &str) -> Option<&'a TableDraft> {
 }
 
 fn require_table<'a>(plan: &'a DesignPlan, name: &str) -> AppResult<&'a TableDraft> {
-    find_table(plan, name).ok_or_else(|| invalid(format!("未找到表「{name}」")))
+    find_table(plan, name).ok_or_else(|| invalid(crate::i18n::fmt!("未找到表「{name}」", name = name)))
 }
 
 fn require_table_mut<'a>(plan: &'a mut DesignPlan, name: &str) -> AppResult<&'a mut TableDraft> {
     plan.tables.iter_mut().find(|table| table.table == name)
-        .ok_or_else(|| invalid(format!("未找到草案中的表「{name}」")))
+        .ok_or_else(|| invalid(crate::i18n::fmt!("未找到草案中的表「{name}」", name = name)))
 }
 
 fn require_object(change: &MigrationChange) -> AppResult<&str> {
-    change.object.as_deref().ok_or_else(|| invalid("改动缺少对应的结构对象"))
+    change.object.as_deref().ok_or_else(|| invalid(crate::i18n::tr!("改动缺少对应的结构对象")))
 }
 
 fn column_position(table: &TableDraft, name: &str) -> AppResult<usize> {
     table.columns.iter().position(|column| column.name == name)
-        .ok_or_else(|| invalid(format!("未找到表「{}」的字段「{name}」", table.table)))
+        .ok_or_else(|| invalid(crate::i18n::fmt!("未找到表「{}」的字段「{name}」", table.table, name = name)))
 }
 
 fn add_column_from(target: &mut TableDraft, source: &TableDraft, name: &str) -> AppResult<()> {
@@ -112,7 +112,7 @@ fn check_existing_key_columns(
             if previous.unsigned != next.unsigned || previous.nullable != next.nullable
                 || column_type(previous) != column_type(next)
             {
-                return Err(invalid(format!("该约束依赖字段「{} / {name}」的类型或可空性修改，请手动审阅", target.table)));
+                return Err(invalid(crate::i18n::fmt!("该约束依赖字段「{} / {name}」的类型或可空性修改，请手动审阅", target.table, name = name)));
             }
         }
     }
@@ -142,7 +142,7 @@ fn dependencies(change: &MigrationChange, draft: &DesignPlan, candidate: &Design
     let target = require_table(candidate, &change.table)?;
     let before = find_table(draft, &change.table);
     if before.is_none() && draft.tables.iter().any(|table| table.table.to_lowercase() == change.table.to_lowercase()) {
-        return Err(invalid("涉及表名大小写变化，请在表结构中手动核对"));
+        return Err(invalid(crate::i18n::tr!("涉及表名大小写变化，请在表结构中手动核对")));
     }
 
     let mut dependencies = Vec::new();
@@ -150,21 +150,21 @@ fn dependencies(change: &MigrationChange, draft: &DesignPlan, candidate: &Design
         "addIndex" => {
             let name = require_object(change)?;
             let index = target.indexes.iter().find(|index| index.name == name)
-                .ok_or_else(|| invalid("未找到候选索引"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("未找到候选索引")))?;
             check_existing_key_columns(before, target, index.columns.iter().map(|column| &column.name))?;
             add_column_dependencies(before, target, index.columns.iter().map(|column| &column.name), &mut dependencies);
         }
         "addForeignKey" => {
             let name = require_object(change)?;
             let fk = target.foreign_keys.iter().find(|fk| fk.name == name)
-                .ok_or_else(|| invalid("未找到候选外键"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("未找到候选外键")))?;
             check_existing_key_columns(before, target, &fk.columns)?;
             add_column_dependencies(before, target, &fk.columns, &mut dependencies);
             let parent = require_table(candidate, &fk.ref_table)?;
             let prior_parent = find_table(draft, &parent.table);
             check_existing_key_columns(prior_parent, parent, &fk.ref_columns)?;
             if foreign_key_options_changed(before, target) || foreign_key_options_changed(prior_parent, parent) {
-                return Err(invalid("该外键依赖表的存储引擎或排序规则修改，请手动审阅"));
+                return Err(invalid(crate::i18n::tr!("该外键依赖表的存储引擎或排序规则修改，请手动审阅")));
             }
             add_column_dependencies(prior_parent, parent, &fk.ref_columns, &mut dependencies);
             if let Some(prior_parent) = prior_parent {
@@ -175,13 +175,13 @@ fn dependencies(change: &MigrationChange, draft: &DesignPlan, candidate: &Design
                         .filter(|index| is_matching_unique(index, &fk.ref_columns))
                         .filter(|index| !prior_parent.indexes.iter().any(|before| before.name.to_lowercase() == index.name.to_lowercase()))
                         .min_by_key(|index| &index.name)
-                        .ok_or_else(|| invalid("候选外键依赖需要人工处理的目标键定义"))?;
+                        .ok_or_else(|| invalid(crate::i18n::tr!("候选外键依赖需要人工处理的目标键定义")))?;
                     dependencies.push(change_id("addIndex", &parent.table, Some(&index.name)));
                 }
             }
         }
         "createTable" | "addColumn" | "changeColumnDefault" => {}
-        _ => return Err(invalid("该类改动请在表结构中手动核对")),
+        _ => return Err(invalid(crate::i18n::tr!("该类改动请在表结构中手动核对"))),
     }
     dependencies.sort_unstable();
     dependencies.dedup();
@@ -212,7 +212,7 @@ fn review_with_basis(basis: &ImportBaseline, candidate: &DesignPlan) -> AppResul
             if item.change.status == ChangeStatus::Ready && item.depends_on.iter().any(|id| !ready.contains(id)) {
                 ready.remove(&item.id);
                 item.change.status = ChangeStatus::Manual;
-                item.change.description = "此改动依赖需要人工审阅的表、字段或索引".into();
+                item.change.description = crate::i18n::tr!("此改动依赖需要人工审阅的表、字段或索引").into();
             }
         }
         if ready.len() == previous_count {
@@ -257,15 +257,15 @@ fn apply_change(result: &mut DesignPlan, candidate: &DesignPlan, change: &Migrat
         }
         "addIndex" => {
             let index = source.indexes.iter().find(|index| index.name == name)
-                .ok_or_else(|| invalid("未找到候选索引"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("未找到候选索引")))?;
             target.indexes.push(index.clone());
         }
         "addForeignKey" => {
             let key = source.foreign_keys.iter().find(|key| key.name == name)
-                .ok_or_else(|| invalid("未找到候选外键"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("未找到候选外键")))?;
             target.foreign_keys.push(key.clone());
         }
-        _ => return Err(invalid("该类改动请在表结构中手动核对")),
+        _ => return Err(invalid(crate::i18n::tr!("该类改动请在表结构中手动核对"))),
     }
     Ok(())
 }
@@ -278,20 +278,20 @@ pub fn adopt(
 ) -> AppResult<DesignPlan> {
     let selected = selected_ids.iter().map(String::as_str).collect::<HashSet<_>>();
     if selected.is_empty() || selected.len() != selected_ids.len() {
-        return Err(invalid("请选择至少一项可采用的改动，且每项仅选择一次"));
+        return Err(invalid(crate::i18n::tr!("请选择至少一项可采用的改动，且每项仅选择一次")));
     }
     let basis = candidate_basis(baseline, draft)?;
     let review = review_with_basis(&basis, candidate)?;
     let changes = review.changes.iter().filter(|item| selected.contains(item.id.as_str())).collect::<Vec<_>>();
     if changes.len() != selected.len() {
-        return Err(invalid("候选改动已变化，请重新审阅"));
+        return Err(invalid(crate::i18n::tr!("候选改动已变化，请重新审阅")));
     }
     for item in &changes {
         if item.change.status == ChangeStatus::Manual {
-            return Err(invalid("所选内容含需人工审阅的改动"));
+            return Err(invalid(crate::i18n::tr!("所选内容含需人工审阅的改动")));
         }
         if item.depends_on.iter().any(|id| !selected.contains(id.as_str())) {
-            return Err(invalid("所选改动缺少依赖，请一并勾选关联表、字段或索引"));
+            return Err(invalid(crate::i18n::tr!("所选改动缺少依赖，请一并勾选关联表、字段或索引")));
         }
     }
     let mut result = draft.clone();
@@ -305,12 +305,12 @@ pub fn adopt(
     // complete candidate alone cannot validate combinations with skipped edits.
     let applied = database_design_migration::preview(&basis, &result)?;
     if let Some(change) = applied.changes.iter().find(|change| change.status == ChangeStatus::Manual) {
-        return Err(invalid(format!("合并后「{}」仍需人工审阅：{}", change.table, change.description)));
+        return Err(invalid(crate::i18n::fmt!("合并后「{}」仍需人工审阅：{}", change.table, change.description)));
     }
     if applied.changes.len() != selected.len()
         || applied.changes.iter().any(|change| !selected.contains(id_of(change).as_str()))
     {
-        return Err(invalid("合并结果与所选改动不一致，请重新审阅"));
+        return Err(invalid(crate::i18n::tr!("合并结果与所选改动不一致，请重新审阅")));
     }
     Ok(result)
 }
@@ -327,7 +327,7 @@ pub fn restore(
     let change = preview.changes.iter().find(|change| {
         change.kind == kind && change.table == table && change.object.as_deref() == object
             && change.status == ChangeStatus::Manual
-    }).ok_or_else(|| invalid("此差异已变化，请重新计算迁移差异"))?;
+    }).ok_or_else(|| invalid(crate::i18n::tr!("此差异已变化，请重新计算迁移差异")))?;
     let original = require_table(&baseline.design, table)?;
     let mut result = draft.clone();
     let target = require_table_mut(&mut result, table)?;
@@ -340,7 +340,7 @@ pub fn restore(
             target.columns[index] = previous.clone();
         }
         "changeTableOptions" => target.options.clone_from(&original.options),
-        _ => return Err(invalid("该类改动请在表结构中手动恢复")),
+        _ => return Err(invalid(crate::i18n::tr!("该类改动请在表结构中手动恢复"))),
     }
     validate_bounds(&result)?;
     Ok(result)

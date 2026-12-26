@@ -1,14 +1,15 @@
+import { tr } from "../../i18n";
 export function formatTtl(ttlMs: number): string {
-  if (ttlMs === -1) return "永久";
-  if (ttlMs < 0) return "已过期";
-  if (ttlMs < 1000) return `${ttlMs} 毫秒`;
+  if (ttlMs === -1) return tr("永久");
+  if (ttlMs < 0) return tr("已过期");
+  if (ttlMs < 1000) return tr("{0} 毫秒", ttlMs);
   const seconds = ttlMs / 1000;
-  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} 秒`;
+  if (seconds < 60) return tr("{0} 秒", seconds.toFixed(seconds < 10 ? 1 : 0));
   const minutes = seconds / 60;
-  if (minutes < 60) return `${Math.floor(minutes)} 分 ${Math.round(seconds % 60)} 秒`;
+  if (minutes < 60) return tr("{0} 分 {1} 秒", Math.floor(minutes), Math.round(seconds % 60));
   const hours = minutes / 60;
-  if (hours < 24) return `${hours.toFixed(1)} 小时`;
-  return `${(hours / 24).toFixed(1)} 天`;
+  if (hours < 24) return tr("{0} 小时", hours.toFixed(1));
+  return tr("{0} 天", (hours / 24).toFixed(1));
 }
 
 export function formatBytes(bytes?: number | null): string {
@@ -22,7 +23,7 @@ export function formatBytes(bytes?: number | null): string {
 }
 
 export const REDIS_TYPE_OPTIONS = [
-  { value: "", label: "全部类型" },
+  { value: "", label: tr("全部类型") },
   { value: "string", label: "string" },
   { value: "list", label: "list" },
   { value: "set", label: "set" },

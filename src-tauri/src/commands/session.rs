@@ -99,7 +99,7 @@ pub async fn session_health(state: State<'_, AppState>, id: String) -> AppResult
         .await
         .unwrap_or_else(|_| {
             Err(crate::error::AppError::Connection(
-                "连接探测超时，请重试连接".into(),
+                crate::i18n::tr!("连接探测超时，请重试连接").into(),
             ))
         });
     if result.is_err() {

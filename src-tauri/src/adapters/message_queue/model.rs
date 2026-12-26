@@ -137,23 +137,23 @@ pub fn invalid(s: impl Into<String>) -> AppError {
 }
 pub fn name(value: &str) -> AppResult<()> {
     if value.is_empty() || value.len() > 512 || value.chars().any(char::is_control) {
-        return Err(invalid("对象名称不能为空、超过 512 字节或包含控制字符"));
+        return Err(invalid(crate::i18n::tr!("对象名称不能为空、超过 512 字节或包含控制字符")));
     }
     Ok(())
 }
 pub fn decode(value: &str, encoding: Option<&str>) -> AppResult<Vec<u8>> {
     if value.len() > MAX_BODY * 2 {
-        return Err(invalid("输入消息超过大小限制"));
+        return Err(invalid(crate::i18n::tr!("输入消息超过大小限制")));
     }
     let bytes = match encoding.unwrap_or("text") {
         "text" => value.as_bytes().to_vec(),
         "base64" => STANDARD
             .decode(value)
-            .map_err(|_| invalid("Base64 内容无效"))?,
-        _ => return Err(invalid("编码仅支持 text 或 base64")),
+            .map_err(|_| invalid(crate::i18n::tr!("Base64 内容无效")))?,
+        _ => return Err(invalid(crate::i18n::tr!("编码仅支持 text 或 base64"))),
     };
     if bytes.len() > MAX_BODY {
-        return Err(invalid("单条测试消息最大 256 KiB"));
+        return Err(invalid(crate::i18n::tr!("单条测试消息最大 256 KiB")));
     }
     Ok(bytes)
 }

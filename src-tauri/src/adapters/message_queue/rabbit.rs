@@ -8,7 +8,7 @@ pub async fn scopes(h: &Http) -> AppResult<Vec<String>> {
         .request(Method::GET, &["api", "vhosts"], &[], None)
         .await?;
     Ok(v.as_array()
-        .ok_or_else(|| invalid("RabbitMQ vhosts 响应格式无效"))?
+        .ok_or_else(|| invalid(crate::i18n::tr!("RabbitMQ vhosts 响应格式无效")))?
         .iter()
         .filter_map(|x| x["name"].as_str().map(str::to_owned))
         .collect())
@@ -30,7 +30,7 @@ pub async fn objects(h: &Http, scope: &str) -> AppResult<Vec<Object>> {
             .await?;
         for v in v
             .as_array()
-            .ok_or_else(|| invalid("RabbitMQ 对象列表格式无效"))?
+            .ok_or_else(|| invalid(crate::i18n::tr!("RabbitMQ 对象列表格式无效")))?
         {
             out.push(Object {
                 name: if kind == "exchange" && v["name"].as_str() == Some("") {
@@ -92,19 +92,19 @@ pub async fn inspect(h: &Http, scope: &str, name: &str, kind: &str) -> AppResult
 }
 pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
     if r.kind != "queue" {
-        return Err(invalid("RabbitMQ 仅从队列诊断取样；交换机没有存储消息"));
+        return Err(invalid(crate::i18n::tr!("RabbitMQ 仅从队列诊断取样；交换机没有存储消息")));
     }
     let values=h.request(Method::POST,&["api","queues",&r.scope,&r.name,"get"],&[],Some(json!({"count":r.limit,"ackmode":"ack_requeue_true","encoding":"base64","truncate":MAX_BODY}))).await?;
     let mut messages = Vec::new();
     for (i, v) in values
         .as_array()
-        .ok_or_else(|| invalid("RabbitMQ 消息响应格式无效"))?
+        .ok_or_else(|| invalid(crate::i18n::tr!("RabbitMQ 消息响应格式无效")))?
         .iter()
         .enumerate()
     {
         let data = STANDARD
             .decode(v["payload"].as_str().unwrap_or(""))
-            .map_err(|_| invalid("RabbitMQ 返回无效 Base64"))?;
+            .map_err(|_| invalid(crate::i18n::tr!("RabbitMQ 返回无效 Base64")))?;
         let mut m = Message::new(
             format!("sample-{}-{i}", chrono::Utc::now().timestamp_millis()),
             Some(&data),
@@ -123,7 +123,7 @@ pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
         messages.push(m);
     }
     let (messages, limited) = bound(messages, r.limit);
-    Ok(Page{messages,next_offset:None,earliest_offset:None,latest_offset:None,limited,notice:"消息已取出并重新入队；数量通常保持，但队列顺序及 redelivered 标记可能变化。这不是无副作用的只读查看，不进行自动轮询。".into()})
+    Ok(Page{messages,next_offset:None,earliest_offset:None,latest_offset:None,limited,notice:crate::i18n::tr!("消息已取出并重新入队；数量通常保持，但队列顺序及 redelivered 标记可能变化。这不是无副作用的只读查看，不进行自动轮询。").into()})
 }
 pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
     match m.action.as_str() {
@@ -131,11 +131,11 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             let data = decode(m.body.as_deref().unwrap_or(""), m.encoding.as_deref())?;
             let properties = match &m.properties_json {
                 Some(s) => serde_json::from_str::<Value>(s)
-                    .map_err(|_| invalid("Properties 需为 JSON 对象"))?,
+                    .map_err(|_| invalid(crate::i18n::tr!("Properties 需为 JSON 对象")))?,
                 None => json!({}),
             };
             if !properties.is_object() {
-                return Err(invalid("Properties 需为 JSON 对象"));
+                return Err(invalid(crate::i18n::tr!("Properties 需为 JSON 对象")));
             }
             let exchange = if m.kind == "queue" {
                 "amq.default"
@@ -150,7 +150,7 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             let v=h.request(Method::POST,&["api","exchanges",&m.scope,exchange,"publish"],&[],Some(json!({"properties":properties,"routing_key":routing,"payload":STANDARD.encode(data),"payload_encoding":"base64"}))).await?;
             if v["routed"].as_bool() != Some(true) {
                 return Err(invalid(
-                    "消息未路由至队列；请检查交换机、Routing Key 与绑定，未按成功发送处理",
+                    crate::i18n::tr!("消息未路由至队列；请检查交换机、Routing Key 与绑定，未按成功发送处理"),
                 ));
             }
             Ok(v)
@@ -161,16 +161,16 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             } else if m.kind == "queue" {
                 "queues"
             } else {
-                return Err(invalid("RabbitMQ 对象类型需为 queue 或 exchange"));
+                return Err(invalid(crate::i18n::tr!("RabbitMQ 对象类型需为 queue 或 exchange")));
             };
-            let mut body = json!({"durable":m.durable.unwrap_or(true),"auto_delete":false,"arguments":match &m.properties_json{Some(s)=>serde_json::from_str::<Value>(s).map_err(|_|invalid("对象参数需为 JSON 对象"))?,None=>json!({})}});
+            let mut body = json!({"durable":m.durable.unwrap_or(true),"auto_delete":false,"arguments":match &m.properties_json{Some(s)=>serde_json::from_str::<Value>(s).map_err(|_|invalid(crate::i18n::tr!("对象参数需为 JSON 对象")))?,None=>json!({})}});
             if !body["arguments"].is_object() {
-                return Err(invalid("对象参数需为 JSON 对象"));
+                return Err(invalid(crate::i18n::tr!("对象参数需为 JSON 对象")));
             }
             if m.kind == "exchange" {
                 let t = m.exchange_type.as_deref().unwrap_or("direct");
                 if !["direct", "fanout", "topic", "headers"].contains(&t) {
-                    return Err(invalid("交换机类型无效"));
+                    return Err(invalid(crate::i18n::tr!("交换机类型无效")));
                 }
                 body["type"] = json!(t);
                 body["internal"] = json!(false);
@@ -189,7 +189,7 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             } else if m.kind == "exchange" {
                 "exchanges"
             } else {
-                return Err(invalid("RabbitMQ 对象类型无效"));
+                return Err(invalid(crate::i18n::tr!("RabbitMQ 对象类型无效")));
             };
             h.request(
                 Method::DELETE,
@@ -212,7 +212,7 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             let exchange = m
                 .exchange
                 .as_deref()
-                .ok_or_else(|| invalid("请选择交换机"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("请选择交换机")))?;
             h.request(
                 Method::POST,
                 &["api", "bindings", &m.scope, "e", exchange, "q", &m.name],
@@ -221,6 +221,6 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
             )
             .await
         }
-        _ => Err(invalid("RabbitMQ 不支持此操作")),
+        _ => Err(invalid(crate::i18n::tr!("RabbitMQ 不支持此操作"))),
     }
 }

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Button, Input, Select, Spinner } from "@fluentui/react-components";
 import { ArrowClockwiseRegular, SearchRegular } from "@fluentui/react-icons";
 import { useEffect, useState } from "react";
@@ -27,7 +28,7 @@ interface Change {
   targetVersion: string | null;
 }
 interface Preview { sql: string; dependents: string[] }
-const actions = {install:"启用", update:"升级", remove:"移除"};
+const actions = {install:tr("启用"), update:tr("升级"), remove:tr("移除")};
 
 export function PgExtensionsWorkspace({tab, active}:{tab:PgExtensionsTab; active:boolean}) {
   const {sessionId, database} = tab;
@@ -60,7 +61,7 @@ export function PgExtensionsWorkspace({tab, active}:{tab:PgExtensionsTab; active
   }
   function action(item: Extension, operation: Operation) {
     const permitted = operation === "install" ? item.canInstall : item.canManage;
-    const reason = !session || session.readOnly ? "会话为只读" : !permitted ? "当前账号权限不足" : "";
+    const reason = !session || session.readOnly ? tr("会话为只读") : !permitted ? tr("当前账号权限不足") : "";
     return <Button size="small" disabled={busy || Boolean(reason)} title={reason || undefined}
       aria-label={actions[operation]+" "+item.name} onClick={() => select(item,operation)}>{actions[operation]}</Button>;
   }
@@ -70,37 +71,37 @@ export function PgExtensionsWorkspace({tab, active}:{tab:PgExtensionsTab; active
       (filter === "available" && !v.installedVersion) || (filter === "updates" && v.updateAvailable)) &&
     [v.name, v.description, v.schema].some(s => s?.toLowerCase().includes(needle)));
 
-  return <section className="dw-pg-extensions" aria-label="PostgreSQL 数据库扩展">
-    <header><strong>数据库扩展 · {database}</strong>
-      <Input size="small" contentBefore={<SearchRegular/>} aria-label="搜索扩展" placeholder="搜索扩展、Schema 或说明"
+  return <section className="dw-pg-extensions" aria-label={tr("PostgreSQL 数据库扩展")}>
+    <header><strong>{tr("数据库扩展 · ")}{database}</strong>
+      <Input size="small" contentBefore={<SearchRegular/>} aria-label={tr("搜索扩展")} placeholder={tr("搜索扩展、Schema 或说明")}
         value={search} onChange={(_,d) => setSearch(d.value)}/>
-      <Select size="small" aria-label="扩展状态" value={filter} onChange={(_,d) => setFilter(d.value)}>
-        <option value="all">全部扩展</option><option value="enabled">已启用</option>
-        <option value="available">未启用</option><option value="updates">可升级</option>
+      <Select size="small" aria-label={tr("扩展状态")} value={filter} onChange={(_,d) => setFilter(d.value)}>
+        <option value="all">{tr("全部扩展")}</option><option value="enabled">{tr("已启用")}</option>
+        <option value="available">{tr("未启用")}</option><option value="updates">{tr("可升级")}</option>
       </Select>
-      <Button size="small" icon={<ArrowClockwiseRegular/>} disabled={busy} onClick={() => setRevision(v => v+1)}>刷新</Button>
+      <Button size="small" icon={<ArrowClockwiseRegular/>} disabled={busy} onClick={() => setRevision(v => v+1)}>{tr("刷新")}</Button>
     </header>
-    {busy && <Spinner size="tiny" label="读取扩展目录…"/>}
+    {busy && <Spinner size="tiny" label={tr("读取扩展目录…")}/>}
     {error && <p role="alert">{error}</p>}
     {!error && <div className="dw-pg-ext-scroll"><table><thead><tr>
-      <th>扩展</th><th>状态</th><th>当前版本</th><th>服务器默认版本</th><th>Schema</th><th>说明</th><th>操作</th>
+      <th>{tr("扩展")}</th><th>{tr("状态")}</th><th>{tr("当前版本")}</th><th>{tr("服务器默认版本")}</th><th>Schema</th><th>{tr("说明")}</th><th>{tr("操作")}</th>
     </tr></thead><tbody>{shown.map(item => <tr key={item.name}>
-      <th scope="row">{item.name}</th><td>{item.updateAvailable ? "可升级" : item.installedVersion ? "已启用" : "未启用"}</td>
+      <th scope="row">{item.name}</th><td>{item.updateAvailable ? tr("可升级") : item.installedVersion ? tr("已启用") : tr("未启用")}</td>
       <td>{item.installedVersion ?? "—"}</td><td>{item.defaultVersion ?? "—"}</td><td>{item.schema ?? "—"}</td>
       <td className="dw-pg-ext-description">{item.description || "—"}</td>
       <td><div className="dw-pg-ext-actions">{item.installedVersion
         ? <>{item.updateAvailable && action(item,"update")}{action(item,"remove")}</>
         : action(item,"install")}</div></td>
-    </tr>)}</tbody></table>{!busy && !shown.length && <p>没有匹配的扩展</p>}</div>}
-    {change && <ConfirmSqlDialog open visible={active} title={actions[change.operation]+"扩展 · "+change.name}
+    </tr>)}</tbody></table>{!busy && !shown.length && <p>{tr("没有匹配的扩展")}</p>}</div>}
+    {change && <ConfirmSqlDialog open visible={active} title={actions[change.operation]+tr("扩展 · ")+change.name}
       tabId={tab.id} sessionId={sessionId}
-      description={<div>目标数据库 · {database}
+      description={<div>{tr("目标数据库 · ")}{database}
         {change.operation === "update" && <p>{change.installedVersion} → {change.targetVersion}</p>}
         {change.operation === "remove" && preview && <div className="dw-pg-ext-dependents">
-          {preview.dependents.length ? <><strong>依赖此扩展的对象（{preview.dependents.length}）</strong>
-            <ul>{preview.dependents.map(name => <li key={name}>{name}</li>)}</ul></> : "未发现外部直接依赖"}
+          {preview.dependents.length ? <><strong>{tr("依赖此扩展的对象（")}{preview.dependents.length}{tr("）")}</strong>
+            <ul>{preview.dependents.map(name => <li key={name}>{name}</li>)}</ul></> : tr("未发现外部直接依赖")}
         </div>}</div>}
-      warning={change.operation === "remove" ? "将移除扩展及其自带对象。存在阻止移除的依赖时，PostgreSQL 将拒绝操作。" : undefined}
+      warning={change.operation === "remove" ? tr("将移除扩展及其自带对象。存在阻止移除的依赖时，PostgreSQL 将拒绝操作。") : undefined}
       loadPreview={async () => {
         const result = await trackedInvoke<Preview>("pg_extension_preview",{sessionId, database, change});
         setPreview(result);

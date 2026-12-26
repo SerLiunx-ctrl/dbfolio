@@ -1,0 +1,29 @@
+/* 英文操作名较长，收窄工作区时优先换行，避免裁掉行末操作。 */
+:root:lang(en) .dw-data-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 4px;
+}
+:root:lang(en) .dw-table-list-toolbar-main {
+  flex: 1 1 min(360px, 100%);
+  flex-wrap: wrap;
+  row-gap: 4px;
+  white-space: normal;
+}
+:root:lang(en) .dw-table-list-toolbar-main > * { max-width: 100%; }
+:root:lang(en) .dw-table-list-toolbar-actions {
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+:root:lang(en) .dw-data-toolbar .dw-grid-toolbar-host { display: contents; }
+:root:lang(en) .dw-table-list-toolbar-main .fui-Button { white-space: nowrap; }
+
+/* 让英文导航、表单和历史记录的操作保留完整的单行标签。 */
+:root:lang(en) nav:has(> .dw-settings-nav-search) { width: min(198px, 35%); }
+:root:lang(en) .dw-settings-nav-item span { overflow-wrap: anywhere; }
+:root:lang(en) .dw-session-form > .fui-Field:has(input[type="password"]) ~ .fui-Field:has(.fui-Dropdown) { grid-column: 1 / -1; }
+:root:lang(en) .dw-history-operation { width: 168px; }
+:root:lang(en) .dw-history-result { width: 78px; }
+:root:lang(en) .dw-analysis-controls :is(.fui-Input, .fui-Input__input) { min-width: 0; max-width: 100%; }

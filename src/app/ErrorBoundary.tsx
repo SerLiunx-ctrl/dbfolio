@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface Props {
@@ -16,7 +17,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("界面渲染出错", error, info);
+    console.error(tr("界面渲染出错"), error, info);
   }
 
   render() {
@@ -35,7 +36,7 @@ export class ErrorBoundary extends Component<Props, State> {
             fontSize: "13px",
           }}
         >
-          <div style={{ fontSize: "16px", fontWeight: 600 }}>界面渲染出错</div>
+          <div style={{ fontSize: "16px", fontWeight: 600 }}>{tr("界面渲染出错")}</div>
           <pre
             style={{
               maxWidth: "640px",
@@ -51,8 +52,8 @@ export class ErrorBoundary extends Component<Props, State> {
             {String(this.state.error?.message ?? this.state.error)}
           </pre>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={() => this.setState({ error: null })}>返回</button>
-            <button onClick={() => window.location.reload()}>重新加载</button>
+            <button onClick={() => this.setState({ error: null })}>{tr("返回")}</button>
+            <button onClick={() => window.location.reload()}>{tr("重新加载")}</button>
           </div>
         </div>
       );

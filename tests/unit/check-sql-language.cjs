@@ -1,9 +1,11 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-ts.cjs');
+const fs = require('node:fs');
 const grammar={exports:{}};
 new Function('module',fs.readFileSync('node_modules/monaco-editor/esm/vs/languages/definitions/sql/sql.js','utf8').replace('export { conf, language };','module.exports={conf,language};'))(grammar);
-const original=grammar.exports.language,before=JSON.stringify(original),moduleFixture={exports:{}};
-new Function('module','exports','require',ts.transpileModule(fs.readFileSync('src/sqlLanguage.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(moduleFixture,moduleFixture.exports,()=>grammar.exports);
-const {sqlLanguage,damengSqlLanguage,ensureSqlLanguage}=moduleFixture.exports;
+const original = grammar.exports.language, before = JSON.stringify(original);
+const load = createLoader({ 'monaco-editor/languages/definitions/sql/sql': grammar.exports });
+const { sqlLanguage, damengSqlLanguage, ensureSqlLanguage } = load('src/sqlLanguage.ts');
 for(const engine of ['mysql','postgres','sqlite',undefined])assert.equal(sqlLanguage(engine),'sql');
 assert.equal(sqlLanguage('dameng'),'dameng-sql');
 const dm=damengSqlLanguage();

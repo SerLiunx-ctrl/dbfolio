@@ -58,7 +58,7 @@ pub async fn cell_full_value(
         }
     };
     if keys.is_empty() {
-        return Err(AppError::InvalidInput("缺少主键".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("缺少主键").into()));
     }
     let where_parts: Vec<String> = keys
         .iter()
@@ -122,7 +122,7 @@ pub async fn update_cell(
     let record = state.local.get_session(&session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止修改".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止修改").into(),
         ));
     }
     let connected = state.connected(&session_id).await?;

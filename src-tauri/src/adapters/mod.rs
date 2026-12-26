@@ -120,16 +120,16 @@ impl RowChange {
 #[async_trait]
 pub trait DbAdapter: Send + Sync {
     async fn postgres_pool(&self, _database: &str) -> AppResult<sqlx::PgPool> {
-        Err(AppError::InvalidInput("扩展管理仅支持 PostgreSQL".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("扩展管理仅支持 PostgreSQL").into()))
     }
     fn message_queue(&self)->Option<&message_queue::MessageQueueAdapter>{None}
     fn query_timeout_secs(&self)->u64 {60}
     /// Dedicated connection: session state from scripts must never return to a query pool.
     async fn mysql_connection(&self, _database: &str, _write: bool) -> AppResult<sqlx::MySqlConnection> {
-        Err(AppError::InvalidInput("此功能仅支持 MySQL".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("此功能仅支持 MySQL").into()))
     }
-    async fn dameng_connection(&self,_database:&str,_write:bool)->AppResult<dm_rust::Connection>{Err(AppError::InvalidInput("此功能仅支持达梦".into()))}
-    async fn export_sql(&self, _request: &crate::services::sql_export::SqlExportRequest) -> AppResult<crate::services::sql_export::SqlExportResult> { Err(AppError::InvalidInput("SQL 文件导出目前仅支持 MySQL".into())) }
+    async fn dameng_connection(&self,_database:&str,_write:bool)->AppResult<dm_rust::Connection>{Err(AppError::InvalidInput(crate::i18n::tr!("此功能仅支持达梦").into()))}
+    async fn export_sql(&self, _request: &crate::services::sql_export::SqlExportRequest) -> AppResult<crate::services::sql_export::SqlExportResult> { Err(AppError::InvalidInput(crate::i18n::tr!("SQL 文件导出目前仅支持 MySQL").into())) }
     fn engine(&self) -> Engine;
 
     fn quote_ident(&self, name: &str) -> String;
@@ -178,7 +178,7 @@ pub trait DbAdapter: Send + Sync {
     }
 
     async fn begin_manual(&self, _database: &str) -> AppResult<Box<dyn crate::services::manual_transaction::ManualTransaction>> {
-        Err(AppError::InvalidInput("当前引擎不支持手动事务".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("当前引擎不支持手动事务").into()))
     }
 
     /// 执行返回结果集的 SQL（已由服务层包装分页）。
@@ -194,7 +194,7 @@ pub trait DbAdapter: Send + Sync {
     /// File exports must never silently serialize a truncated grid preview.
     async fn query_export_page(&self,database:&str,sql:&str,offset:u64,limit:u32,ctx:&QueryContext)->AppResult<QueryOutcome>{
         let result=self.query_page(database,sql,offset,limit,ctx).await?;
-        if result.rows.iter().flatten().any(|v|matches!(v,DbValue::Truncated(_))){return Err(AppError::InvalidInput("导出结果包含截断预览值，已停止保存以避免数据不完整；请缩小列范围，或使用该引擎的完整 SQL 导出".into()));}
+        if result.rows.iter().flatten().any(|v|matches!(v,DbValue::Truncated(_))){return Err(AppError::InvalidInput(crate::i18n::tr!("导出结果包含截断预览值，已停止保存以避免数据不完整；请缩小列范围，或使用该引擎的完整 SQL 导出").into()));}
         Ok(result)
     }
 
@@ -204,7 +204,7 @@ pub trait DbAdapter: Send + Sync {
     /// 顺序执行一组 DDL / 管理语句（无参数）。
     async fn execute_statements(&self, database: &str, statements: &[String]) -> AppResult<()>;
     async fn sqlite_schema_edit(&self, _database: &str, _spec: &crate::services::ddl::DdlSpec, _apply: bool) -> AppResult<Vec<String>> {
-        Err(crate::error::AppError::InvalidInput("该引擎不支持 SQLite 结构操作".into()))
+        Err(crate::error::AppError::InvalidInput(crate::i18n::tr!("该引擎不支持 SQLite 结构操作").into()))
     }
 
     /// 在单个事务中执行一组参数化语句，返回受影响行数总和。
@@ -212,7 +212,7 @@ pub trait DbAdapter: Send + Sync {
 
     /// 网格逐行提交：支持写入的适配器必须在提交前确认每项命中一行。
     async fn execute_grid_transaction(&self, _database: &str, _items: &[SqlParams]) -> AppResult<u64> {
-        Err(AppError::InvalidInput("当前引擎不支持提交网格修改".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("当前引擎不支持提交网格修改").into()))
     }
 
     /// 取消正在执行的查询。
@@ -228,7 +228,7 @@ pub const DEFAULT_QUERY_TIMEOUT_SECS: u64 = 30;
 pub async fn connect(params: &ConnectionParams) -> AppResult<std::sync::Arc<dyn DbAdapter>> {
     if params.engine != Engine::Sqlite {
         if params.host.as_deref().unwrap_or("").trim().is_empty() {
-            return Err(AppError::InvalidInput("主机地址不能为空".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("主机地址不能为空").into()));
         }
     }
     match params.engine {
@@ -336,7 +336,7 @@ fn null_or_placeholder(
         let placeholder = adapter.placeholder(params.len());
         if let Some(cast) = pg_vector_type(adapter, column, column_types) {
             if !matches!(value, DbValue::Text(_)) {
-                return Err(AppError::InvalidInput(format!("字段 {column} 需要 PostgreSQL 向量文本")));
+                return Err(AppError::InvalidInput(crate::i18n::fmt!("字段 {column} 需要 PostgreSQL 向量文本", column = column)));
             }
             return Ok(format!("{placeholder}::pg_catalog.text::{cast}"));
         }
@@ -391,7 +391,7 @@ fn pg_type_cast(
 fn reject_truncated(value: &DbValue) -> AppResult<()> {
     if matches!(value, DbValue::Truncated(_) | DbValue::ReadOnly(_)) {
         return Err(AppError::InvalidInput(
-            "包含截断或只读类型字段，无法提交修改（请用 SQL 直接更新该字段）".into(),
+            crate::i18n::tr!("包含截断或只读类型字段，无法提交修改（请用 SQL 直接更新该字段）").into(),
         ));
     }
     Ok(())
@@ -467,7 +467,7 @@ pub fn build_change_statements(
             }
             RowChange::Update { keys, changes } => {
                 if keys.is_empty() {
-                    return Err(AppError::InvalidInput("更新操作缺少主键".into()));
+                    return Err(AppError::InvalidInput(crate::i18n::tr!("更新操作缺少主键").into()));
                 }
                 let mut params: Vec<DbValue> = Vec::new();
                 let mut set_parts = Vec::new();
@@ -522,7 +522,7 @@ pub fn build_change_statements(
             }
             RowChange::Delete { keys } => {
                 if keys.is_empty() {
-                    return Err(AppError::InvalidInput("删除操作缺少主键".into()));
+                    return Err(AppError::InvalidInput(crate::i18n::tr!("删除操作缺少主键").into()));
                 }
                 let mut params: Vec<DbValue> = Vec::new();
                 let where_parts: Vec<String> = keys
@@ -563,7 +563,7 @@ pub fn build_cell_update(
     column_types: &std::collections::HashMap<String, String>,
 ) -> AppResult<SqlParams> {
     if keys.is_empty() {
-        return Err(AppError::InvalidInput("缺少主键，无法定位该行".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("缺少主键，无法定位该行").into()));
     }
     let engine = adapter.engine();
     let quote = |name: &str| adapter.quote_ident(name);

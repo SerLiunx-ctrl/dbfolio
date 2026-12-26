@@ -34,20 +34,20 @@ pub async fn connect_pair(
     let target_conn = state.connected(&target.session_id).await?;
     if !source_conn.adapter.engine().is_sql() || !target_conn.adapter.engine().is_sql() {
         return Err(AppError::InvalidInput(
-            "同步仅支持 SQL 引擎（MySQL / PostgreSQL / SQLite）".into(),
+            crate::i18n::tr!("同步仅支持 SQL 引擎（MySQL / PostgreSQL / SQLite）").into(),
         ));
     }
-    if source_conn.adapter.engine()==Engine::Dameng || target_conn.adapter.engine()==Engine::Dameng {return Err(AppError::InvalidInput("达梦首版暂不支持结构或数据同步".into()));}
+    if source_conn.adapter.engine()==Engine::Dameng || target_conn.adapter.engine()==Engine::Dameng {return Err(AppError::InvalidInput(crate::i18n::tr!("达梦首版暂不支持结构或数据同步").into()));}
     if source_conn.adapter.engine() != target_conn.adapter.engine() {
         return Err(AppError::InvalidInput(
-            "首版仅支持同引擎同步（源与目标的数据库类型必须一致）".into(),
+            crate::i18n::tr!("首版仅支持同引擎同步（源与目标的数据库类型必须一致）").into(),
         ));
     }
     if source_conn.adapter.engine()==Engine::Mysql && source_conn.server_version.to_ascii_lowercase().contains("mariadb") != target_conn.server_version.to_ascii_lowercase().contains("mariadb") {
-        return Err(AppError::InvalidInput("MySQL 与 MariaDB 的类型和 DDL 存在差异，当前仅支持同厂商同步，请选择同为 MySQL 或同为 MariaDB 的连接".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("MySQL 与 MariaDB 的类型和 DDL 存在差异，当前仅支持同厂商同步，请选择同为 MySQL 或同为 MariaDB 的连接").into()));
     }
     if source.session_id == target.session_id && source.database == target.database {
-        return Err(AppError::InvalidInput("源与目标不能是同一个数据库".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("源与目标不能是同一个数据库").into()));
     }
     Ok(AdapterPair {
         engine: source_conn.adapter.engine(),
@@ -261,13 +261,13 @@ fn normalized_type(raw: &str) -> String {
 fn column_details(source: &ColumnMeta, target: &ColumnMeta) -> Vec<String> {
     let mut details = Vec::new();
     if normalized_type(&source.raw_type) != normalized_type(&target.raw_type) {
-        details.push("类型不同".into());
+        details.push(crate::i18n::tr!("类型不同").into());
     }
     if source.nullable != target.nullable {
         details.push(if source.nullable {
-            "源允许 NULL".into()
+            crate::i18n::tr!("源允许 NULL").into()
         } else {
-            "源不允许 NULL".into()
+            crate::i18n::tr!("源不允许 NULL").into()
         });
     }
     let source_default = source.default_value.clone().unwrap_or_default();
@@ -276,15 +276,15 @@ fn column_details(source: &ColumnMeta, target: &ColumnMeta) -> Vec<String> {
         && !target.auto_increment
         && source_default.trim() != target_default.trim()
     {
-        details.push("默认值不同".into());
+        details.push(crate::i18n::tr!("默认值不同").into());
     }
     if (source.auto_increment) != (target.auto_increment) {
-        details.push("自增属性不同".into());
+        details.push(crate::i18n::tr!("自增属性不同").into());
     }
-    if source.charset != target.charset { details.push("字符集不同".into()); }
-    if source.collation != target.collation { details.push("排序规则不同".into()); }
+    if source.charset != target.charset { details.push(crate::i18n::tr!("字符集不同").into()); }
+    if source.collation != target.collation { details.push(crate::i18n::tr!("排序规则不同").into()); }
     if source.comment.as_deref().unwrap_or("") != target.comment.as_deref().unwrap_or("") {
-        details.push("注释不同".into());
+        details.push(crate::i18n::tr!("注释不同").into());
     }
     details
 }
@@ -298,7 +298,7 @@ fn diff_columns(source: &TableMeta, target: &TableMeta) -> Vec<ColumnDiff> {
                 status: "onlySource".into(),
                 source_type: Some(column.raw_type.clone()),
                 target_type: None,
-                details: vec!["目标缺少该列".into()],
+                details: vec![crate::i18n::tr!("目标缺少该列").into()],
             }),
             Some(target_column) => {
                 let details = column_details(column, target_column);
@@ -323,7 +323,7 @@ fn diff_columns(source: &TableMeta, target: &TableMeta) -> Vec<ColumnDiff> {
                 status: "onlyTarget".into(),
                 source_type: None,
                 target_type: Some(column.raw_type.clone()),
-                details: vec!["源缺少该列".into()],
+                details: vec![crate::i18n::tr!("源缺少该列").into()],
             });
         }
     }
@@ -333,7 +333,7 @@ fn diff_columns(source: &TableMeta, target: &TableMeta) -> Vec<ColumnDiff> {
 fn index_definition_unique(unique: bool, columns: &[String]) -> String {
     format!(
         "{} ({})",
-        if unique { "唯一" } else { "普通" },
+        if unique { crate::i18n::tr!("唯一") } else { crate::i18n::tr!("普通") },
         columns.join(", ")
     )
 }
@@ -425,7 +425,7 @@ pub async fn compare_schema(
 
     for table in tables {
         crate::tasks::checkpoint()?;
-        crate::tasks::progress(0, None, format!("正在检查表 {table}"));
+        crate::tasks::progress(0, None, crate::i18n::fmt!("正在检查表 {table}", table = table));
         if !source_meta_cache.contains_key(table) {
             let meta = schema::read_table(pair.source.as_ref(), &source.database, table).await?;
             source_meta_cache.insert(table.clone(), meta);
@@ -443,14 +443,14 @@ pub async fn compare_schema(
                 let mut columns = diff_columns(src, tgt);
                 if pair.engine == Engine::Mysql {
                     let a=schema::mysql_columns(src)?;let b=schema::mysql_columns(tgt)?;
-                    for c in &mut columns {if let (Some(a),Some(b))=(a.get(&c.name),b.get(&c.name)){if a!=b && c.status=="same" {c.status="different".into();c.details.push("完整字段定义不同（表达式 / 自动更新等）".into());}}}
+                    for c in &mut columns {if let (Some(a),Some(b))=(a.get(&c.name),b.get(&c.name)){if a!=b && c.status=="same" {c.status="different".into();c.details.push(crate::i18n::tr!("完整字段定义不同（表达式 / 自动更新等）").into());}}}
                 }
                 let mut table_details=schema::table_details(src,tgt);
                 if pair.engine==Engine::Mysql {
                     let a=pair.source.table_extra_info(&source.database,None,table).await?;
                     let b=pair.target.table_extra_info(&target.database,None,table).await?;
-                    if a.engine!=b.engine {table_details.push(format!("引擎：目标 {:?} → 源 {:?}",b.engine,a.engine));}
-                    if a.charset!=b.charset || a.collation!=b.collation {table_details.push(format!("表字符集 / 排序规则：目标 {:?} / {:?} → 源 {:?} / {:?}",b.charset,b.collation,a.charset,a.collation));}
+                    if a.engine!=b.engine {table_details.push(crate::i18n::fmt!("引擎：目标 {:?} → 源 {:?}",b.engine,a.engine));}
+                    if a.charset!=b.charset || a.collation!=b.collation {table_details.push(crate::i18n::fmt!("表字符集 / 排序规则：目标 {:?} / {:?} → 源 {:?} / {:?}",b.charset,b.collation,a.charset,a.collation));}
                 }
                 let indexes = diff_indexes(src, tgt);
                 let foreign_keys = diff_foreign_keys(src, tgt);
@@ -697,7 +697,7 @@ fn create_index_statements(
         statements.push(SyncStatement {
             table: meta.name.clone(),
             kind: "createIndex".into(),
-            description: format!("创建索引 {}", index.name),
+            description: crate::i18n::fmt!("创建索引 {}", index.name),
             sql: format!(
                 "CREATE {}INDEX {} ON {} ({})",
                 if index.unique { "UNIQUE " } else { "" },
@@ -729,7 +729,7 @@ fn add_foreign_key_statements(
             SyncStatement {
                 table: meta.name.clone(),
                 kind: "addForeignKey".into(),
-                description: format!("添加外键 {}", fk.name),
+                description: crate::i18n::fmt!("添加外键 {}", fk.name),
                 sql: format!(
                     "ALTER TABLE {} ADD CONSTRAINT {} FOREIGN KEY ({}) REFERENCES {} ({}) ON DELETE {} ON UPDATE {}",
                     target,
@@ -754,7 +754,7 @@ async fn build_schema_script(
 
     for table in tables {
         crate::tasks::checkpoint()?;
-        crate::tasks::progress(0, None, format!("正在检查表 {table}"));
+        crate::tasks::progress(0, None, crate::i18n::fmt!("正在检查表 {table}", table = table));
         let source_meta = schema::read_table(pair.source.as_ref(), &source.database, table).await?;
         let target_meta = schema::read_table(pair.target.as_ref(), &target.database, table).await?;
 
@@ -767,7 +767,7 @@ async fn build_schema_script(
                 statements.push(SyncStatement {
                     table: table.clone(),
                     kind: "createTable".into(),
-                    description: format!("创建表 {table}"),
+                    description: crate::i18n::fmt!("创建表 {table}", table = table),
                     sql: create_table_sql(pair.target.as_ref(), &target.database, &src, include_fks),
                 });
                 if options.create_indexes {
@@ -790,7 +790,7 @@ async fn build_schema_script(
                     statements.push(SyncStatement {
                         table: table.clone(),
                         kind: "dropTable".into(),
-                        description: format!("删除目标多余表 {table}"),
+                        description: crate::i18n::fmt!("删除目标多余表 {table}", table = table),
                         sql: format!(
                             "DROP TABLE {}",
                             table_ref(pair.target.as_ref(), &target.database, None, table)
@@ -816,7 +816,7 @@ async fn build_schema_script(
                             statements.push(SyncStatement {
                                 table: table.clone(),
                                 kind: "addColumn".into(),
-                                description: format!("添加列 {}", column.name),
+                                description: crate::i18n::fmt!("添加列 {}", column.name),
                                 sql: format!(
                                     "ALTER TABLE {} ADD COLUMN {}",
                                     target_ref,
@@ -834,11 +834,11 @@ async fn build_schema_script(
                                 .find(|item| item.name == diff.name)
                                 .expect("column exists");
                             match pair.engine {
- Engine::Dameng=>return Err(AppError::InvalidInput("达梦首版暂不支持结构同步".into())),
+ Engine::Dameng=>return Err(AppError::InvalidInput(crate::i18n::tr!("达梦首版暂不支持结构同步").into())),
                                 Engine::Mysql => statements.push(SyncStatement {
                                     table: table.clone(),
                                     kind: "modifyColumn".into(),
-                                    description: format!("修改列 {}", column.name),
+                                    description: crate::i18n::fmt!("修改列 {}", column.name),
                                     sql: format!(
                                         "ALTER TABLE {} MODIFY COLUMN {}",
                                         target_ref,
@@ -919,7 +919,7 @@ async fn build_schema_script(
                                         statements.push(SyncStatement {
                                             table: table.clone(),
                                             kind: "modifyColumn".into(),
-                                            description: format!("修改列 {}", column.name),
+                                            description: crate::i18n::fmt!("修改列 {}", column.name),
                                             sql: parts.join(";\n"),
                                         });
                                     }
@@ -927,7 +927,7 @@ async fn build_schema_script(
                                 Engine::Sqlite => statements.push(SyncStatement {
                                     table: table.clone(),
                                     kind: "warning".into(),
-                                    description: format!(
+                                    description: crate::i18n::fmt!(
                                         "SQLite 不支持修改列 {}，需手工重建表",
                                         column.name
                                     ),
@@ -944,7 +944,7 @@ async fn build_schema_script(
                                 statements.push(SyncStatement {
                                     table: table.clone(),
                                     kind: "warning".into(),
-                                    description: format!(
+                                    description: crate::i18n::fmt!(
                                         "SQLite 不支持删除列 {}，需手工重建表",
                                         diff.name
                                     ),
@@ -954,7 +954,7 @@ async fn build_schema_script(
                                 statements.push(SyncStatement {
                                     table: table.clone(),
                                     kind: "dropColumn".into(),
-                                    description: format!("删除目标多余列 {}", diff.name),
+                                    description: crate::i18n::fmt!("删除目标多余列 {}", diff.name),
                                     sql: format!(
                                         "ALTER TABLE {} DROP COLUMN {}",
                                         target_ref,
@@ -990,7 +990,7 @@ async fn build_schema_script(
                             statements.push(SyncStatement {
                                 table: table.clone(),
                                 kind: "createIndex".into(),
-                                description: format!("创建索引 {}", index.name),
+                                description: crate::i18n::fmt!("创建索引 {}", index.name),
                                 sql: format!(
                                     "CREATE {}INDEX {} ON {} ({})",
                                     if source_index.unique { "UNIQUE " } else { "" },
@@ -1024,7 +1024,7 @@ async fn build_schema_script(
                             statements.push(SyncStatement {
                                 table: table.clone(),
                                 kind: "addForeignKey".into(),
-                                description: format!("添加外键 {}", fk.name),
+                                description: crate::i18n::fmt!("添加外键 {}", fk.name),
                                 sql: format!(
                                     "ALTER TABLE {} ADD CONSTRAINT {} FOREIGN KEY ({}) REFERENCES {} ({}) ON DELETE {} ON UPDATE {}",
                                     target_ref,
@@ -1239,7 +1239,7 @@ async fn scan_data_diff(
                 deletes: 0,
                 samples: Vec::new(),
                 skipped: true,
-                note: Some("目标缺少该表，请先同步结构".into()),
+                note: Some(crate::i18n::tr!("目标缺少该表，请先同步结构").into()),
             });
             continue;
         };
@@ -1254,7 +1254,7 @@ async fn scan_data_diff(
                 deletes: 0,
                 samples: Vec::new(),
                 skipped: true,
-                note: Some("无主键表：数据同步仅支持结构同步".into()),
+                note: Some(crate::i18n::tr!("无主键表：数据同步仅支持结构同步").into()),
             });
             continue;
         }
@@ -1281,7 +1281,7 @@ async fn scan_data_diff(
         'scan: loop {
             crate::tasks::checkpoint()?;
             if collector.is_none() && (source_rows + target_rows) % 500 == 0 {
-                crate::tasks::progress(source_rows + target_rows, None, format!("正在比较 {table}：源 {source_rows} 行 / 目标 {target_rows} 行"));
+                crate::tasks::progress(source_rows + target_rows, None, crate::i18n::fmt!("正在比较 {table}：源 {source_rows} 行 / 目标 {target_rows} 行", table = table, source_rows = source_rows, target_rows = target_rows));
             }
             if source_index >= source_buffer.len() {
                 if source_buffer.len() as u32 == PAGE_SIZE {
@@ -1487,13 +1487,13 @@ impl DataCollector<'_> {
         let counts=std::mem::take(&mut self.pending_counts);
         self.batch_id+=1;
         let pending=self.backup_directory.join(format!("pending-{:08}.sql",self.batch_id));
-        let body=format!("-- 请先核对目标库与提交状态；该文件仅恢复直接修改的行，不包含触发器副作用。\nBEGIN;\n{};\nCOMMIT;\n",undo.into_iter().rev().flatten().collect::<Vec<_>>().join(";\n"));
+        let body=crate::i18n::fmt!("-- 请先核对目标库与提交状态；该文件仅恢复直接修改的行，不包含触发器副作用。\nBEGIN;\n{};\nCOMMIT;\n",undo.into_iter().rev().flatten().collect::<Vec<_>>().join(";\n"));
         let persist=(||->std::io::Result<()>{use std::io::Write;let mut file=std::fs::File::create(&pending)?;file.write_all(body.as_bytes())?;file.sync_all()})();
         if let Err(error)=persist {self.record_error(error.into());self.aborted=true;return;}
         match self.pair.target.execute_transaction(&self.target_database,&items).await {
           Ok(_)=>{
             self.inserted+=counts[0];self.updated+=counts[1];self.deleted+=counts[2];
-            crate::tasks::progress(self.inserted+self.updated+self.deleted, None, format!("已提交：新增 {} / 更新 {} / 删除 {}；回滚材料：{}",self.inserted,self.updated,self.deleted,self.backup_directory.display()));
+            crate::tasks::progress(self.inserted+self.updated+self.deleted, None, crate::i18n::fmt!("已提交：新增 {} / 更新 {} / 删除 {}；回滚材料：{}",self.inserted,self.updated,self.deleted,self.backup_directory.display()));
             if let Err(error)=std::fs::rename(&pending,self.backup_directory.join(format!("committed-{:08}.sql",self.batch_id))){self.record_error(error.into());self.aborted=true;}
           }
           Err(error)=>{self.record_error(error);self.aborted=true;}
@@ -1516,7 +1516,7 @@ impl DataCollector<'_> {
             .any(|cell| matches!(cell.value, DbValue::Truncated(_) | DbValue::ReadOnly(_)))
         {
             self.record_error(AppError::InvalidInput(
-                "行包含截断或只读类型字段，已跳过以避免写入不完整数据".into(),
+                crate::i18n::tr!("行包含截断或只读类型字段，已跳过以避免写入不完整数据").into(),
             ));
             return;
         }
@@ -1573,7 +1573,7 @@ impl DataCollector<'_> {
             if matches!(source_value, DbValue::Truncated(_) | DbValue::ReadOnly(_)) {
                 if !row_equal_ignore_truncated(&source_value, &target_value) {
                     self.record_error(AppError::InvalidInput(
-                        "行包含截断或只读类型字段，已跳过以避免写入不完整数据".into(),
+                        crate::i18n::tr!("行包含截断或只读类型字段，已跳过以避免写入不完整数据").into(),
                     ));
                     return;
                 }
@@ -1673,16 +1673,16 @@ fn row_equal_ignore_truncated(left: &DbValue, right: &DbValue) -> bool {
 }
 
 fn validate_filters(request: &DataSyncRequest) -> AppResult<()> {
- if request.filters.keys().any(|t| !request.tables.contains(t)) {return Err(AppError::InvalidInput("筛选包含未选择的表，请重新配置".into()));}
- if request.options.delete_extra && request.filters.values().any(|f|!f.conditions.is_empty()) {return Err(AppError::InvalidInput("源数据筛选模式不允许删除目标多余行".into()));}
+ if request.filters.keys().any(|t| !request.tables.contains(t)) {return Err(AppError::InvalidInput(crate::i18n::tr!("筛选包含未选择的表，请重新配置").into()));}
+ if request.options.delete_extra && request.filters.values().any(|f|!f.conditions.is_empty()) {return Err(AppError::InvalidInput(crate::i18n::tr!("源数据筛选模式不允许删除目标多余行").into()));}
  Ok(())
 }
 fn apply_source_filter(adapter:&dyn DbAdapter, plan:&mut TablePlan, filter:Option<&SourceFilter>)->AppResult<()> {
  let Some(filter)=filter else{return Ok(())};
- if filter.conditions.len()>50 || !["","and","or"].contains(&filter.conjunction.as_str()) {return Err(AppError::InvalidInput("筛选条件最多 50 条，组合方式仅支持 AND/OR".into()));}
+ if filter.conditions.len()>50 || !["","and","or"].contains(&filter.conjunction.as_str()) {return Err(AppError::InvalidInput(crate::i18n::tr!("筛选条件最多 50 条，组合方式仅支持 AND/OR").into()));}
  for c in filter.conditions.iter().filter(|condition| condition.enabled) {
   if !plan.meta.columns.iter().any(|v|v.name==c.column) || !["eq","ne","gt","ge","lt","le","contains","startsWith","endsWith","isNull","isNotNull","between"].contains(&c.operator.as_str()) {
-   return Err(AppError::InvalidInput(format!("无效的筛选字段或操作符：{}",c.column)));
+   return Err(AppError::InvalidInput(crate::i18n::fmt!("无效的筛选字段或操作符：{}",c.column)));
   }
  }
  let clause=super::query::build_where_clause(adapter,&filter.conditions,&filter.conjunction)?;
@@ -1720,7 +1720,7 @@ pub async fn compare_data(
     let differences = match compared {
         Ok(differences) => differences,
         Err(error) => {
-            let message = if matches!(error, AppError::Cancelled(_)) { "对比已取消" } else { "对比未完成" };
+            let message = if matches!(error, AppError::Cancelled(_)) { crate::i18n::tr!("对比已取消") } else { crate::i18n::tr!("对比未完成") };
             crate::tasks::progress(0, None, message);
             return Err(error);
         }
@@ -1729,9 +1729,9 @@ pub async fn compare_data(
     let target_rows: u64 = differences.iter().map(|table| table.target_rows).sum();
     let skipped = differences.iter().filter(|table| table.skipped).count();
     let processed = source_rows + target_rows;
-    let mut summary = format!("对比完成：源 {source_rows} 行 / 目标 {target_rows} 行");
+    let mut summary = crate::i18n::fmt!("对比完成：源 {source_rows} 行 / 目标 {target_rows} 行", source_rows = source_rows, target_rows = target_rows);
     if skipped > 0 {
-        summary.push_str(&format!("，跳过 {skipped} 张表"));
+        summary.push_str(&crate::i18n::fmt!("，跳过 {skipped} 张表", skipped = skipped));
     }
     crate::tasks::progress(processed, Some(processed), summary);
     Ok(differences)
@@ -1767,8 +1767,8 @@ pub async fn execute_data(
 
     let backup_directory=crate::store::local::app_data_dir().join("sync-backups").join(uuid::Uuid::new_v4().to_string());
     std::fs::create_dir_all(&backup_directory)?;
-    std::fs::write(backup_directory.join("README.txt"),format!("目标会话：{}\n目标库：{}\n按 committed 文件编号从大到小执行回滚。pending 文件提交状态不确定，必须先核对，不能直接运行。\n脚本只覆盖本次直接数据变更，不覆盖结构、触发器或级联副作用；恢复前停止相关写入并核对冲突。\n",request.target.session_id,request.target.database))?;
-    crate::tasks::progress(0, None, format!("正在同步；已提交批次保留。回滚材料：{}", backup_directory.display()));
+    std::fs::write(backup_directory.join("README.txt"),crate::i18n::fmt!("目标会话：{}\n目标库：{}\n按 committed 文件编号从大到小执行回滚。pending 文件提交状态不确定，必须先核对，不能直接运行。\n脚本只覆盖本次直接数据变更，不覆盖结构、触发器或级联副作用；恢复前停止相关写入并核对冲突。\n",request.target.session_id,request.target.database))?;
+    crate::tasks::progress(0, None, crate::i18n::fmt!("正在同步；已提交批次保留。回滚材料：{}", backup_directory.display()));
     let mut collector = DataCollector {
         write_guard:Some((state,&request.target.session_id)),
         backup_directory:backup_directory.clone(),undo:Vec::new(),batch_id:0,pending_counts:[0;3],results:Vec::new(),insert_missing:request.options.insert_missing,
@@ -1796,7 +1796,7 @@ pub async fn execute_data(
             &request.options,
             &mut some_collector,
         )
-        .await.map_err(|error| { let message=format!("同步中断：{}。回滚材料目录：{}；请先检查 README 与批次状态。", error, backup_directory.display()); if matches!(error, AppError::Cancelled(_)) { AppError::Cancelled(message) } else { AppError::Message(message) } })?
+        .await.map_err(|error| { let message=crate::i18n::fmt!("同步中断：{}。回滚材料目录：{}；请先检查 README 与批次状态。", error, backup_directory.display()); if matches!(error, AppError::Cancelled(_)) { AppError::Cancelled(message) } else { AppError::Message(message) } })?
     };
 
     for diff in diffs.iter().filter(|d|d.skipped) { collector.results.push(TableSyncResult{table:diff.table.clone(),inserts:0,updates:0,deletes:0,failed:0,error:diff.note.clone()}); }

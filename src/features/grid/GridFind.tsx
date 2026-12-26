@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {matchesShortcut,useShortcutLabel} from '../../app/shortcuts';
 import {createPortal} from 'react-dom';
 import {useEffect,useRef,useState,type RefObject} from 'react';
@@ -71,15 +72,15 @@ export function GridFind({grid,root,buttonHost=null}:{buttonHost?:HTMLElement|nu
   // 导航不重扫；数据、排序、列显隐及编辑通过网格事件或显式通知合并重扫。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[grid,open,query]);
-  const trigger=<Button ref={button} className="dw-grid-toolbar-action" appearance="secondary" size="small" icon={<SearchRegular/>} aria-label="查找已加载数据" title={`查找已加载数据 (${findKey})`} disabled={!grid} onClick={()=>{setOpen(true);input.current?.focus();input.current?.select();}}>查找</Button>;
+  const trigger=<Button ref={button} className="dw-grid-toolbar-action" appearance="secondary" size="small" icon={<SearchRegular/>} aria-label={tr("查找已加载数据")} title={tr("查找已加载数据 ({0})", findKey)} disabled={!grid} onClick={()=>{setOpen(true);input.current?.focus();input.current?.select();}}>{tr("查找")}</Button>;
   return <>{buttonHost?createPortal(trigger,buttonHost):trigger}
-    {open&&<div className="dw-grid-find-bar" role="search" aria-label="查找已加载数据" onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();move(e.shiftKey?-1:1);}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}}>
-      <Input ref={input} size="small" aria-label="查找内容" placeholder="查找已加载数据" value={query} onChange={(_,d)=>setQuery(d.value)}/>
-      <span className="dw-grid-find-count" role="status">{!query?'输入关键词':summary.count?`${summary.index+1} / ${summary.count}`:'无匹配'}</span>
-      <Button size="small" appearance="subtle" icon={<ArrowUpRegular/>} aria-label="上一个匹配" title="上一个 (Shift+Enter)" disabled={!summary.count} onClick={()=>move(-1)}/>
-      <Button size="small" appearance="subtle" icon={<ArrowDownRegular/>} aria-label="下一个匹配" title="下一个 (Enter)" disabled={!summary.count} onClick={()=>move(1)}/>
-      <small title="仅查找已加载数据的可见列；截断值仅查找已加载部分，不查询数据库。">已加载数据 · 可见列</small>
-      <Button size="small" appearance="subtle" icon={<DismissRegular/>} aria-label="关闭查找" title="关闭 (Esc)" onClick={close}/>
+    {open&&<div className="dw-grid-find-bar" role="search" aria-label={tr("查找已加载数据")} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();move(e.shiftKey?-1:1);}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}}>
+      <Input ref={input} size="small" aria-label={tr("查找内容")} placeholder={tr("查找已加载数据")} value={query} onChange={(_,d)=>setQuery(d.value)}/>
+      <span className="dw-grid-find-count" role="status">{!query?tr("输入关键词"):summary.count?`${summary.index+1} / ${summary.count}`:tr("无匹配")}</span>
+      <Button size="small" appearance="subtle" icon={<ArrowUpRegular/>} aria-label={tr("上一个匹配")} title={tr("上一个 (Shift+Enter)")} disabled={!summary.count} onClick={()=>move(-1)}/>
+      <Button size="small" appearance="subtle" icon={<ArrowDownRegular/>} aria-label={tr("下一个匹配")} title={tr("下一个 (Enter)")} disabled={!summary.count} onClick={()=>move(1)}/>
+      <small title={tr("仅查找已加载数据的可见列；截断值仅查找已加载部分，不查询数据库。")}>{tr("已加载数据 · 可见列")}</small>
+      <Button size="small" appearance="subtle" icon={<DismissRegular/>} aria-label={tr("关闭查找")} title={tr("关闭 (Esc)")} onClick={close}/>
     </div>}
   </>;
 }

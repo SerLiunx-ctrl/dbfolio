@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useMemo } from "react";
 import {
   AllCommunityModule,
@@ -9,22 +10,22 @@ import {
 import { GRID_HEADER_HEIGHT, useGridAppearance } from "./gridAppearance";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
-// 当前界面统一使用中文；表数据与查询结果共用默认提示。
+// 表数据与查询结果共用默认提示。
 provideGlobalGridOptions({
   localeText: {
-    noRowsToShow: "暂无数据",
-    loadingOoo: "正在加载…",
-    ariaHeaderSelection: "选择全部行",
-    ariaChecked: "已选中",
-    ariaUnchecked: "未选中",
-    ariaIndeterminate: "部分选中",
-    ariaToggleCellValue: "按空格键切换单元格值",
-    ariaRowSelect: "按空格键选中行",
-    ariaRowDeselect: "按空格键取消选中行",
-    ariaRowSelectAll: "按空格键切换全选",
-    ariaRowToggleSelection: "按空格键切换行选中状态",
-    ariaRowSelectionDisabled: "此行无法选中",
-    ariaSortableColumn: "按回车键排序",
+    noRowsToShow: tr("暂无数据"),
+    loadingOoo: tr("正在加载…"),
+    ariaHeaderSelection: tr("选择全部行"),
+    ariaChecked: tr("已选中"),
+    ariaUnchecked: tr("未选中"),
+    ariaIndeterminate: tr("部分选中"),
+    ariaToggleCellValue: tr("按空格键切换单元格值"),
+    ariaRowSelect: tr("按空格键选中行"),
+    ariaRowDeselect: tr("按空格键取消选中行"),
+    ariaRowSelectAll: tr("按空格键切换全选"),
+    ariaRowToggleSelection: tr("按空格键切换行选中状态"),
+    ariaRowSelectionDisabled: tr("此行无法选中"),
+    ariaSortableColumn: tr("按回车键排序"),
   },
 });
 

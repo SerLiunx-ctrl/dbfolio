@@ -1,9 +1,10 @@
+import { tr } from "../../i18n";
 import { useSessionStore } from "../../stores/useSessionStore";
 import { useTabStore } from "../../stores/useTabStore";
 import { updateDraft } from "../../stores/useWorkspace";
 export async function openSql(sessionId: string, database: string, sql: string, path = "") {
   const sessions=useSessionStore.getState();
-  if(!sessions.sessions.some(s=>s.id===sessionId))throw Error("原连接已删除，请先创建连接");
+  if(!sessions.sessions.some(s=>s.id===sessionId))throw Error(tr("原连接已删除，请先创建连接"));
   if(!sessions.statuses[sessionId])await sessions.connect(sessionId);
   sessions.setActiveSession(sessionId);
   useTabStore.getState().openQuery(sessionId,database);

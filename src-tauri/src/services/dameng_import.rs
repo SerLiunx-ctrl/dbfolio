@@ -32,20 +32,20 @@ fn invalid(message: impl Into<String>) -> AppError {
 fn inspect(statement: &Statement, current: &mut String) -> AppResult<()> {
     dameng_script::inspect(statement, current)?;
     dameng_script::autocommit(&statement.sql)
-        .map_err(|e| invalid(format!("第 {} 行：{e}", statement.line)))?;
+        .map_err(|e| invalid(crate::i18n::fmt!("第 {} 行：{e}", statement.line, e = e)))?;
     Ok(())
 }
 
 fn client_warning(line: u64, message: &str) -> String {
     // Keep PROMPT visible as a client directive rather than a server SQL result.
-    let label = if message.starts_with("输出：") {
+    let label = if message.starts_with(crate::i18n::tr!("输出：")) {
         "PROMPT "
     } else {
         ""
     };
-    format!(
+    crate::i18n::fmt!(
         "第 {line} 行：{label}{}",
-        message.chars().take(400).collect::<String>()
+        message.chars().take(400).collect::<String>(), line = line, label = label
     )
 }
 
@@ -58,25 +58,25 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
         Some(&request.database),
     )?;
     if state.connected(&request.session_id).await?.adapter.engine() != Engine::Dameng {
-        return Err(invalid("此预检入口仅支持达梦会话"));
+        return Err(invalid(crate::i18n::tr!("此预检入口仅支持达梦会话")));
     }
     if request.database.trim().is_empty() {
-        return Err(invalid("请选择目标模式"));
+        return Err(invalid(crate::i18n::tr!("请选择目标模式")));
     }
     let path = std::path::Path::new(&request.path);
     if !path.is_absolute() || !path.is_file() {
-        return Err(invalid("请选择本机 SQL 文件"));
+        return Err(invalid(crate::i18n::tr!("请选择本机 SQL 文件")));
     }
     let bytes = std::fs::metadata(path)?.len();
     let decoded = mysql_script::decode(path, &request.encoding)?;
     let mut script = Script::new(BufReader::new(decoded.reopen()?));
     let mut spool = tempfile::NamedTempFile::new()?;
     let mut current = request.database.clone();
-    let mut scopes = BTreeSet::from([format!("默认模式：{current}")]);
+    let mut scopes = BTreeSet::from([crate::i18n::fmt!("默认模式：{current}", current = current)]);
     let mut warnings = vec![
-        "执行预检时固定的文件快照。DDL 可能隐式提交；停止或取消不会撤销此前已提交的修改。".into(),
-        "客户端显示指令不会发送到服务器；文件包含、外部命令和连接切换不受支持。存储程序、动态 SQL 和触发器可能产生间接影响。".into(),
-        "脚本结束后回滚未提交事务；执行成功不等于事务已提交，请在脚本中显式 COMMIT。".into(),
+        crate::i18n::tr!("执行预检时固定的文件快照。DDL 可能隐式提交；停止或取消不会撤销此前已提交的修改。").into(),
+        crate::i18n::tr!("客户端显示指令不会发送到服务器；文件包含、外部命令和连接切换不受支持。存储程序、动态 SQL 和触发器可能产生间接影响。").into(),
+        crate::i18n::tr!("脚本结束后回滚未提交事务；执行成功不等于事务已提交，请在脚本中显式 COMMIT。").into(),
     ];
     let mut samples = vec![];
     let mut count = 0u64;
@@ -106,9 +106,9 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
                 if previous != current {
                     scopes.insert(format!("SET SCHEMA {current}"));
                 }
-                scopes.insert(format!("默认模式：{current}"));
+                scopes.insert(crate::i18n::fmt!("默认模式：{current}", current = current));
                 if scopes.len() > 1000 {
-                    return Err(invalid("脚本作用模式超过 1000 项，请拆分文件"));
+                    return Err(invalid(crate::i18n::tr!("脚本作用模式超过 1000 项，请拆分文件")));
                 }
                 count += 1;
                 if samples.len() < 200 {
@@ -126,21 +126,21 @@ pub async fn preview(state: &AppState, request: Request) -> AppResult<Preview> {
                 )?;
                 spool.write_all(b"\n")?;
                 if count % 100 == 0 {
-                    crate::tasks::progress(count, None, "预检达梦 SQL 语句");
+                    crate::tasks::progress(count, None, crate::i18n::tr!("预检达梦 SQL 语句"));
                     tokio::task::yield_now().await;
                 }
             }
         }
     }
     if count == 0 {
-        return Err(invalid("SQL 文件没有可执行语句"));
+        return Err(invalid(crate::i18n::tr!("SQL 文件没有可执行语句")));
     }
     if whenever {
         warnings
-            .push("WHENEVER SQLERROR EXIT 优先于“出错后继续”；该指令后的语句遇错即停止。".into());
+            .push(crate::i18n::tr!("WHENEVER SQLERROR EXIT 优先于“出错后继续”；该指令后的语句遇错即停止。").into());
     }
     if client_count > 200 {
-        warnings.push(format!(
+        warnings.push(crate::i18n::fmt!(
             "另有 {} 条客户端提示未在此展开。",
             client_count - 200
         ));
@@ -194,15 +194,15 @@ async fn run_statement(
     tokio::pin!(work);
     loop {
         tokio::select! {
-            result = &mut work => return result.map_err(|_| AppError::WriteUncertain("执行超过 300 秒，结果待核对；不会自动重试".into()))?,
+            result = &mut work => return result.map_err(|_| AppError::WriteUncertain(crate::i18n::tr!("执行超过 300 秒，结果待核对；不会自动重试").into()))?,
             _ = tokio::time::sleep(Duration::from_millis(50)) => if crate::tasks::cancelled() {
                 ctx.cancel();
                 // A dropped request can leave an unread protocol response, so even a
                 // cancelled SELECT must not reuse this connection for ROLLBACK.
                 return Err(AppError::WriteUncertain(if read {
-                    "已停止等待当前查询；连接已弃用，请核对服务器执行状态，后续语句不再执行".into()
+                    crate::i18n::tr!("已停止等待当前查询；连接已弃用，请核对服务器执行状态，后续语句不再执行").into()
                 } else {
-                    "已停止等待当前语句；服务器写入结果待核对，不会自动重试".into()
+                    crate::i18n::tr!("已停止等待当前语句；服务器写入结果待核对，不会自动重试").into()
                 }));
             }
         }
@@ -217,24 +217,24 @@ pub async fn execute(
     report_directory: &str,
 ) -> AppResult<Report> {
     if !confirmed {
-        return Err(AppError::Dangerous("请先确认目标模式与脚本作用范围".into()));
+        return Err(AppError::Dangerous(crate::i18n::tr!("请先确认目标模式与脚本作用范围").into()));
     }
     let _lock = state.session_lock(session_id).await;
     super::readonly::writable(state, session_id).await?;
     let connected = state.connected(session_id).await?;
     if connected.adapter.engine() != Engine::Dameng {
-        return Err(invalid("会话数据库类型已改变，请重新预检"));
+        return Err(invalid(crate::i18n::tr!("会话数据库类型已改变，请重新预检")));
     }
     let record = state.local.get_session(session_id).await?;
     let mut registry = state.sql_imports.0.lock().await;
     let plan = registry
         .get(id)
-        .ok_or_else(|| invalid("预检已失效，请重新预检"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("预检已失效，请重新预检")))?;
     if plan.engine != Engine::Dameng
         || plan.request.session_id != session_id
         || plan.created.elapsed() > PLAN_TTL
     {
-        return Err(invalid("预检会话不匹配、类型已改变或已过期，请重新预检"));
+        return Err(invalid(crate::i18n::tr!("预检会话不匹配、类型已改变或已过期，请重新预检")));
     }
     super::database_access::validate(
         Engine::Dameng,
@@ -243,7 +243,7 @@ pub async fn execute(
     )?;
     let directory = std::path::Path::new(report_directory);
     if !directory.is_absolute() || !directory.is_dir() {
-        return Err(invalid("请选择报告目录"));
+        return Err(invalid(crate::i18n::tr!("请选择报告目录")));
     }
     let report_path = directory.join(format!("dbfolio-import-{}.jsonl", uuid::Uuid::new_v4()));
     let mut file = std::fs::OpenOptions::new()
@@ -269,7 +269,7 @@ pub async fn execute(
     writeln!(
         file,
         "{}",
-        serde_json::json!({"status":"running","engine":"dameng","statements":plan.preview.statements,"database":current,"warnings":plan.preview.warnings,"note":"执行成功不等于事务已提交；结束时回滚未提交事务"})
+        serde_json::json!({"status":"running","engine":"dameng","statements":plan.preview.statements,"database":current,"warnings":plan.preview.warnings,"note":crate::i18n::tr!("执行成功不等于事务已提交；结束时回滚未提交事务")})
     )?;
     file.sync_data()?;
     for (index, line) in BufReader::new(plan.spool.reopen()?).lines().enumerate() {
@@ -313,11 +313,11 @@ pub async fn execute(
                     report.failed += 1;
                 }
                 let message = if uncertain {
-                    format!("{error}；请核对服务器实际结果，后续语句未执行")
+                    crate::i18n::fmt!("{error}；请核对服务器实际结果，后续语句未执行", error = error)
                 } else {
                     error.to_string()
                 };
-                report.error = Some(format!("第 {} 行：{message}", statement.line));
+                report.error = Some(crate::i18n::fmt!("第 {} 行：{message}", statement.line, message = message));
                 stop = uncertain
                     || cancelled
                     || was_transaction
@@ -352,9 +352,9 @@ pub async fn execute(
         crate::tasks::progress(
             number,
             Some(plan.preview.statements),
-            format!(
+            crate::i18n::fmt!(
                 "第 {number} 条 · 成功 {} · 失败 {}",
-                report.executed, report.failed
+                report.executed, report.failed, number = number
             ),
         );
         if stop {
@@ -368,7 +368,7 @@ pub async fn execute(
             Ok(Ok(()))
         ) {
             report.uncertain = true;
-            report.error = Some("事务收尾失败，请核对服务器状态；此前已提交修改保留".into());
+            report.error = Some(crate::i18n::tr!("事务收尾失败，请核对服务器状态；此前已提交修改保留").into());
         }
     }
     drop(conn);

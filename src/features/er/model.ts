@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type {TableMeta, TableRef} from '../../ipc/types';
 
 export const CARD_WIDTH=292, ROW_HEIGHT=25;
@@ -10,7 +11,7 @@ export const refTable=(database:string,t:TableRef):ErTable=>({key:tableKey(datab
 export const emptyLayout=():Layout=>({version:1,positions:{},visible:[],expanded:[],manual:[],mode:'compact',comments:true,onlyRelated:false,view:{x:24,y:24,zoom:1}});
 const finite=(x:unknown)=>typeof x==='number'&&Number.isFinite(x);
 export function parseLayout(raw:string):Layout {
- const v=JSON.parse(raw);if(v?.version!==1||!Array.isArray(v.visible)||!Array.isArray(v.expanded)||!Array.isArray(v.manual))throw Error('关系图布局格式无效');
+ const v=JSON.parse(raw);if(v?.version!==1||!Array.isArray(v.visible)||!Array.isArray(v.expanded)||!Array.isArray(v.manual))throw Error(tr("关系图布局格式无效"));
  const a=emptyLayout();a.visible=v.visible.filter((x:unknown)=>typeof x==='string');a.expanded=v.expanded.filter((x:unknown)=>typeof x==='string');
  for(const [key,p] of Object.entries(v.positions??{}) as [string,Point][])if(finite(p?.x)&&finite(p?.y))a.positions[key]={x:p.x,y:p.y};
  if(['compact','full','names'].includes(v.mode))a.mode=v.mode;a.comments=v.comments!==false;a.onlyRelated=v.onlyRelated===true;
@@ -28,7 +29,7 @@ export function relations(tables:ErTable[],manual:Relation[],caseInsensitive=fal
 }
 export function missingTargets(tables:ErTable[],edges:Relation[]):ErTable[]{
  const known=new Set(tables.map(t=>t.key));const result:ErTable[]=[];
- for(const e of edges)if(!known.has(e.to)){try{const [database,schema,name]=JSON.parse(e.to);if(typeof database==='string'&&typeof name==='string'){result.push({key:e.to,database,schema,name,error:'引用表未加载或不在当前范围'});known.add(e.to);}}catch{/* 损坏的本地标注不生成目标。 */}}
+ for(const e of edges)if(!known.has(e.to)){try{const [database,schema,name]=JSON.parse(e.to);if(typeof database==='string'&&typeof name==='string'){result.push({key:e.to,database,schema,name,error:tr("引用表未加载或不在当前范围")});known.add(e.to);}}catch{/* 损坏的本地标注不生成目标。 */}}
  return result;
 }
 export function displayedColumns(t:ErTable,edges:Relation[],layout:Layout){
@@ -56,11 +57,11 @@ export function relationPath(e:Relation,tables:ErTable[],edges:Relation[],layout
 }
 export function validateManual(r:Relation,tables:ErTable[]){
  const a=tables.find(t=>t.key===r.from),b=tables.find(t=>t.key===r.to);
- if(!r.name.trim())throw Error('请输入关联名称');
- if(!a?.meta||!b?.meta)throw Error('请先加载关联两端的表');
- if(!r.columns.length||r.columns.length!==r.refColumns.length)throw Error('请添加成对的关联字段');
- if(new Set(r.columns).size!==r.columns.length||new Set(r.refColumns).size!==r.refColumns.length)throw Error('关联字段不能重复');
- if(r.columns.some(c=>!a.meta!.columns.some(v=>v.name===c))||r.refColumns.some(c=>!b.meta!.columns.some(v=>v.name===c)))throw Error('关联字段已不存在，请重新选择');
+ if(!r.name.trim())throw Error(tr("请输入关联名称"));
+ if(!a?.meta||!b?.meta)throw Error(tr("请先加载关联两端的表"));
+ if(!r.columns.length||r.columns.length!==r.refColumns.length)throw Error(tr("请添加成对的关联字段"));
+ if(new Set(r.columns).size!==r.columns.length||new Set(r.refColumns).size!==r.refColumns.length)throw Error(tr("关联字段不能重复"));
+ if(r.columns.some(c=>!a.meta!.columns.some(v=>v.name===c))||r.refColumns.some(c=>!b.meta!.columns.some(v=>v.name===c)))throw Error(tr("关联字段已不存在，请重新选择"));
 }
 export const xml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!)).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
 export function bounds(tables:ErTable[],edges:Relation[],layout:Layout){return {width:Math.max(500,...tables.map(t=>(layout.positions[t.key]?.x??0)+CARD_WIDTH+100)),height:Math.max(300,...tables.map(t=>(layout.positions[t.key]?.y??0)+cardHeight(t,edges,layout)+60))};}
@@ -68,14 +69,14 @@ export function exportSvg(tables:ErTable[],edges:Relation[],layout:Layout){
  const {width,height}=bounds(tables,edges,layout),ids=new Set(tables.map(t=>t.key));
  const lines=edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>`<path d="${relationPath(e,tables,edges,layout)}" fill="none" stroke="${e.manual?'#8b5bb5':'#4783a8'}" stroke-width="2" marker-end="url(#er-arrow)" ${e.manual?'stroke-dasharray="6 4"':''}/>`).join('');
  const cards=tables.map(t=>{const p=layout.positions[t.key]??{x:24,y:24},cols=displayedColumns(t,edges,layout);let y=42;const comment=layout.comments&&t.meta?.comment?`<text x="12" y="57" fill="#64748b">${xml(t.meta.comment.slice(0,32))}</text>`:'';if(comment)y+=24;
- return `<g transform="translate(${p.x},${p.y})"><title>${xml(t.database+'.'+(t.schema?t.schema+'.':'')+t.name)}</title><rect width="${CARD_WIDTH}" height="${cardHeight(t,edges,layout)}" rx="5" fill="#fff" stroke="#94a3b8"/><text x="12" y="25" font-weight="600">${xml((t.database+'.'+(t.schema?t.schema+'.':'')+t.name).slice(0,35))}</text>${comment}${cols.map((c,i)=>`<svg x="12" y="${y+i*ROW_HEIGHT}" width="155" height="25" overflow="hidden"><text y="17">${xml((t.meta?.primaryKey.includes(c.name)?'PK ':'')+c.name)}</text></svg><text x="175" y="${y+i*ROW_HEIGHT+17}" fill="#64748b">${xml(c.rawType.slice(0,15))}</text>`).join('')}${t.error?`<text x="12" y="${y+18}" fill="#b45309">元数据未加载</text>`:''}</g>`;}).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"><title>ER 关系图：实线为外键，虚线为业务关联</title><defs><marker id="er-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4783a8"/></marker></defs><rect width="100%" height="100%" fill="#f8fafc"/><g font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="12" fill="#1e293b">${lines}${cards}</g></svg>`;
+ return `<g transform="translate(${p.x},${p.y})"><title>${xml(t.database+'.'+(t.schema?t.schema+'.':'')+t.name)}</title><rect width="${CARD_WIDTH}" height="${cardHeight(t,edges,layout)}" rx="5" fill="#fff" stroke="#94a3b8"/><text x="12" y="25" font-weight="600">${xml((t.database+'.'+(t.schema?t.schema+'.':'')+t.name).slice(0,35))}</text>${comment}${cols.map((c,i)=>`<svg x="12" y="${y+i*ROW_HEIGHT}" width="155" height="25" overflow="hidden"><text y="17">${xml((t.meta?.primaryKey.includes(c.name)?'PK ':'')+c.name)}</text></svg><text x="175" y="${y+i*ROW_HEIGHT+17}" fill="#64748b">${xml(c.rawType.slice(0,15))}</text>`).join('')}${t.error?`<text x="12" y="${y+18}" fill="#b45309">${xml(tr("元数据未加载"))}</text>`:''}</g>`;}).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"><title>${xml(tr("ER 关系图：实线为外键，虚线为业务关联"))}</title><defs><marker id="er-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#4783a8"/></marker></defs><rect width="100%" height="100%" fill="#f8fafc"/><g font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="12" fill="#1e293b">${lines}${cards}</g></svg>`;
 }
 export function exportMermaid(tables:ErTable[],edges:Relation[]){
  const ids=new Map(tables.map((t,i)=>[t.key,'T'+i]));
  const clean=(s:string)=>s.slice(0,500).replace(/[\r\n]/g,' ').replace(/[\"&<>|#]/g,c=>'#'+c.charCodeAt(0)+';')||'_';
  const entities=tables.map(t=>'  '+ids.get(t.key)+'["'+clean(t.database+'.'+(t.schema?t.schema+'.':'')+t.name)+(t.meta?.columns??[]).map(c=>'<br/>'+clean((t.meta?.primaryKey.includes(c.name)?'PK ':'')+c.name+' · '+c.rawType)).join('')+'"]');
  // 流程图连线仅表达引用方向，不为未知或业务关系虚构基数。
- const links=edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>'  '+ids.get(e.from)+(e.manual?' -.->|"':' -->|"')+clean((e.manual?'业务关联 ':'外键 ')+e.name+' '+e.columns.join(',')+' → '+e.refColumns.join(','))+'"| '+ids.get(e.to));
+ const links=edges.filter(e=>ids.has(e.from)&&ids.has(e.to)).map(e=>'  '+ids.get(e.from)+(e.manual?' -.->|"':' -->|"')+clean((e.manual?tr("业务关联 "):tr("外键 "))+e.name+' '+e.columns.join(',')+' → '+e.refColumns.join(','))+'"| '+ids.get(e.to));
  return ['flowchart LR',...entities,...links,''].join('\n');
 }

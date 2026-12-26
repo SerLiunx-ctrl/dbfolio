@@ -20,7 +20,7 @@ pub async fn connect(p: &ConnectionParams) -> AppResult<Client> {
     let host = p.host.as_deref().unwrap_or("");
     if host.contains(['/', '@', '?', '#', ',']) {
         return Err(invalid(
-            "Kafka 主机请填写单个 bootstrap 主机；后续按服务器广播地址发现 Broker",
+            crate::i18n::tr!("Kafka 主机请填写单个 bootstrap 主机；后续按服务器广播地址发现 Broker"),
         ));
     }
     let addr = if host.contains(':') && !host.starts_with('[') {
@@ -44,18 +44,18 @@ pub async fn connect(p: &ConnectionParams) -> AppResult<Client> {
             .username
             .clone()
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| invalid("SASL 需要用户名和密码"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("SASL 需要用户名和密码")))?;
         let password = p
             .password
             .clone()
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| invalid("SASL 需要用户名和密码"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("SASL 需要用户名和密码")))?;
         let c = Credentials::new(user, password);
         builder = builder.sasl_config(match mode {
             "plain" => SaslConfig::Plain(c),
             "scram256" => SaslConfig::ScramSha256(c),
             "scram512" => SaslConfig::ScramSha512(c),
-            _ => return Err(invalid("不支持的 Kafka SASL 机制")),
+            _ => return Err(invalid(crate::i18n::tr!("不支持的 Kafka SASL 机制"))),
         });
     }
     builder.build().await.map_err(error)
@@ -70,7 +70,7 @@ fn topic(name: &str) -> AppResult<()> {
             .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
     {
         return Err(invalid(
-            "Kafka Topic 只支持字母、数字、点、下划线和短横线，最长 249 字节",
+            crate::i18n::tr!("Kafka Topic 只支持字母、数字、点、下划线和短横线，最长 249 字节"),
         ));
     }
     Ok(())
@@ -95,7 +95,7 @@ pub async fn inspect(c: &Client, name: &str) -> AppResult<Value> {
     let t = topics
         .into_iter()
         .find(|t| t.name == name)
-        .ok_or_else(|| invalid("Topic 不存在"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("Topic 不存在")))?;
     let mut partitions = Vec::new();
     for id in t.partitions.into_iter().take(256) {
         crate::tasks::checkpoint()?;
@@ -108,13 +108,13 @@ pub async fn inspect(c: &Client, name: &str) -> AppResult<Value> {
         partitions.push(json!({"partition":id,"earliestOffset":earliest.to_string(),"latestOffset":latest.to_string(),"offsetSpan":(latest-earliest).to_string()}));
     }
     Ok(
-        json!({"partitions":partitions,"notice":"Offset 范围不是消费者积压。预览不加入业务消费组，不提交位点；首版暂不提供消费组管理。分区最多展示 256 个。"}),
+        json!({"partitions":partitions,"notice":crate::i18n::tr!("Offset 范围不是消费者积压。预览不加入业务消费组，不提交位点；首版暂不提供消费组管理。分区最多展示 256 个。")}),
     )
 }
 pub async fn read(c: &Client, r: &Read) -> AppResult<Page> {
     topic(&r.name)?;
     if r.partition < 0 {
-        return Err(invalid("分区不能小于 0"));
+        return Err(invalid(crate::i18n::tr!("分区不能小于 0")));
     }
     let p = c
         .partition_client(&r.name, r.partition, UnknownTopicHandling::Error)
@@ -124,7 +124,7 @@ pub async fn read(c: &Client, r: &Read) -> AppResult<Page> {
     let latest = p.get_offset(OffsetAt::Latest).await.map_err(error)?;
     let offset = if let Some(time) = r.timestamp {
         let t =
-            DateTime::<Utc>::from_timestamp_millis(time).ok_or_else(|| invalid("时间戳无效"))?;
+            DateTime::<Utc>::from_timestamp_millis(time).ok_or_else(|| invalid(crate::i18n::tr!("时间戳无效")))?;
         let found = p.get_offset(OffsetAt::Timestamp(t)).await.map_err(error)?;
         if found < 0 {
             latest
@@ -137,12 +137,12 @@ pub async fn read(c: &Client, r: &Read) -> AppResult<Page> {
             "latest" => (latest - r.limit as i64).max(earliest),
             v => v
                 .parse::<i64>()
-                .map_err(|_| invalid("Offset 需为十进制整数、earliest 或 latest"))?,
+                .map_err(|_| invalid(crate::i18n::tr!("Offset 需为十进制整数、earliest 或 latest")))?,
         }
     };
     if offset < 0 || offset < earliest || offset > latest {
-        return Err(invalid(format!(
-            "Offset 已超出保留范围 {earliest}～{latest}，请重新定位"
+        return Err(invalid(crate::i18n::fmt!(
+            "Offset 已超出保留范围 {earliest}～{latest}，请重新定位", earliest = earliest, latest = latest
         )));
     }
     if offset == latest {
@@ -152,7 +152,7 @@ pub async fn read(c: &Client, r: &Read) -> AppResult<Page> {
             earliest_offset: Some(earliest.to_string()),
             latest_offset: Some(latest.to_string()),
             limited: false,
-            notice: "当前位置暂无消息；未加入业务消费组或提交位点".into(),
+            notice: crate::i18n::tr!("当前位置暂无消息；未加入业务消费组或提交位点").into(),
         });
     }
     let (records, high) = p
@@ -190,7 +190,7 @@ pub async fn read(c: &Client, r: &Read) -> AppResult<Page> {
         .and_then(|v| v.parse::<i64>().ok())
         .map(|v| (v + 1).to_string())
         .or_else(|| Some(offset.to_string()));
-    Ok(Page{messages,next_offset:next,earliest_offset:Some(earliest.to_string()),latest_offset:Some(high.to_string()),limited,notice:"按分区位点预览；未加入业务消费组、未提交位点。压缩/保留策略可能形成位点空洞。Headers 以 Base64 展示，同名重复项保留最后一项。".into()})
+    Ok(Page{messages,next_offset:next,earliest_offset:Some(earliest.to_string()),latest_offset:Some(high.to_string()),limited,notice:crate::i18n::tr!("按分区位点预览；未加入业务消费组、未提交位点。压缩/保留策略可能形成位点空洞。Headers 以 Base64 展示，同名重复项保留最后一项。").into()})
 }
 pub async fn mutate(c: &Client, m: &Mutation) -> AppResult<Value> {
     topic(&m.name)?;
@@ -199,7 +199,7 @@ pub async fn mutate(c: &Client, m: &Mutation) -> AppResult<Value> {
             let n = m.partitions.unwrap_or(1);
             let replicas = m.replicas.unwrap_or(1);
             if !(1..=256).contains(&n) || !(1..=16).contains(&replicas) {
-                return Err(invalid("分区范围 1～256，副本范围 1～16"));
+                return Err(invalid(crate::i18n::tr!("分区范围 1～256，副本范围 1～16")));
             }
             c.controller_client()
                 .map_err(error)?
@@ -229,9 +229,9 @@ pub async fn mutate(c: &Client, m: &Mutation) -> AppResult<Value> {
                 .transpose()?;
             let headers = if let Some(s) = &m.properties_json {
                 let h: BTreeMap<String, String> = serde_json::from_str(s)
-                    .map_err(|_| invalid("Headers 需为字符串键值 JSON 对象"))?;
+                    .map_err(|_| invalid(crate::i18n::tr!("Headers 需为字符串键值 JSON 对象")))?;
                 if h.len() > 100 || s.len() > 16384 {
-                    return Err(invalid("Headers 最多 100 项、16 KiB"));
+                    return Err(invalid(crate::i18n::tr!("Headers 最多 100 项、16 KiB")));
                 }
                 h.into_iter().map(|(k, v)| (k, v.into_bytes())).collect()
             } else {
@@ -239,7 +239,7 @@ pub async fn mutate(c: &Client, m: &Mutation) -> AppResult<Value> {
             };
             let partition = m.partition.unwrap_or(0);
             if partition < 0 {
-                return Err(invalid("分区无效"));
+                return Err(invalid(crate::i18n::tr!("分区无效")));
             }
             let p = c
                 .partition_client(&m.name, partition, UnknownTopicHandling::Error)
@@ -261,6 +261,6 @@ pub async fn mutate(c: &Client, m: &Mutation) -> AppResult<Value> {
                 json!({"partition":partition,"offsets":offsets.iter().map(ToString::to_string).collect::<Vec<_>>() }),
             )
         }
-        _ => Err(invalid("Kafka 不支持此操作")),
+        _ => Err(invalid(crate::i18n::tr!("Kafka 不支持此操作"))),
     }
 }

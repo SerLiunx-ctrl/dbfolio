@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { createPortal } from "react-dom";
 import { confirmEdits } from "../../stores/useEditGuard";
 import { EnvironmentBadge } from "./EnvironmentBadge";
@@ -107,7 +108,7 @@ function matchesTerms(text: string, terms: readonly string[]) {
 function matchingBranches(groups: SessionGroup[], terms: readonly string[]): SessionGroup[] {
   return groups.flatMap(group => {
     const children = matchingBranches(group.children, terms);
-    const name = group.key === null ? "未分组" : folderLabel(group.key);
+    const name = group.key === null ? tr("未分组") : folderLabel(group.key);
     return group.count || children.length || matchesTerms(name, terms) ? [{ ...group, children }] : [];
   });
 }
@@ -435,14 +436,14 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
         await connect(session.id);
         setActiveSession(session.id);
       } catch (error) {
-        notify.error(error, "连接失败");
+        notify.error(error, tr("连接失败"));
         return;
       } finally {
         setBusyId(null);
       }
     }
     setInfoLoading(true);
-    setInfoDialog({ title: `服务器信息 · ${session.name}`, entries: [] });
+    setInfoDialog({ title: tr("服务器信息 · {0}", session.name), entries: [] });
     try {
       const entries = await api.serverInfo(session.id);
       const mapped =
@@ -452,9 +453,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               section: sectionLabel(entry.section).label,
             }))
           : entries;
-      setInfoDialog({ title: `服务器信息 · ${session.name}`, entries: mapped });
+      setInfoDialog({ title: tr("服务器信息 · {0}", session.name), entries: mapped });
     } catch (error) {
-      notify.error(error, "读取服务器信息失败");
+      notify.error(error, tr("读取服务器信息失败"));
       setInfoDialog(null);
     } finally {
       setInfoLoading(false);
@@ -471,7 +472,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     try {
       await openSessionWorkspace(session);
     } catch (error) {
-      notify.error(error, "连接失败");
+      notify.error(error, tr("连接失败"));
     } finally {
       if (needsConnection) setBusyId(null);
     }
@@ -486,7 +487,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       clearSession(session.id);
       if (useSessionStore.getState().activeSessionId === session.id) setActiveSession(null);
     } catch (error) {
-      notify.error(error, "断开连接失败");
+      notify.error(error, tr("断开连接失败"));
     } finally {
       setBusyId(null);
     }
@@ -502,9 +503,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       await deleteSession(pendingDelete.id);
       clearSession(pendingDelete.id);
       closeSessionTabs(pendingDelete.id);
-      notify.success("会话已删除", pendingDelete.name);
+      notify.success(tr("会话已删除"), pendingDelete.name);
     } catch (error) {
-      notify.error(error, "删除失败");
+      notify.error(error, tr("删除失败"));
     } finally {
       setPendingDelete(null);
     }
@@ -524,7 +525,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
 
   const ungroupedKey = useMemo(() => ungroupedCollapseKey(folders), [folders]);
   const deleteFolderParent = pendingFolderDelete === null ? null : folderParent(pendingFolderDelete);
-  const deleteDestination = deleteFolderParent === null ? "未分组" : folderLabel(deleteFolderParent);
+  const deleteDestination = deleteFolderParent === null ? tr("未分组") : folderLabel(deleteFolderParent);
 
   const expandFolderPath = async (key: string | null) => {
     for (let folder = key; folder !== null; folder = folderParent(folder)) {
@@ -536,7 +537,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
 
   const revealFolder = (key: string | null) => {
     void expandFolderPath(key ?? ungroupedKey).catch((error) =>
-      notify.error(error, "展开文件夹失败"),
+      notify.error(error, tr("展开文件夹失败")),
     );
   };
 
@@ -555,10 +556,10 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     setFolderBusy(true);
     try {
       await deleteFolder(pendingFolderDelete);
-      notify.success("文件夹已删除", "分支内会话已移至「" + deleteDestination + "」");
+      notify.success(tr("文件夹已删除"), tr("分支内会话已移至「{0}」", deleteDestination));
       setPendingFolderDelete(null);
     } catch (error) {
-      notify.error(error, "删除文件夹失败");
+      notify.error(error, tr("删除文件夹失败"));
     } finally {
       setFolderBusy(false);
     }
@@ -571,13 +572,13 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       const { renameKey, parent } = folderDialog;
       if (renameKey) {
         const key = await renameFolder(renameKey, folderDraft);
-        if (key !== renameKey) notify.success("文件夹已重命名", folderLabel(key));
+        if (key !== renameKey) notify.success(tr("文件夹已重命名"), folderLabel(key));
       } else {
         revealFolder(await createFolder(folderDraft, parent));
       }
       setFolderDialog(null);
     } catch (error) {
-      notify.error(error, folderDialog.renameKey ? "重命名文件夹失败" : "创建文件夹失败");
+      notify.error(error, folderDialog.renameKey ? tr("重命名文件夹失败") : tr("创建文件夹失败"));
     } finally {
       setFolderBusy(false);
     }
@@ -592,7 +593,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       setMoveDialog(null);
       revealFolder(target || null);
     } catch (error) {
-      notify.error(error, "移动会话失败");
+      notify.error(error, tr("移动会话失败"));
     } finally {
       setFolderBusy(false);
     }
@@ -600,7 +601,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
 
   const toggleSessionPin = (id: string) => {
     void setSessionPinned(id, !pinnedSessionIds.includes(id))
-      .catch(error => notify.error(error, "保存固定会话失败"));
+      .catch(error => notify.error(error, tr("保存固定会话失败")));
   };
 
   const phases = useSessionStore(s => s.phases);
@@ -611,11 +612,11 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
     const phase = phases[session.id];
     const busy = busyId === session.id || phase?.state === "connecting";
     const failed = !connected && !busy && Boolean(phase?.error);
-    const stateLabel = busy ? (connected ? "正在断开" : "连接中") :
-      failed ? (phase?.lost ? "连接已断开" : "连接失败") : connected ? "在线" : "未连接";
-    const actionLabel = connected ? "断开连接" : failed ? "重试连接" : "连接";
+    const stateLabel = busy ? (connected ? tr("正在断开") : tr("连接中")) :
+      failed ? (phase?.lost ? tr("连接已断开") : tr("连接失败")) : connected ? tr("在线") : tr("未连接");
+    const actionLabel = connected ? tr("断开连接") : failed ? tr("重试连接") : tr("连接");
     const pinned = pinnedSessionIds.includes(session.id);
-    const pinLabel = pinned ? "取消固定会话" : "固定会话";
+    const pinLabel = pinned ? tr("取消固定会话") : tr("固定会话");
     return (
       <div
         key={session.id}
@@ -655,16 +656,16 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
             <span className={styles.nameRow}>
               <span className={styles.name} title={session.name}>{session.name}</span>
               <EnvironmentBadge sessionId={session.id} compact />
-              {session.readOnly && <span className={styles.readOnly}>（只读）</span>}
+              {session.readOnly && <span className={styles.readOnly}>{tr("（只读）")}</span>}
             </span>
             <span className={styles.metaRow}>
               {session.readOnly && (
-                <LockClosedRegular className={styles.readOnlyIcon} fontSize={12} aria-label="只读模式" title="只读模式" />
+                <LockClosedRegular className={styles.readOnlyIcon} fontSize={12} aria-label={tr("只读模式")} title={tr("只读模式")} />
               )}
               <span className={styles.meta} title={[
                 serverEngineLabel(session.engine, statuses[session.id]?.serverVersion),
                 session.filePath ?? sessionEndpointLabel(session),
-                pinnedRow ? (session.groupName ? folderLabel(session.groupName) : "未分组") : "",
+                pinnedRow ? (session.groupName ? folderLabel(session.groupName) : tr("未分组")) : "",
               ].filter(Boolean).join(" · ")}>
                 {sessionEndpointLabel(session)}
               </span>
@@ -703,7 +704,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               aria-label={actionLabel}
               onClick={() => void runConnectionAction(session)}
             >
-              {failed ? "重试" : undefined}
+              {failed ? tr("重试") : undefined}
             </Button>
           </Tooltip>
         </div>
@@ -713,7 +714,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
 
   const renderGroup = (group: SessionGroup, depth: number) => {
     const { key } = group;
-    const label = key === null ? "未分组" : folderName(key);
+    const label = key === null ? tr("未分组") : folderName(key);
     const fullLabel = key === null ? label : folderLabel(key);
     const collapseKey = key ?? ungroupedKey;
     const isCollapsed = !terms.length && collapsedFolders.includes(collapseKey);
@@ -730,7 +731,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
             aria-expanded={!isCollapsed}
             onClick={() => {
               if (!terms.length) void setFolderCollapsed(collapseKey, !isCollapsed).catch(error =>
-                notify.error(error, "保存文件夹展开状态失败"),
+                notify.error(error, tr("保存文件夹展开状态失败")),
               );
             }}
           >
@@ -754,7 +755,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                     appearance="subtle"
                     size="small"
                     icon={<MoreHorizontalRegular />}
-                    aria-label="文件夹操作"
+                    aria-label={tr("文件夹操作")}
                     title={fullLabel}
                     style={{ minWidth: 0, width: "100%", height: 22, padding: 0 }}
                   />
@@ -764,21 +765,13 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                     <MenuItem icon={<AddRegular />} onClick={() => {
                       revealFolder(key);
                       onNew(key);
-                    }}>
-                      新建会话到此分组
-                    </MenuItem>
-                    <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(key)}>
-                      新建子文件夹
-                    </MenuItem>
+                    }}>{tr("新建会话到此分组")}</MenuItem>
+                    <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(key)}>{tr("新建子文件夹")}</MenuItem>
                     <MenuItem icon={<EditRegular />} onClick={() => {
                       setFolderDraft(label);
                       setFolderDialog({ parent: folderParent(key), renameKey: key });
-                    }}>
-                      重命名文件夹
-                    </MenuItem>
-                    <MenuItem icon={<DeleteRegular />} onClick={() => setPendingFolderDelete(key)}>
-                      删除文件夹
-                    </MenuItem>
+                    }}>{tr("重命名文件夹")}</MenuItem>
+                    <MenuItem icon={<DeleteRegular />} onClick={() => setPendingFolderDelete(key)}>{tr("删除文件夹")}</MenuItem>
                   </MenuList>
                 </MenuPopover>
               </Menu>
@@ -807,8 +800,8 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
           <Input
             autoFocus
             size="small"
-            aria-label="搜索会话"
-            placeholder="搜索名称、地址、引擎或文件夹"
+            aria-label={tr("搜索会话")}
+            placeholder={tr("搜索名称、地址、引擎或文件夹")}
             style={{ flex: 1, minWidth: 0 }}
             value={search}
             onChange={(_, data) => setSearch(data.value)}
@@ -823,40 +816,34 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               }
             }}
           />
-          <Button size="small" appearance="subtle" icon={<DismissRegular />} aria-label="关闭会话搜索" onClick={closeSearch}/>
+          <Button size="small" appearance="subtle" icon={<DismissRegular />} aria-label={tr("关闭会话搜索")} onClick={closeSearch}/>
         </div>
       )}
       <div className={styles.list} ref={scrollList}>
         {visiblePinned.length > 0 && (
-          <section className={styles.pinnedSection} aria-label="固定会话">
-            <div className={styles.pinnedHeading}><PinRegular fontSize={14} className={styles.folderIcon}/>固定会话</div>
+          <section className={styles.pinnedSection} aria-label={tr("固定会话")}>
+            <div className={styles.pinnedHeading}><PinRegular fontSize={14} className={styles.folderIcon}/>{tr("固定会话")}</div>
             {visiblePinned.map(session => renderSession(session, 0, true))}
           </section>
         )}
-        {terms.length > 0 && groups.length === 0 && <div className={styles.empty} role="status">没有匹配的会话或文件夹</div>}
+        {terms.length > 0 && groups.length === 0 && <div className={styles.empty} role="status">{tr("没有匹配的会话或文件夹")}</div>}
         {!terms.length && sessions.length === 0 && (
-          <div className={styles.empty}>
-            还没有会话
-            <br />
-            点击标题栏 + 添加数据库连接
-            <br />
-            或拖入 SQLite 数据库文件
-          </div>
+          <div className={styles.empty}>{tr("还没有会话")}<br />{tr("点击标题栏 + 添加数据库连接")}<br />{tr("或拖入 SQLite 数据库文件")}</div>
         )}
         {groups.map((group) => renderGroup(group, 0))}
       </div>
 
       {toolbarTarget && createPortal(<>
         <Button ref={searchButton} appearance="subtle" size="small" icon={<SearchRegular />}
-          title="搜索会话" aria-label="搜索会话" aria-expanded={searchOpen}
+          title={tr("搜索会话")} aria-label={tr("搜索会话")} aria-expanded={searchOpen}
           onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)} />
-        <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" size="small" icon={<AddRegular />} title="新建会话或分组" aria-label="新建会话或分组" /></MenuTrigger>
+        <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" size="small" icon={<AddRegular />} title={tr("新建会话或分组")} aria-label={tr("新建会话或分组")} /></MenuTrigger>
           <MenuPopover><MenuList>
-            <MenuItem icon={<AddRegular />} onClick={() => onNew(null)}>新建会话</MenuItem>
-            <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(null)}>新建分组</MenuItem>
+            <MenuItem icon={<AddRegular />} onClick={() => onNew(null)}>{tr("新建会话")}</MenuItem>
+            <MenuItem icon={<FolderAddRegular />} onClick={() => startFolder(null)}>{tr("新建分组")}</MenuItem>
           </MenuList></MenuPopover>
         </Menu>
-        <Button appearance="subtle" size="small" icon={<ArrowClockwiseRegular />} title="刷新会话" aria-label="刷新会话" onClick={() => void loadSessions().catch(error => notify.error(error, "刷新会话失败"))} />
+        <Button appearance="subtle" size="small" icon={<ArrowClockwiseRegular />} title={tr("刷新会话")} aria-label={tr("刷新会话")} onClick={() => void loadSessions().catch(error => notify.error(error, tr("刷新会话失败")))} />
       </>, toolbarTarget)}
 
       <Dialog
@@ -867,17 +854,11 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>删除会话</DialogTitle>
-            <DialogContent>
-              确定要删除会话「{pendingDelete?.name}」吗？已保存的密码也会一并清除。
-            </DialogContent>
+            <DialogTitle>{tr("删除会话")}</DialogTitle>
+            <DialogContent>{tr("确定要删除会话「")}{pendingDelete?.name}{tr("」吗？已保存的密码也会一并清除。")}</DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={() => setPendingDelete(null)}>
-                取消
-              </Button>
-              <Button appearance="primary" onClick={() => void confirmDelete()}>
-                删除
-              </Button>
+              <Button appearance="secondary" onClick={() => setPendingDelete(null)}>{tr("取消")}</Button>
+              <Button appearance="primary" onClick={() => void confirmDelete()}>{tr("删除")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -912,7 +893,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   void runConnectionAction(target);
                 }}
               >
-                {statuses[menu.session.id] ? "断开连接" : phases[menu.session.id]?.state === "connecting" ? "连接中…" : phases[menu.session.id] ? "重新连接" : "连接"}
+                {statuses[menu.session.id] ? tr("断开连接") : phases[menu.session.id]?.state === "connecting" ? tr("连接中…") : phases[menu.session.id] ? tr("重新连接") : tr("连接")}
               </MenuItem>
               <MenuItem
                 icon={<EditRegular />}
@@ -921,10 +902,8 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   setMenu(null);
                   onEdit(target);
                 }}
-              >
-                编辑会话
-              </MenuItem>
-              {onCopy && <MenuItem icon={<CopyRegular />} onClick={()=>{const source=menu.session;setMenu(null);onCopy(source);}}>复制会话</MenuItem>}
+              >{tr("编辑会话")}</MenuItem>
+              {onCopy && <MenuItem icon={<CopyRegular />} onClick={()=>{const source=menu.session;setMenu(null);onCopy(source);}}>{tr("复制会话")}</MenuItem>}
               <MenuItem
                 icon={menuSessionPinned ? <PinOffRegular /> : <PinRegular />}
                 onClick={() => {
@@ -932,7 +911,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   toggleSessionPin(menu.session.id);
                 }}
               >
-                {menuSessionPinned ? "取消固定会话" : "固定到顶部"}
+                {menuSessionPinned ? tr("取消固定会话") : tr("固定到顶部")}
               </MenuItem>
               <MenuItem
                 icon={<FolderRegular />}
@@ -942,15 +921,11 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   setMoveDialog({ session, target: folders.includes(current) ? current : "" });
                   setMenu(null);
                 }}
-              >
-                移动到文件夹…
-              </MenuItem>
+              >{tr("移动到文件夹…")}</MenuItem>
               <MenuItem
                 icon={<InfoRegular />}
                 onClick={() => void openServerInfo(menu.session)}
-              >
-                服务器信息
-              </MenuItem>
+              >{tr("服务器信息")}</MenuItem>
               <MenuItem
                 icon={<DeleteRegular />}
                 onClick={() => {
@@ -958,9 +933,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                   setMenu(null);
                   setPendingDelete(target);
                 }}
-              >
-                删除会话
-              </MenuItem>
+              >{tr("删除会话")}</MenuItem>
             </MenuList>
           </ContextMenuSurface>
         </ContextMenuPortal>
@@ -974,18 +947,11 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>删除文件夹</DialogTitle>
-            <DialogContent>
-              确定删除文件夹「{pendingFolderDelete === null ? "" : folderLabel(pendingFolderDelete)}」及其子文件夹吗？
-              分支内的会话将移至「{deleteDestination}」，保留会话配置。
-            </DialogContent>
+            <DialogTitle>{tr("删除文件夹")}</DialogTitle>
+            <DialogContent>{tr("确定删除文件夹「")}{pendingFolderDelete === null ? "" : folderLabel(pendingFolderDelete)}{tr("」及其子文件夹吗？ 分支内的会话将移至「")}{deleteDestination}{tr("」，保留会话配置。")}</DialogContent>
             <DialogActions>
-              <Button appearance="secondary" disabled={folderBusy} onClick={() => setPendingFolderDelete(null)}>
-                取消
-              </Button>
-              <Button appearance="primary" disabled={folderBusy} onClick={() => void confirmFolderDelete()}>
-                删除
-              </Button>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setPendingFolderDelete(null)}>{tr("取消")}</Button>
+              <Button appearance="primary" disabled={folderBusy} onClick={() => void confirmFolderDelete()}>{tr("删除")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -999,16 +965,16 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>{folderDialog?.renameKey ? "重命名文件夹" : folderDialog?.parent ? "新建子文件夹" : "新建文件夹"}</DialogTitle>
+            <DialogTitle>{folderDialog?.renameKey ? tr("重命名文件夹") : folderDialog?.parent ? tr("新建子文件夹") : tr("新建文件夹")}</DialogTitle>
             <DialogContent>
               <Field
-                label="文件夹名称"
-                hint={folderDialog?.parent ? "父文件夹 " + folderLabel(folderDialog.parent) : undefined}
+                label={tr("文件夹名称")}
+                hint={folderDialog?.parent ? tr("父文件夹 ") + folderLabel(folderDialog.parent) : undefined}
                 required
               >
                 <Input
                   value={folderDraft}
-                  placeholder="例如：生产环境"
+                  placeholder={tr("例如：生产环境")}
                   disabled={folderBusy}
                   onChange={(_, data) => setFolderDraft(data.value)}
                   onKeyDown={(event) => {
@@ -1021,15 +987,13 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               </Field>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" disabled={folderBusy} onClick={() => setFolderDialog(null)}>
-                取消
-              </Button>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setFolderDialog(null)}>{tr("取消")}</Button>
               <Button
                 appearance="primary"
                 disabled={!folderDraft.trim() || folderBusy}
                 onClick={() => void saveFolder()}
               >
-                {folderDialog?.renameKey ? "保存" : "创建"}
+                {folderDialog?.renameKey ? tr("保存") : tr("创建")}
               </Button>
             </DialogActions>
           </DialogBody>
@@ -1044,9 +1008,9 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>移动会话「{moveDialog?.session.name}」</DialogTitle>
+            <DialogTitle>{tr("移动会话「")}{moveDialog?.session.name}{tr("」")}</DialogTitle>
             <DialogContent>
-              <Field label="目标文件夹">
+              <Field label={tr("目标文件夹")}>
                 <Select
                   value={moveDialog?.target ?? ""}
                   disabled={folderBusy}
@@ -1054,7 +1018,7 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
                     previous && { ...previous, target: data.value },
                   )}
                 >
-                  <option value="">未分组</option>
+                  <option value="">{tr("未分组")}</option>
                   {folders.map((key) => (
                     <option key={key} value={key}>{folderLabel(key)}</option>
                   ))}
@@ -1062,16 +1026,12 @@ export function SessionList({ onNew, onEdit, onCopy, toolbarTarget }: Props) {
               </Field>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" disabled={folderBusy} onClick={() => setMoveDialog(null)}>
-                取消
-              </Button>
+              <Button appearance="secondary" disabled={folderBusy} onClick={() => setMoveDialog(null)}>{tr("取消")}</Button>
               <Button
                 appearance="primary"
                 disabled={folderBusy || moveDialog?.target === (moveDialog?.session.groupName ?? "")}
                 onClick={() => void handleMove()}
-              >
-                移动
-              </Button>
+              >{tr("移动")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>

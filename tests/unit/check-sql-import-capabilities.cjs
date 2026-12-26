@@ -1,8 +1,6 @@
-const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
-const moduleValue={exports:{}};
-const code=ts.transpileModule(fs.readFileSync('src/features/mysql/sqlImportCapabilities.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-new Function('exports','module',code)(moduleValue.exports,moduleValue);
-const {supportsSqlImport,supportsSqlTool,importTargetLabel}=moduleValue.exports;
+const assert = require('node:assert/strict');
+const { load } = require('./load-ts.cjs');
+const { supportsSqlImport, supportsSqlTool, importTargetLabel } = load('src/features/mysql/sqlImportCapabilities.ts');
 for(const engine of ['mysql','dameng'])assert(supportsSqlImport(engine));
 for(const engine of ['postgres','sqlite','redis','mongodb','kafka','rabbitmq','rocketmq'])assert(!supportsSqlImport(engine));
 assert(supportsSqlTool('dameng','import'));

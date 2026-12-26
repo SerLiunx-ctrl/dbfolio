@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../../i18n";
 import { Badge, Button, Spinner } from "@fluentui/react-components";
 import { ArrowClockwiseRegular } from "@fluentui/react-icons";
 import { Fragment, useEffect, useState } from "react";
@@ -66,26 +67,26 @@ export function SessionOverview({ session }: { session: SessionRecord }) {
   }, [session.id, connected, status, revision]);
 
   const rows = [
-    { label: "引擎", value: serverEngineLabel(session.engine, status?.serverVersion) },
-    { label: session.engine === "sqlite" ? "数据库文件" : "连接地址",
+    { label: tr("引擎"), value: serverEngineLabel(session.engine, status?.serverVersion) },
+    { label: session.engine === "sqlite" ? tr("数据库文件") : tr("连接地址"),
       value: session.engine === "sqlite" ? session.filePath || "—" : endpoint(session) },
-    { label: "会话分组", value: session.groupName ? folderLabel(session.groupName) : "未分组" },
-    { label: "客户端模式", value: session.readOnly ? "只读" : "读写" },
-    { label: "用户", value: session.username },
-    { label: "服务器版本", value: status?.serverVersion },
-    { label: isMessageQueue(session.engine) ? "默认范围" : session.engine === "dameng" ? "默认模式" : "默认数据库",
+    { label: tr("会话分组"), value: session.groupName ? folderLabel(session.groupName) : tr("未分组") },
+    { label: tr("客户端模式"), value: session.readOnly ? tr("只读") : tr("读写") },
+    { label: tr("用户"), value: session.username },
+    { label: tr("服务器版本"), value: status?.serverVersion },
+    { label: isMessageQueue(session.engine) ? tr("默认范围") : session.engine === "dameng" ? tr("默认模式") : tr("默认数据库"),
       value: session.engine === "redis" ? String(session.redisDb ?? 0) : session.database },
-    { label: "认证数据库", value: session.authSource },
-    { label: "TLS 设置", value: session.sslMode || (session.tls ? "已启用" : undefined) },
-    { label: "SSH 隧道", value: session.network?.ssh ? "已配置" : undefined },
-    { label: "数据库访问范围", value: session.allowedDatabases?.join("、") },
+    { label: tr("认证数据库"), value: session.authSource },
+    { label: tr("TLS 设置"), value: session.sslMode || (session.tls ? tr("已启用") : undefined) },
+    { label: tr("SSH 隧道"), value: session.network?.ssh ? tr("已配置") : undefined },
+    { label: tr("数据库访问范围"), value: session.allowedDatabases?.join(tr("、")) },
   ].flatMap(({ label, value }) => value ? [{ label, value }] : []);
 
   const groups = new Map<string, { label: string; value: string; title?: string }[]>();
   if (connected && snapshot) {
     for (const entry of snapshot.entries) {
       const redis = session.engine === "redis";
-      const section = (redis ? sectionLabel(entry.section).label : entry.section) || "其他";
+      const section = (redis ? sectionLabel(entry.section).label : entry.section) || tr("其他");
       const key = redis ? keyLabel(entry.key) : { label: entry.key, original: null };
       const row = { label: key.label, value: entry.value, title: key.original ?? undefined };
       const existing = groups.get(section);
@@ -100,32 +101,30 @@ export function SessionOverview({ session }: { session: SessionRecord }) {
         <EngineIcon engine={session.engine} size={22} />
         <h2>{session.name}</h2>
         <EnvironmentBadge sessionId={session.id} />
-        <Badge color={connected ? "success" : "subtle"} appearance="tint">{connected ? "已连接" : "未连接"}</Badge>
+        <Badge color={connected ? "success" : "subtle"} appearance="tint">{connected ? tr("已连接") : tr("未连接")}</Badge>
       </header>
-      <section className="dw-session-overview-card" aria-label="会话配置">
-        <h3>会话配置</h3>
+      <section className="dw-session-overview-card" aria-label={tr("会话配置")}>
+        <h3>{tr("会话配置")}</h3>
         <Details rows={rows} />
       </section>
-      <section aria-label="服务器信息">
+      <section aria-label={tr("服务器信息")}>
         <div className="dw-session-overview-toolbar">
-          <h3>服务器信息</h3>
+          <h3>{tr("服务器信息")}</h3>
           <Button size="small" disabled={!connected || busy} icon={<ArrowClockwiseRegular />}
-            onClick={() => setRevision(value => value + 1)}>刷新服务器信息</Button>
+            onClick={() => setRevision(value => value + 1)}>{tr("刷新服务器信息")}</Button>
           {connected && snapshot && (
-            <time className="dw-session-overview-muted" dateTime={snapshot.capturedAt.toISOString()}>
-              最近读取 {snapshot.capturedAt.toLocaleTimeString("zh-CN", { hour12: false })}
+            <time className="dw-session-overview-muted" dateTime={snapshot.capturedAt.toISOString()}>{tr("最近读取 ")}{snapshot.capturedAt.toLocaleTimeString(appLanguage, { hour12: false })}
             </time>
           )}
         </div>
         {!connected && <ConnectionNotice sessionId={session.id} standalone />}
-        {connected && busy && <Spinner size="tiny" label="读取服务器信息…" />}
+        {connected && busy && <Spinner size="tiny" label={tr("读取服务器信息…")} />}
         {connected && failed && (
-          <p role="alert" className="dw-session-overview-error">
-            读取服务器信息失败，请检查当前账号权限和连接状态。{snapshot ? "下方为上次成功读取的内容。" : ""}
+          <p role="alert" className="dw-session-overview-error">{tr("读取服务器信息失败，请检查当前账号权限和连接状态。")}{snapshot ? tr("下方为上次成功读取的内容。") : ""}
           </p>
         )}
         {connected && !busy && !failed && groups.size === 0 && (
-          <p className="dw-session-overview-muted" role="status">当前连接暂无可显示的服务器信息。</p>
+          <p className="dw-session-overview-muted" role="status">{tr("当前连接暂无可显示的服务器信息。")}</p>
         )}
         <div className="dw-session-overview-groups" aria-busy={connected && busy}>
           {[...groups.entries()].map(([section, entries]) => (

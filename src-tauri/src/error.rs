@@ -6,7 +6,7 @@ pub enum AppError {
     Cancelled(String),
     #[error("{0}")]
     Message(String),
-    #[error("第 {item} 项修改实际匹配 {rows} 行，已回滚。请检查该行是否已被修改或删除")]
+    #[error("{}", crate::i18n::fmt!("第 {item} 项修改实际匹配 {rows} 行，已回滚。请检查该行是否已被修改或删除", item = item, rows = rows))]
     GridRowCount { item: usize, rows: u64 },
     #[error("{0}")]
     WriteUncertain(String),
@@ -22,7 +22,7 @@ pub enum AppError {
     ReadOnly(String),
     #[error("{0}")]
     Dangerous(String),
-    #[error("凭据操作失败: {0}")]
+    #[error("{}: {}", crate::i18n::tr!("凭据操作失败"), .0)]
     Secret(String),
     #[error("{0}")]
     Internal(String),
@@ -74,7 +74,7 @@ impl From<sqlx::Error> for AppError {
     fn from(value: sqlx::Error) -> Self {
         match &value {
             sqlx::Error::Database(db) => AppError::Database(db.message().to_string()),
-            sqlx::Error::PoolTimedOut => AppError::Connection("连接超时".into()),
+            sqlx::Error::PoolTimedOut => AppError::Connection(crate::i18n::tr!("连接超时").into()),
             sqlx::Error::Io(err) => AppError::Connection(err.to_string()),
             _ => AppError::Internal(value.to_string()),
         }

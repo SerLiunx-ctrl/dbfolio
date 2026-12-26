@@ -128,7 +128,7 @@ impl Sink {
                 rows: Vec::new(),
                 integer_text_columns: Default::default(),
             }),
-            other => Err(AppError::InvalidInput(format!("不支持的导出格式: {other}"))),
+            other => Err(AppError::InvalidInput(crate::i18n::fmt!("不支持的导出格式: {other}", other = other))),
         }
     }
 
@@ -143,8 +143,8 @@ impl Sink {
         for row in rows {
             for (index, value) in row.iter().enumerate() {
                 if matches!(value, DbValue::Truncated(_) | DbValue::ReadOnly(_)) {
-                    let column = columns.get(index).map(String::as_str).unwrap_or("未知列");
-                    return Err(AppError::InvalidInput(format!("无法取得列 {column} 的完整值，已停止导出")));
+                    let column = columns.get(index).map(String::as_str).unwrap_or(crate::i18n::tr!("未知列"));
+                    return Err(AppError::InvalidInput(crate::i18n::fmt!("无法取得列 {column} 的完整值，已停止导出", column = column)));
                 }
             }
         }
@@ -264,11 +264,11 @@ impl Sink {
 }
 
 fn csv_err(error: csv::Error) -> AppError {
-    AppError::Internal(format!("CSV 写入失败: {error}"))
+    AppError::Internal(crate::i18n::fmt!("CSV 写入失败: {error}", error = error))
 }
 
 fn xlsx_err(error: rust_xlsxwriter::XlsxError) -> AppError {
-    AppError::Internal(format!("Excel 写入失败: {error}"))
+    AppError::Internal(crate::i18n::fmt!("Excel 写入失败: {error}", error = error))
 }
 
 #[cfg(test)]
@@ -359,7 +359,7 @@ pub async fn export(state: &AppState, req: &ExportRequest) -> AppResult<ExportRe
     let temporary = tempfile::NamedTempFile::new_in(destination.parent().unwrap_or(std::path::Path::new(".")))?;
     let temporary_path = temporary.path().to_string_lossy().into_owned();
     let mut sink = Sink::new(&req.format, &temporary_path, include_header)?;
-    crate::tasks::progress(0, req.limit.map(u64::from), "正在读取数据；完成后替换目标文件");
+    crate::tasks::progress(0, req.limit.map(u64::from), crate::i18n::tr!("正在读取数据；完成后替换目标文件"));
 
     let mut offset = req.offset.unwrap_or(0);
     let mut written: u64 = 0;
@@ -394,7 +394,7 @@ pub async fn export(state: &AppState, req: &ExportRequest) -> AppResult<ExportRe
         crate::tasks::checkpoint()?;
         sink.write_batch(&columns_written, &outcome.rows, &temporary_path)?;
         written += outcome.rows.len() as u64;
-        crate::tasks::progress(written, req.limit.map(u64::from), format!("已读取 {written} 行，正在生成文件"));
+        crate::tasks::progress(written, req.limit.map(u64::from), crate::i18n::fmt!("已读取 {written} 行，正在生成文件", written = written));
 
         if count < take {
             break;
@@ -404,8 +404,8 @@ pub async fn export(state: &AppState, req: &ExportRequest) -> AppResult<ExportRe
 
     let integer_text_columns = sink.finish(&temporary_path)?;
     crate::tasks::checkpoint()?;
-    temporary.persist(destination).map_err(|e| AppError::Internal(format!("保存导出文件失败：{}", e.error)))?;
-    crate::tasks::progress(written, Some(written), "导出完成，文件已保存");
+    temporary.persist(destination).map_err(|e| AppError::Internal(crate::i18n::fmt!("保存导出文件失败：{}", e.error)))?;
+    crate::tasks::progress(written, Some(written), crate::i18n::tr!("导出完成，文件已保存"));
     tracing::info!(
         format = %req.format,
         rows = written,
@@ -450,7 +450,7 @@ fn read_text(path: &str, encoding: &str) -> AppResult<String> {
         .strip_prefix(&[0xEF, 0xBB, 0xBF])
         .map(|rest| rest.to_vec())
         .unwrap_or(bytes);
-    String::from_utf8(bytes).map_err(|error| AppError::InvalidInput(format!("文件不是有效的 UTF-8: {error}")))
+    String::from_utf8(bytes).map_err(|error| AppError::InvalidInput(crate::i18n::fmt!("文件不是有效的 UTF-8: {error}", error = error)))
 }
 
 fn delimiter_byte(delimiter: Option<&String>) -> u8 {
@@ -479,7 +479,7 @@ pub fn preview(path: &str, options: &ImportOptions) -> AppResult<ImportPreview> 
     let mut total: u64 = 0;
     for (index, record) in reader.records().enumerate() {
         let record = record.map_err(|error| {
-            AppError::InvalidInput(format!("CSV 解析失败（第 {} 行）: {error}", index + 1))
+            AppError::InvalidInput(crate::i18n::fmt!("CSV 解析失败（第 {} 行）: {error}", index + 1, error = error))
         })?;
         let values: Vec<String> = record.iter().map(str::to_string).collect();
         if index == 0 && has_header {
@@ -524,11 +524,11 @@ pub struct ImportResult {
 }
 
 pub async fn import_csv(state: &AppState, req: &ImportRequest) -> AppResult<ImportResult> {
-    crate::tasks::progress(0, None, "正在读取 CSV；取消在批次之间生效，已提交数据保留");
+    crate::tasks::progress(0, None, crate::i18n::tr!("正在读取 CSV；取消在批次之间生效，已提交数据保留"));
     let record = state.local.get_session(&req.session_id).await?;
     if record.read_only {
         return Err(AppError::ReadOnly(
-            "当前会话为只读模式，已阻止导入数据".into(),
+            crate::i18n::tr!("当前会话为只读模式，已阻止导入数据").into(),
         ));
     }
 
@@ -570,7 +570,7 @@ pub async fn import_csv(state: &AppState, req: &ImportRequest) -> AppResult<Impo
             Err(error) => {
                 skipped += 1;
                 if first_error.is_none() {
-                    first_error = Some(format!("第 {} 行解析失败: {error}", index + 1));
+                    first_error = Some(crate::i18n::fmt!("第 {} 行解析失败: {error}", index + 1, error = error));
                 }
                 continue;
             }
@@ -618,7 +618,7 @@ pub async fn import_csv(state: &AppState, req: &ImportRequest) -> AppResult<Impo
                 .execute_transaction(&req.database, &pending)
                 .await
             {
-                Ok(affected) => { inserted += affected; crate::tasks::progress(inserted, None, format!("已提交 {inserted} 行，跳过 {skipped} 行；已提交批次保留")); },
+                Ok(affected) => { inserted += affected; crate::tasks::progress(inserted, None, crate::i18n::fmt!("已提交 {inserted} 行，跳过 {skipped} 行；已提交批次保留", inserted = inserted, skipped = skipped)); },
                 Err(error) => {
                     if first_error.is_none() {
                         first_error = Some(error.to_string());
@@ -641,7 +641,7 @@ pub async fn import_csv(state: &AppState, req: &ImportRequest) -> AppResult<Impo
             .execute_transaction(&req.database, &pending)
             .await
         {
-            Ok(affected) => { inserted += affected; crate::tasks::progress(inserted, None, format!("已提交 {inserted} 行，跳过 {skipped} 行；已提交批次保留")); },
+            Ok(affected) => { inserted += affected; crate::tasks::progress(inserted, None, crate::i18n::fmt!("已提交 {inserted} 行，跳过 {skipped} 行；已提交批次保留", inserted = inserted, skipped = skipped)); },
             Err(error) => {
                 if first_error.is_none() {
                     first_error = Some(error.to_string());

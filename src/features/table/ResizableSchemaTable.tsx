@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../../i18n";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent, type KeyboardEvent } from "react";
 import { Table, TableHeaderCell, type TableProps, type TableHeaderCellProps } from "@fluentui/react-components";
 import type { Engine } from "../../ipc/types";
@@ -9,32 +10,40 @@ type Widths = Record<string, number>;
 // 仅按引擎和表格类别缓存少量界面偏好，切页时无需等待设置落盘。
 const widthCache = new Map<string, Widths>();
 const columns: Record<string, { key: string; width: number; min: number }> = {
-  "#": { key: "ordinal", width: 36, min: 32 }, "名称": { key: "name", width: 220, min: 44 },
-  "类型": { key: "type", width: 140, min: 44 }, "声明类型": { key: "type", width: 140, min: 44 },
-  "长度/集合": { key: "arguments", width: 110, min: 44 }, "可空": { key: "nullable", width: 60, min: 44 },
-  "无符号": { key: "unsigned", width: 76, min: 44 }, "默认值": { key: "default", width: 190, min: 44 },
-  "自动增长": { key: "identity", width: 80, min: 44 }, "ON UPDATE": { key: "onUpdate", width: 150, min: 44 },
-  "键": { key: "key", width: 76, min: 44 }, "主键": { key: "primary", width: 60, min: 44 },
-  "注释": { key: "comment", width: 280, min: 44 }, "操作": { key: "actions", width: 80, min: 80 },
-  "字段名": { key: "name", width: 160, min: 44 }, "键 / 属性": { key: "key", width: 160, min: 44 },
-  "数据库注释": { key: "comment", width: 180, min: 44 }, "本地说明（双击编辑）": { key: "localNote", width: 220, min: 44 },
-  "列": { key: "columns", width: 400, min: 44 }, "方法": { key: "method", width: 100, min: 44 },
-  "引用": { key: "reference", width: 420, min: 44 }, "引用表": { key: "referenceTable", width: 220, min: 44 },
-  "引用列": { key: "referenceColumns", width: 240, min: 44 },
-  "数量": {key:"count",width:90,min:44}, "状态": {key:"state",width:140,min:44},
-  "时间": {key:"timestamp",width:180,min:44}, "消息 ID": {key:"messageId",width:220,min:44},
-  "Key": {key:"messageKey",width:160,min:44}, "分区": {key:"partition",width:60,min:44},
-  "Offset": {key:"offset",width:180,min:44}, "大小": {key:"bytes",width:90,min:44},
-  "正文预览": {key:"body",width:360,min:44},
-  "删除规则": { key: "onDelete", width: 120, min: 44 }, "更新规则": { key: "updateRule", width: 120, min: 44 },
+  "#": { key: "ordinal", width: 36, min: 32 }, [tr("名称")]: { key: "name", width: 220, min: 44 },
+  [tr("类型")]: { key: "type", width: 140, min: 44 }, [tr("声明类型")]: { key: "type", width: 140, min: 44 },
+  [tr("长度/集合")]: { key: "arguments", width: 110, min: 44 }, [tr("可空")]: { key: "nullable", width: 60, min: 44 },
+  [tr("无符号")]: { key: "unsigned", width: 76, min: 44 }, [tr("默认值")]: { key: "default", width: 190, min: 44 },
+  [tr("自动增长")]: { key: "identity", width: 80, min: 44 }, "ON UPDATE": { key: "onUpdate", width: 150, min: 44 },
+  [tr("键")]: { key: "key", width: 76, min: 44 }, [tr("主键")]: { key: "primary", width: 60, min: 44 },
+  [tr("注释")]: { key: "comment", width: 280, min: 44 }, [tr("操作")]: { key: "actions", width: 80, min: 80 },
+  [tr("字段名")]: { key: "name", width: 160, min: 44 }, [tr("键 / 属性")]: { key: "key", width: 160, min: 44 },
+  [tr("数据库注释")]: { key: "comment", width: 180, min: 44 }, [tr("本地说明（双击编辑）")]: { key: "localNote", width: 220, min: 44 },
+  [tr("列")]: { key: "columns", width: 400, min: 44 }, [tr("方法")]: { key: "method", width: 100, min: 44 },
+  [tr("引用")]: { key: "reference", width: 420, min: 44 }, [tr("引用表")]: { key: "referenceTable", width: 220, min: 44 },
+  [tr("引用列")]: { key: "referenceColumns", width: 240, min: 44 },
+  [tr("数量")]: {key:"count",width:90,min:44}, [tr("状态")]: {key:"state",width:140,min:44},
+  [tr("时间")]: {key:"timestamp",width:180,min:44}, [tr("消息 ID")]: {key:"messageId",width:220,min:44},
+  "Key": {key:"messageKey",width:160,min:44}, [tr("分区")]: {key:"partition",width:60,min:44},
+  "Offset": {key:"offset",width:180,min:44}, [tr("大小")]: {key:"bytes",width:90,min:44},
+  [tr("正文预览")]: {key:"body",width:360,min:44},
+  [tr("删除规则")]: { key: "onDelete", width: 120, min: 44 }, [tr("更新规则")]: { key: "updateRule", width: 120, min: 44 },
 };
+// 英文表头需要更多横向空间。这里仅调整初始值和双击重置值，已保存的宽度仍然优先。
+const englishHeaderWidths: Record<string, number> = {
+  arguments: 116, nullable: 88, unsigned: 96, identity: 132, key: 92, primary: 110,
+  actions: 84, partition: 92, enabled: 80, localNote: 236,
+};
+
 type HeaderProps = TableHeaderCellProps & { columnKey?: string };
 function definition(props: HeaderProps, kind: TableKind) {
-  const label = typeof props.children === "string" || typeof props.children === "number" ? String(props.children) : props["aria-label"] ?? "列";
+  const label = typeof props.children === "string" || typeof props.children === "number" ? String(props.children) : props["aria-label"] ?? tr("列");
   const base = columns[label] ?? { key: label, width: 160, min: 44 };
   const specified = typeof props.style?.width === "number" ? props.style.width : undefined;
   const width = specified ?? (kind === "indexes" && base.key === "name" ? 260 : kind === "indexes" && base.key === "type" ? 90 : kind === "indexes" && base.key === "columns" ? 520 : base.width);
-  return { key: props.columnKey ?? base.key, label, width, min: base.min };
+  const key = props.columnKey ?? base.key;
+  const initialWidth = appLanguage === "en" ? Math.max(width, englishHeaderWidths[key] ?? 0) : width;
+  return { key, label, width: initialWidth, min: base.min };
 }
 function headers(children: ReactNode, kind: TableKind): ReturnType<typeof definition>[] {
   const result: ReturnType<typeof definition>[] = [];
@@ -115,7 +124,7 @@ export function ResizableSchemaTable({ kind, engine, scopeId, children, classNam
   const total = specs.reduce((sum, spec) => sum + (widths?.[spec.key] === undefined ? spec.width : clamp(spec.key, widths[spec.key])), 0);
   const flexKey = kind === "structure" ? "comment" : kind === "indexes" ? "columns" : specs.some(c => c.key === "reference") ? "reference" : "referenceColumns";
   return <ResizeContext.Provider value={{ kind, widths, flexKey, begin, move, end, adjust }}>
-    <Table {...props} ref={tableRef} className={`dw-resizable-schema-table ${className ?? ""}`} style={{ ...style, tableLayout: "fixed", width: widths ? total : "100%", minWidth: total }}>{children}</Table>
+    <Table {...props} data-schema-kind={kind} ref={tableRef} className={`dw-resizable-schema-table ${className ?? ""}`} style={{ ...style, tableLayout: "fixed", width: widths ? total : "100%", minWidth: total }}>{children}</Table>
   </ResizeContext.Provider>;
 }
 
@@ -129,8 +138,8 @@ export function ResizableHeaderCell({ columnKey, children, className, style, ...
     event.preventDefault(); event.stopPropagation(); resize.adjust(spec.key, event.key === "Home" ? "reset" : (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? 50 : 10));
   };
   return <TableHeaderCell {...props} data-schema-column={spec.key} aria-label={props["aria-label"] ?? spec.label} title={props.title ?? spec.label} className={`dw-resizable-header ${className ?? ""}`} style={{ ...style, width: !resize.widths && resize.flexKey === spec.key ? undefined : width }}
-    aside={<span className="dw-schema-resizer" role="separator" tabIndex={0} aria-label={`调整${spec.label}列宽`} aria-orientation="vertical" aria-valuenow={Math.round(width)} aria-valuemin={spec.min} aria-valuemax={16384}
-      title="拖动调整列宽；双击恢复默认；左右方向键微调" onPointerDown={event => resize.begin(spec.key, event)} onPointerMove={resize.move}
+    aside={<span className="dw-schema-resizer" role="separator" tabIndex={0} aria-label={tr("调整{0}列宽", spec.label)} aria-orientation="vertical" aria-valuenow={Math.round(width)} aria-valuemin={spec.min} aria-valuemax={16384}
+      title={tr("拖动调整列宽；双击恢复默认；左右方向键微调")} onPointerDown={event => resize.begin(spec.key, event)} onPointerMove={resize.move}
       onPointerUp={event => resize.end(event)} onPointerCancel={event => resize.end(event, true)} onLostPointerCapture={event => resize.end(event)}
       onDoubleClick={event => { event.preventDefault(); event.stopPropagation(); resize.adjust(spec.key, "reset"); }} onKeyDown={onKeyDown} onClick={event => event.stopPropagation()} />}
   ><span className="dw-schema-header-text">{children}</span></TableHeaderCell>;

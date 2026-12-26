@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import {create} from 'zustand';
 import {api} from '../ipc';
 import type {BusinessRelation} from '../features/relations/model';
@@ -8,7 +9,7 @@ export function loadRelations(){
   if(useRelations.getState().loaded)return Promise.resolve();
   return loading??(loading=(async()=>{
     const raw=await api.settingsGet(KEY),items=raw?JSON.parse(raw):[];
-    if(!Array.isArray(items)||items.some(r=>!r?.id||!r.source?.sessionId||!r.source?.table||!r.target?.table||!Array.isArray(r.columns)||!Array.isArray(r.keys)))throw Error('业务关联配置格式无效');
+    if(!Array.isArray(items)||items.some(r=>!r?.id||!r.source?.sessionId||!r.source?.table||!r.target?.table||!Array.isArray(r.columns)||!Array.isArray(r.keys)))throw Error(tr("业务关联配置格式无效"));
     useRelations.setState({items,loaded:true});
   })().finally(()=>{loading=undefined;}));
 }

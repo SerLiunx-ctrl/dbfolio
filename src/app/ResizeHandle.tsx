@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { makeStyles, mergeClasses } from "@fluentui/react-components";
 import { useEffect, useRef } from "react";
 
@@ -66,10 +67,10 @@ export function ResizeHandle({
     <div
       role="separator"
       tabIndex={0}
-      aria-label={label ?? (isVertical ? "调整面板高度" : "调整面板宽度")}
+      aria-label={label ?? (isVertical ? tr("调整面板高度") : tr("调整面板宽度"))}
       aria-orientation={isVertical ? "horizontal" : "vertical"}
       aria-valuemin={Math.round(min)} aria-valuemax={Math.round(max)} aria-valuenow={Math.round(value)}
-      title="拖动调整；方向键微调，Home / End 到最小 / 最大，Esc 取消拖动"
+      title={tr("拖动调整；方向键微调，Home / End 到最小 / 最大，Esc 取消拖动")}
       onKeyDown={event => {
         if (event.key === "Escape") { cancel(); return; }
         const keys = isVertical ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {loadExplorerDatabaseVisibility,loadExplorerVisibility,toggleExplorerViews,useExplorerVisibility,visibilityKey} from '../../stores/useExplorerVisibility';
 import './explorer-actions.css';
 import {MqExplorer} from '../message-queue/MqExplorer';
@@ -184,14 +185,14 @@ function SqlExplorerPanel() {
   const tabs = useTabStore((s) => s.tabs);
   const hiddenViews = useExplorerVisibility(s => s.hiddenViews);
   const savingViews = useExplorerVisibility(s => s.savingViews);
-  useEffect(()=>{void loadExplorerVisibility().catch(error=>notify.error(error,"读取视图显隐设置失败"));},[notify]);
+  useEffect(()=>{void loadExplorerVisibility().catch(error=>notify.error(error,tr("读取视图显隐设置失败")));},[notify]);
   const activeTab = useTabStore((s) => s.tabs.find((tab) => tab.id === s.activeId));
 
   const treeReady = useExplorerTreeState(state => state.ready);
   const [databaseVisibilityReady, setDatabaseVisibilityReady] = useState(false);
   const [branchFailures, setBranchFailures] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
-    void loadExplorerTreeState().catch(error => notify.error(error, "读取对象树位置失败"));
+    void loadExplorerTreeState().catch(error => notify.error(error, tr("读取对象树位置失败")));
     let active = true;
     void loadExplorerDatabaseVisibility().catch(() => {}).finally(() => {
       if (active) setDatabaseVisibilityReady(true);
@@ -218,12 +219,12 @@ function SqlExplorerPanel() {
   const openDatabaseInfo = async (database: string) => {
     if (!session) return;
     setInfoLoading(true);
-    setInfoDialog({ title: `数据库信息 · ${database}`, entries: [] });
+    setInfoDialog({ title: tr("数据库信息 · {0}", database), entries: [] });
     try {
       const entries = await api.databaseInfo(session.id, database);
-      setInfoDialog({ title: `数据库信息 · ${database}`, entries });
+      setInfoDialog({ title: tr("数据库信息 · {0}", database), entries });
     } catch (error) {
-      notify.error(error, "读取数据库信息失败");
+      notify.error(error, tr("读取数据库信息失败"));
       setInfoDialog(null);
     } finally {
       setInfoLoading(false);
@@ -281,7 +282,7 @@ function SqlExplorerPanel() {
 
   useEffect(() => {
     if (!sessionId || !connected || (engine && isMessageQueue(engine)) || databases[sessionId]) return;
-    loadDatabases(sessionId).catch(error => notify.error(error, "加载数据库列表失败"));
+    loadDatabases(sessionId).catch(error => notify.error(error, tr("加载数据库列表失败")));
   }, [sessionId, engine, connected, databases, loadDatabases, notify]);
 
   // Restore expanded branches with two concurrent metadata reads.
@@ -325,7 +326,7 @@ function SqlExplorerPanel() {
     const { sessionId, database } = reveal;
     if (!databaseList.some(db => db.name === database)) {
       finishedReveal.current = reveal;
-      notify.error("当前会话无法浏览此数据库", "定位对象失败");
+      notify.error(tr("当前会话无法浏览此数据库"), tr("定位对象失败"));
       return;
     }
 
@@ -343,14 +344,14 @@ function SqlExplorerPanel() {
     if (!found) {
       if (attemptedReveal.current === reveal) {
         finishedReveal.current = reveal;
-        notify.error("对象列表中没有此表或视图", "定位对象失败");
+        notify.error(tr("对象列表中没有此表或视图"), tr("定位对象失败"));
         return;
       }
       attemptedReveal.current = reveal;
       void loadTables(sessionId, database).catch(error => {
         if (useExplorerStore.getState().tableReveal !== reveal || finishedReveal.current === reveal) return;
         finishedReveal.current = reveal;
-        notify.error(error, "加载对象列表失败");
+        notify.error(error, tr("加载对象列表失败"));
       });
       return;
     }
@@ -410,11 +411,11 @@ function SqlExplorerPanel() {
         next.delete(key);
         return next;
       });
-    }).catch(error => notify.error(error, "刷新数据表失败"));
+    }).catch(error => notify.error(error, tr("刷新数据表失败")));
   };
 
   const toggleViews = (database:string) => {
-    if(session)void toggleExplorerViews(session.id,database).catch(error=>notify.error(error,"保存视图显隐设置失败"));
+    if(session)void toggleExplorerViews(session.id,database).catch(error=>notify.error(error,tr("保存视图显隐设置失败")));
   };
   const contextTable = contextMenu?.table;
   if(session&&isMessageQueue(session.engine))return <MqExplorer key={session.id} sessionId={session.id}/>;
@@ -422,9 +423,9 @@ function SqlExplorerPanel() {
     <aside className={styles.panel}>
       <div className={styles.header}>
         <DockTitle panel="explorer" menuActions={needsDatabaseTables ? (
-          <MenuItem icon={<PanelLeftContractRegular />} disabled={!openItems.size} onClick={collapseAll}>全部折叠</MenuItem>
+          <MenuItem icon={<PanelLeftContractRegular />} disabled={!openItems.size} onClick={collapseAll}>{tr("全部折叠")}</MenuItem>
         ) : undefined}>
-          <span className={styles.headerTitle}>对象浏览器</span>
+          <span className={styles.headerTitle}>{tr("对象浏览器")}</span>
         </DockTitle>
         {session && connected && session.engine !== "sqlite" && session.engine !== "redis" && (
           <Button
@@ -432,7 +433,7 @@ function SqlExplorerPanel() {
             size="small"
             icon={<AddRegular />}
             disabled={readOnly}
-            title={session.engine==="dameng"?(readOnly?"只读会话不能新建模式":"新建模式"):readOnly?"只读会话不能新建数据库":"新建数据库"}
+            title={session.engine==="dameng"?(readOnly?tr("只读会话不能新建模式"):tr("新建模式")):readOnly?tr("只读会话不能新建数据库"):tr("新建数据库")}
             onClick={() => setCreateDatabase(true)}
           />
         )}
@@ -440,11 +441,7 @@ function SqlExplorerPanel() {
 
       {!session && (
         <div className={styles.placeholder}>
-          <DatabaseRegular fontSize={36} />
-          在左侧选择一个会话
-          <br />
-          双击会话可快速连接
-        </div>
+          <DatabaseRegular fontSize={36} />{tr("在左侧选择一个会话")}<br />{tr("双击会话可快速连接")}</div>
       )}
 
       {session && connected && (
@@ -463,7 +460,7 @@ function SqlExplorerPanel() {
               databases={databaseList?.map(database => database.name) ?? []}
               busy={databasesLoading}
               onRefresh={() => {
-                void loadDatabases(session.id).catch(error => notify.error(error, "刷新数据库列表失败"));
+                void loadDatabases(session.id).catch(error => notify.error(error, tr("刷新数据库列表失败")));
               }}
             />
           )}
@@ -472,20 +469,20 @@ function SqlExplorerPanel() {
 
       {session && !connected && (
         <div className={styles.placeholder}>
-          <span>会话「{session.name}」</span>
+          <span>{tr("会话「")}{session.name}{tr("」")}</span>
           <ConnectionNotice sessionId={session.id} standalone />
         </div>
       )}
 
       {session && connected && databasesLoading && !databaseList && (
         <div className={styles.loadingBox}>
-          <Spinner size="tiny" label="加载数据库…" />
+          <Spinner size="tiny" label={tr("加载数据库…")} />
         </div>
       )}
 
       {session && connected && databaseVisibilityReady && !databasesLoading && !treeDatabases.length && (
         <div className={styles.placeholder}>
-          {databaseList?.length ? "所有数据库均已隐藏" : "暂无数据库"}
+          {databaseList?.length ? tr("所有数据库均已隐藏") : tr("暂无数据库")}
         </div>
       )}
       {session && connected && treeDatabases.length > 0 && (
@@ -493,7 +490,7 @@ function SqlExplorerPanel() {
           onScroll={event => saveScroll(event.currentTarget.scrollTop)}
           onPointerDown={stopRestoring} onWheel={stopRestoring} onKeyDown={stopRestoring}>
           <Tree
-            aria-label="数据库对象"
+            aria-label={tr("数据库对象")}
             openItems={openItems}
             onOpenChange={(_, data) => {
               const branch = String(data.value);
@@ -567,7 +564,7 @@ function SqlExplorerPanel() {
               const tablesLoading = Boolean(loading[key]);
               const databaseVisibilityKey = visibilityKey(session.id, database.name);
               const viewsHidden = hiddenViews[databaseVisibilityKey] === true;
-              const viewAction = viewsHidden ? "显示" : "隐藏";
+              const viewAction = viewsHidden ? tr("显示") : tr("隐藏");
               const visibleTables = (tableList ?? []).filter(table => table.kind !== "view" ||
                 !viewsHidden ||
                 (reveal?.database === database.name && reveal.table === table.name &&
@@ -635,11 +632,11 @@ function SqlExplorerPanel() {
                         [database.name, table.schema, table.name].filter(Boolean).join("."),
                         table.engine,
                         table.rowEstimate !== null && table.rowEstimate !== undefined
-                          ? `约 ${table.rowEstimate.toLocaleString()} 行`
+                          ? tr("约 {0} 行", table.rowEstimate.toLocaleString())
                           : null,
-                        table.sizeBytes != null ? `${session.engine === "mysql" ? "估算大小：" : ""}${formatBytes(table.sizeBytes)}` : null,
+                        table.sizeBytes != null ? `${session.engine === "mysql" ? tr("估算大小：") : ""}${formatBytes(table.sizeBytes)}` : null,
                         table.comment,
-                        isOpen ? "已打开" : null,
+                        isOpen ? tr("已打开") : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -670,19 +667,19 @@ function SqlExplorerPanel() {
                 >
                   <TreeItemLayout
                     className={mergeClasses(styles.treeItem,"dw-database-row")}
-                    actions={{visible:true,children:<span className="dw-database-actions" role="group" aria-label={`${database.name} 快捷操作`} onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
+                    actions={{visible:true,children:<span className="dw-database-actions" role="group" aria-label={tr("{0} 快捷操作", database.name)} onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>
                       <Button
                         size="small"
                         appearance="subtle"
                         icon={viewsHidden ? <EyeOffRegular /> : <EyeRegular />}
-                        aria-label={viewAction + "视图 " + database.name}
-                        title={viewAction + "本库视图（不关闭已打开页签）"}
+                        aria-label={tr("{0}视图 {1}", viewAction, database.name)}
+                        title={tr("{0}本库视图（不关闭已打开页签）", viewAction)}
                         aria-pressed={!viewsHidden}
                         aria-busy={savingViews[databaseVisibilityKey]}
                         onClick={() => toggleViews(database.name)}
                       />
-                      <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular/>} aria-label={`刷新对象 ${database.name}`} title="刷新对象" disabled={tablesLoading} onClick={()=>refreshTables(database.name)}/>
-                      <Button size="small" appearance="subtle" icon={<CodeRegular/>} aria-label={`新建查询 ${database.name}`} title="新建查询" onClick={()=>openQuery(session.id,database.name)}/>
+                      <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular/>} aria-label={tr("刷新对象 {0}", database.name)} title={tr("刷新对象")} disabled={tablesLoading} onClick={()=>refreshTables(database.name)}/>
+                      <Button size="small" appearance="subtle" icon={<CodeRegular/>} aria-label={tr("新建查询 {0}", database.name)} title={tr("新建查询")} onClick={()=>openQuery(session.id,database.name)}/>
                     </span>}}
                     iconBefore={
                       <DatabaseRegular fontSize={16} className={styles.dbIcon} />
@@ -705,26 +702,26 @@ function SqlExplorerPanel() {
                       </span>
                     ) : null}
                   </TreeItemLayout>
-                  <Tree aria-label={database.name + " 对象"} collapseMotion={locateMotion}>
+                  <Tree aria-label={database.name + tr(" 对象")} collapseMotion={locateMotion}>
                     {!tableList && !branchFailures.has(key) && (
                       <TreeItem itemType="leaf" value={"loading:" + database.name}>
-                        <TreeItemLayout>加载中…</TreeItemLayout>
+                        <TreeItemLayout>{tr("加载中…")}</TreeItemLayout>
                       </TreeItem>
                     )}
                     {!tableList && branchFailures.has(key) && (
                       <TreeItem itemType="leaf" value={"error:" + database.name}>
-                        <TreeItemLayout>加载失败，请刷新对象重试</TreeItemLayout>
+                        <TreeItemLayout>{tr("加载失败，请刷新对象重试")}</TreeItemLayout>
                       </TreeItem>
                     )}
                     {engine === "postgres" ? groupBySchema(visibleTables).map(([schema, schemaTables]) => {
-                      const label = schema ?? "默认 Schema";
+                      const label = schema ?? tr("默认 Schema");
                       const value = schemaBranch(database.name, schema);
                       return <TreeItem key={value} itemType="branch" value={value}>
                         <TreeItemLayout className={mergeClasses(styles.treeItem, "dw-schema-row")}
                           iconBefore={<FolderRegular fontSize={16} />} title={label}>
                           <span className="dw-object-ellipsis">{label}</span>
                         </TreeItemLayout>
-                        <Tree aria-label={label + " 对象"} collapseMotion={locateMotion}>
+                        <Tree aria-label={label + tr(" 对象")} collapseMotion={locateMotion}>
                           {schemaTables.map(renderTable)}
                         </Tree>
                       </TreeItem>;
@@ -757,7 +754,7 @@ function SqlExplorerPanel() {
           <ContextMenuSurface
             className={`${styles.contextMenu} dw-context-menu`} x={contextMenu.x} y={contextMenu.y}>
             <MenuList>
-              {session?.engine==="mysql" && contextTable?.kind==="table" && <MenuItem icon={<ArrowExportRegular />} onClick={()=>{useTabStore.getState().openSqlExport({sessionId:session.id,database:contextMenu.database,tables:[contextTable.name],allTables:false});window.dispatchEvent(new Event("dw:show-workspace"));setContextMenu(null);}}>导出 SQL 文件…</MenuItem>}
+              {session?.engine==="mysql" && contextTable?.kind==="table" && <MenuItem icon={<ArrowExportRegular />} onClick={()=>{useTabStore.getState().openSqlExport({sessionId:session.id,database:contextMenu.database,tables:[contextTable.name],allTables:false});window.dispatchEvent(new Event("dw:show-workspace"));setContextMenu(null);}}>{tr("导出 SQL 文件…")}</MenuItem>}
               {contextMenu.kind === "database" && session?.engine === "redis" ? (
                 <>
                   <MenuItem
@@ -772,9 +769,7 @@ function SqlExplorerPanel() {
                       }
                       setContextMenu(null);
                     }}
-                  >
-                    浏览键
-                  </MenuItem>
+                  >{tr("浏览键")}</MenuItem>
                   <MenuItem
                     icon={<ArrowClockwiseRegular />}
                     onClick={() => {
@@ -783,26 +778,22 @@ function SqlExplorerPanel() {
                       }
                       setContextMenu(null);
                     }}
-                  >
-                    刷新逻辑库
-                  </MenuItem>
+                  >{tr("刷新逻辑库")}</MenuItem>
                   <MenuItem
                     icon={<CopyRegular />}
                     onClick={() => {
                       void navigator.clipboard.writeText(contextMenu.database);
-                      notify.success("已复制逻辑库名", contextMenu.database);
+                      notify.success(tr("已复制逻辑库名"), contextMenu.database);
                       setContextMenu(null);
                     }}
-                  >
-                    复制库名
-                  </MenuItem>
+                  >{tr("复制库名")}</MenuItem>
                 </>
               ) : (
                 <>
-                  {contextMenu.table?.kind==="table"&&<MenuItem icon={<TableRegular/>} onClick={()=>{if(session&&contextMenu.table)useTabStore.getState().openEr(session.id,contextMenu.database,{table:contextMenu.table.name,schema:contextMenu.table.schema});setContextMenu(null);}}>查看关联</MenuItem>}
-                  <MenuItem icon={<TableRegular/>} onClick={()=>{if(session&&contextMenu.table)useTabStore.getState().openDictionary(session.id,contextMenu.database,{table:contextMenu.table.name,schema:contextMenu.table.schema});setContextMenu(null);}}>数据字典</MenuItem>
-                  {session&&['mysql','postgres','sqlite'].includes(session.engine)&&contextMenu.table?.kind==='table'&&<MenuItem icon={<FlashRegular/>} onClick={()=>{useTabStore.getState().openTriggers(session.id,contextMenu.database,contextMenu.table!.name,contextMenu.table!.schema);setContextMenu(null);}}>触发器</MenuItem>}
-                  {contextMenu.table?.kind==="table"&&<MenuItem icon={<AddRegular />} onClick={()=>{if(session&&contextMenu.table)window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:session.id,database:contextMenu.database,schema:contextMenu.table.schema??null,object:contextMenu.table.name}}));setContextMenu(null);}}>生成测试数据…</MenuItem>}
+                  {contextMenu.table?.kind==="table"&&<MenuItem icon={<TableRegular/>} onClick={()=>{if(session&&contextMenu.table)useTabStore.getState().openEr(session.id,contextMenu.database,{table:contextMenu.table.name,schema:contextMenu.table.schema});setContextMenu(null);}}>{tr("查看关联")}</MenuItem>}
+                  <MenuItem icon={<TableRegular/>} onClick={()=>{if(session&&contextMenu.table)useTabStore.getState().openDictionary(session.id,contextMenu.database,{table:contextMenu.table.name,schema:contextMenu.table.schema});setContextMenu(null);}}>{tr("数据字典")}</MenuItem>
+                  {session&&['mysql','postgres','sqlite'].includes(session.engine)&&contextMenu.table?.kind==='table'&&<MenuItem icon={<FlashRegular/>} onClick={()=>{useTabStore.getState().openTriggers(session.id,contextMenu.database,contextMenu.table!.name,contextMenu.table!.schema);setContextMenu(null);}}>{tr("触发器")}</MenuItem>}
+                  {contextMenu.table?.kind==="table"&&<MenuItem icon={<AddRegular />} onClick={()=>{if(session&&contextMenu.table)window.dispatchEvent(new CustomEvent("dw:generation",{detail:{sessionId:session.id,database:contextMenu.database,schema:contextMenu.table.schema??null,object:contextMenu.table.name}}));setContextMenu(null);}}>{tr("生成测试数据…")}</MenuItem>}
                   <MenuItem icon={<TableRegular />}
                     onClick={() => {
                       if (session && contextMenu.table) {
@@ -815,9 +806,7 @@ function SqlExplorerPanel() {
                       }
                       setContextMenu(null);
                     }}
-                  >
-                    打开数据
-                  </MenuItem>
+                  >{tr("打开数据")}</MenuItem>
                   <MenuItem icon={<SettingsRegular />}
                     onClick={() => {
                       if (session && contextMenu.table) {
@@ -833,9 +822,7 @@ function SqlExplorerPanel() {
                       }
                       setContextMenu(null);
                     }}
-                  >
-                    打开结构
-                  </MenuItem>
+                  >{tr("打开结构")}</MenuItem>
                   <MenuItem
                     icon={<InfoRegular />}
                     onClick={() => {
@@ -853,7 +840,7 @@ function SqlExplorerPanel() {
                       setContextMenu(null);
                     }}
                   >
-                    {contextMenu.table?.kind==="view"?"视图信息":"表信息"}
+                    {contextMenu.table?.kind==="view"?tr("视图信息"):tr("表信息")}
                   </MenuItem>
                   <MenuItem
                     onClick={() => {
@@ -871,9 +858,7 @@ function SqlExplorerPanel() {
                       setContextMenu(null);
                     }}
                     icon={<EyeRegular />}
-                  >
-                    查看 DDL
-                  </MenuItem>
+                  >{tr("查看 DDL")}</MenuItem>
                   {!readOnly && contextMenu.table?.kind === "table" && (<MenuItem icon={<DeleteRegular />}
                     onClick={() => {
                       setDropTable({
@@ -882,9 +867,7 @@ function SqlExplorerPanel() {
                       });
                       setContextMenu(null);
                     }}
-                  >
-                    删除表
-                  </MenuItem>)}
+                  >{tr("删除表")}</MenuItem>)}
                 </>
               )}
             </MenuList>
@@ -915,9 +898,9 @@ function SqlExplorerPanel() {
       {session && dropDatabase && (
         <ConfirmSqlDialog
           open
-          title={`删除${session.engine==="dameng"?"模式":"数据库"} · ${dropDatabase}`}
+          title={tr("删除{0} · {1}", session.engine==="dameng"?tr("模式"):tr("数据库"), dropDatabase)}
           sessionId={session.id}
-          warning={session.engine==="dameng"?`将删除模式 ${dropDatabase}；非空模式需先处理其对象，默认不级联删除。`:`将删除数据库 ${dropDatabase} 及其中的所有对象与数据，且不可恢复。`}
+          warning={session.engine==="dameng"?tr("将删除模式 {0}；非空模式需先处理其对象，默认不级联删除。", dropDatabase):tr("将删除数据库 {0} 及其中的所有对象与数据，且不可恢复。", dropDatabase)}
           loadPreview={() =>
             Promise.resolve([
               session.engine === "mysql"
@@ -927,7 +910,7 @@ function SqlExplorerPanel() {
           }
           onApply={async () => {
             await api.ddlDropDatabase(session.id, dropDatabase, true);
-            notify.success(session.engine === "dameng" ? "模式已删除" : "数据库已删除", dropDatabase);
+            notify.success(session.engine === "dameng" ? tr("模式已删除") : tr("数据库已删除"), dropDatabase);
           }}
           onClose={() => setDropDatabase(null)}
           onDone={() => {
@@ -939,9 +922,9 @@ function SqlExplorerPanel() {
       {session && dropTable && (
         <ConfirmSqlDialog
           open
-          title={`删除表 · ${dropTable.table.name}`}
+          title={tr("删除表 · {0}", dropTable.table.name)}
           sessionId={session.id}
-          warning={`将删除表 ${dropTable.table.name} 及其全部数据，且不可恢复。`}
+          warning={tr("将删除表 {0} 及其全部数据，且不可恢复。", dropTable.table.name)}
           loadPreview={() =>
             api.ddlPreview(session.id, dropTable.database, {
               type: "dropTable",
@@ -960,7 +943,7 @@ function SqlExplorerPanel() {
               },
               true,
             );
-            notify.success("表已删除", dropTable.table.name);
+            notify.success(tr("表已删除"), dropTable.table.name);
           }}
           onClose={() => setDropTable(null)}
           onDone={() => refreshTables(dropTable.database)}

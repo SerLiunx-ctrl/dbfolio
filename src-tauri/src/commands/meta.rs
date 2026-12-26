@@ -38,7 +38,7 @@ pub async fn meta_server_info(
     let timeout = std::time::Duration::from_secs(connected.adapter.query_timeout_secs());
     tokio::time::timeout(timeout, connected.adapter.server_info())
         .await
-        .map_err(|_| crate::error::AppError::Connection("读取服务器信息超时".into()))?
+        .map_err(|_| crate::error::AppError::Connection(crate::i18n::tr!("读取服务器信息超时").into()))?
 }
 
 #[tauri::command]

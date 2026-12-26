@@ -24,8 +24,8 @@ async function run() {
     const actions = name => menu(name).getByRole('menuitem').allTextContents()
       .then(titles => titles.map(title => title.trim()));
 
-    async function configure(engine, readOnly = false) {
-      await page.goto(base + '/tests/fixtures/readonly-actions.html');
+    async function configure(engine, readOnly = false, query = '') {
+      await page.goto(base + '/tests/fixtures/readonly-actions.html' + query);
       await database.waitFor();
       await page.evaluate(({ engine, readOnly }) => {
         window.sessions.setState(state => ({
@@ -162,6 +162,15 @@ async function run() {
       '菜单边界超出视口: ' + JSON.stringify(box));
     }
     assert(childBox.x < rootBox.x, '右边缘应向左展开子菜单: ' + JSON.stringify({ rootBox, childBox }));
+    await page.setViewportSize({ width: 1000, height: 680 });
+    for (const [engine, object] of [['mysql', 'database'], ['dameng', 'schema']]) {
+      await configure(engine, false, '?lang=en');
+      await database.click({ button: 'right' });
+      const group = 'Manage ' + object;
+      await item('Database context menu', group).hover();
+      await menu(group).waitFor();
+      assert.deepEqual(await actions(group), ['New ' + object, 'Drop ' + object]);
+    }
     assert.deepEqual(errors, []);
     console.log('PASS 视口右下角的主菜单和子菜单完整可见');
   } finally {

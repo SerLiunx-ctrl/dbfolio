@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import {useEffect} from 'react';
 import {create} from 'zustand';
 import {listen} from '@tauri-apps/api/event';
@@ -13,7 +14,7 @@ export function useUiActivityLifecycle(){
     void listen<boolean>('dw:ui-activity',event=>{revision++;native=event.payload;apply();}).then(async stop=>{
       if(!alive){stop();return;}unlisten=stop;const at=revision;
       const initial=await invoke<boolean>('ui_inactive');if(alive&&revision===at){native=initial;apply();}
-    }).catch(error=>console.warn('界面活动状态监听不可用',error));
+    }).catch(error=>console.warn(tr("界面活动状态监听不可用"),error));
     apply();return()=>{alive=false;unlisten?.();document.removeEventListener('visibilitychange',apply);};
   },[]);
 
@@ -32,7 +33,7 @@ export function useUiActivityLifecycle(){
       const at = revision;
       const initial = await invoke<string | null>('system_accent_color');
       if (!disposed && revision === at) applySystemAccent(initial);
-    }).catch(error => console.warn('系统强调色监听不可用', error));
+    }).catch(error => console.warn(tr("系统强调色监听不可用"), error));
     return () => { disposed = true; unlisten?.(); };
   }, []);
 }

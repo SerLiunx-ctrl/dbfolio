@@ -32,7 +32,7 @@ pub struct Registry(pub Mutex<HashMap<String, Arc<Mutex<Entry>>>>);
 
 pub fn validate(engine: Engine, sql: &str, force: bool) -> AppResult<(String, bool)> {
     let (text, words) = explain::scan_sql(engine, sql)
-        .map_err(|e| AppError::InvalidInput(e.to_string().replace("执行计划", "手动事务")))?;
+        .map_err(|e| AppError::InvalidInput(e.to_string().replace(crate::i18n::tr!("执行计划"), crate::i18n::tr!("手动事务"))))?;
     let tokens: Vec<_> = words
         .split_whitespace()
         .map(str::to_ascii_uppercase)
@@ -66,11 +66,11 @@ pub fn validate(engine: Engine, sql: &str, force: bool) -> AppResult<(String, bo
                 .contains(&w.as_str())
             })
         {
-            return Err(AppError::InvalidInput("手动事务支持 SELECT / 只读 WITH / INSERT / UPDATE / DELETE；DDL、事务控制、RETURNING 和管理命令请在事务结束后执行".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("手动事务支持 SELECT / 只读 WITH / INSERT / UPDATE / DELETE；DDL、事务控制、RETURNING 和管理命令请在事务结束后执行").into()));
         }
         if !force {
             if let Some(reason)=super::sql_risk::danger_reason(engine,&text) {
-                return Err(AppError::Dangerous(format!("{reason}；手动事务仍需提交才会生效")));
+                return Err(AppError::Dangerous(crate::i18n::fmt!("{reason}；手动事务仍需提交才会生效", reason = reason)));
             }
         }
     }
@@ -97,7 +97,7 @@ pub async fn begin(
     for entry in entries {
         if entry.lock().await.info.tab_id == tab_id {
             return Err(AppError::InvalidInput(
-                "该页签已有事务，请先提交或回滚".into(),
+                crate::i18n::tr!("该页签已有事务，请先提交或回滚").into(),
             ));
         }
     }
@@ -106,7 +106,7 @@ pub async fn begin(
         connected.adapter.begin_manual(database),
     )
     .await
-    .map_err(|_| AppError::Database("开启事务超时，请检查连接池或其他未结束事务".into()))??;
+    .map_err(|_| AppError::Database(crate::i18n::tr!("开启事务超时，请检查连接池或其他未结束事务").into()))??;
     let info = TransactionInfo {
         id: uuid::Uuid::new_v4().to_string(),
         tab_id: tab_id.into(),
@@ -131,7 +131,7 @@ async fn entry(state: &AppState, id: &str) -> AppResult<Arc<Mutex<Entry>>> {
         .await
         .get(id)
         .cloned()
-        .ok_or_else(|| AppError::InvalidInput("事务已结束或连接已断开，请重新开启事务".into()))
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("事务已结束或连接已断开，请重新开启事务").into()))
 }
 pub async fn status(state: &AppState, id: &str) -> Option<TransactionInfo> {
     let entry = state.transactions.0.lock().await.get(id).cloned()?;
@@ -169,11 +169,11 @@ pub async fn execute_paged(
     let entry = entry(state, id).await?;
     let mut e = entry.lock().await;
     if e.info.session_id != session_id {
-        return Err(AppError::InvalidInput("事务不属于当前会话".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("事务不属于当前会话").into()));
     }
     let mut tx =
         e.tx.take()
-            .ok_or_else(|| AppError::InvalidInput("事务已结束".into()))?;
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("事务已结束").into()))?;
     let sql = if rows {
         query::wrap_pagination(connected.adapter.as_ref(), &text, offset, limit.clamp(1, query::MAX_PAGE_SIZE), sort)
     } else {
@@ -189,7 +189,7 @@ pub async fn execute_paged(
             outcome
         });
     let result = if crate::tasks::cancelled() {
-        Err(AppError::Cancelled("事务查询已取消".into()))
+        Err(AppError::Cancelled(crate::i18n::tr!("事务查询已取消").into()))
     } else {
         result
     };
@@ -199,7 +199,7 @@ pub async fn execute_paged(
         .insert_history(
             session_id,
             Some(&e.info.database),
-            &format!("-- 手动事务：语句执行记录，不代表已提交\n{text}"),
+            &crate::i18n::fmt!("-- 手动事务：语句执行记录，不代表已提交\n{text}", text = text),
             result.is_ok(),
             result
                 .as_ref()
@@ -220,9 +220,9 @@ pub async fn execute_paged(
             let rolled =
                 tokio::time::timeout(std::time::Duration::from_secs(10), tx.finish(false)).await;
             let message = if matches!(rolled, Ok(Ok(()))) {
-                format!("{error}；本次事务已回滚")
+                crate::i18n::fmt!("{error}；本次事务已回滚", error = error)
             } else {
-                format!("{error}；回滚未能确认，事务连接已释放，请核对数据库状态")
+                crate::i18n::fmt!("{error}；回滚未能确认，事务连接已释放，请核对数据库状态", error = error)
             };
             drop(e);
             state.transactions.0.lock().await.remove(id);
@@ -234,7 +234,7 @@ pub async fn execute_paged(
 /// Only simple single-target DML is accepted for MySQL, so its storage engine can be checked.
 pub fn mysql_target(sql: &str, default_db: &str) -> AppResult<(String, String)> {
     fn invalid() -> AppError {
-        AppError::InvalidInput("MySQL 手动事务仅支持明确目标表的单表 INSERT INTO / UPDATE / DELETE FROM；请去掉修饰词或多表写入".into())
+        AppError::InvalidInput(crate::i18n::tr!("MySQL 手动事务仅支持明确目标表的单表 INSERT INTO / UPDATE / DELETE FROM；请去掉修饰词或多表写入").into())
     }
     fn whitespace(s: &mut &str) -> AppResult<()> {
         loop {
@@ -333,7 +333,7 @@ pub async fn finish(state: &AppState, id: &str, session_id: &str, commit: bool) 
     };
     let mut e = entry.lock().await;
     if e.info.session_id != session_id {
-        return Err(AppError::InvalidInput("事务不属于当前会话".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("事务不属于当前会话").into()));
     }
     let tx = e.tx.take();
     drop(e);
@@ -341,16 +341,16 @@ pub async fn finish(state: &AppState, id: &str, session_id: &str, commit: bool) 
     if let Some(tx) = tx {
         match tokio::time::timeout(std::time::Duration::from_secs(15), tx.finish(commit)).await {
             Ok(Ok(())) => Ok(()),
-            Ok(Err(e)) => Err(AppError::Database(format!(
+            Ok(Err(e)) => Err(AppError::Database(crate::i18n::fmt!(
                 "{}失败，结果可能不确定，请核对数据库：{e}",
-                if commit { "提交" } else { "回滚" }
+                if commit { crate::i18n::tr!("提交") } else { crate::i18n::tr!("回滚") }, e = e
             ))),
             Err(_) => Err(AppError::Database(
-                "事务结束请求超时，结果可能不确定，请核对数据库；不要直接重试写入".into(),
+                crate::i18n::tr!("事务结束请求超时，结果可能不确定，请核对数据库；不要直接重试写入").into(),
             )),
         }
     } else if commit {
-        Err(AppError::InvalidInput("事务已因错误结束，无法提交".into()))
+        Err(AppError::InvalidInput(crate::i18n::tr!("事务已因错误结束，无法提交").into()))
     } else {
         Ok(())
     }

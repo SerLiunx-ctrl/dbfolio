@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 export type Engine = "mysql" | "postgres" | "sqlite" | "dameng" | "redis" | "mongodb" | "kafka" | "rabbitmq" | "rocketmq";
 
 export interface SshConfig { host:string; port:number; username:string; auth:'password'|'key'; privateKey?:string|null; fingerprint:string }
@@ -664,7 +665,7 @@ export function formatDbValue(value: DbValue | null | undefined): string {
     case "bytes":
       return String(raw);
     case "trunc":
-      return `${String(raw ?? "")} …（超长已截断）`;
+      return tr("{0} …（超长已截断）", String(raw ?? ""));
     default:
       return String(raw ?? "");
   }

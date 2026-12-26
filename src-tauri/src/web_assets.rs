@@ -57,25 +57,25 @@ impl DiskAssets {
     }
 
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {
-        let expected = self.manifest.files.get(name).ok_or_else(|| format!("未登记的资源：{name}"))?;
+        let expected = self.manifest.files.get(name).ok_or_else(|| crate::i18n::fmt!("未登记的资源：{name}", name = name))?;
         let path = Path::new(name);
         if name.contains(['\\', ':']) || path.components().any(|c| !matches!(c, Component::Normal(_))) {
-            return Err("无效的资源路径".into());
+            return Err(crate::i18n::tr!("无效的资源路径").into());
         }
-        let root = self.root.canonicalize().map_err(|_| "缺少 web 资源目录，请完整解压便携包或重新安装。".to_owned())?;
-        let file = root.join(path).canonicalize().map_err(|_| format!("缺少资源：{name}"))?;
-        if !file.starts_with(&root) { return Err("资源路径超出安装目录".into()); }
-        let bytes = std::fs::read(file).map_err(|_| format!("无法读取资源：{name}"))?;
+        let root = self.root.canonicalize().map_err(|_| crate::i18n::tr!("缺少 web 资源目录，请完整解压便携包或重新安装。").to_owned())?;
+        let file = root.join(path).canonicalize().map_err(|_| crate::i18n::fmt!("缺少资源：{name}", name = name))?;
+        if !file.starts_with(&root) { return Err(crate::i18n::tr!("资源路径超出安装目录").into()); }
+        let bytes = std::fs::read(file).map_err(|_| crate::i18n::fmt!("无法读取资源：{name}", name = name))?;
         let actual = format!("{:x}", Sha256::digest(&bytes));
-        if &actual != expected { return Err(format!("资源损坏或版本不匹配：{name}")); }
+        if &actual != expected { return Err(crate::i18n::fmt!("资源损坏或版本不匹配：{name}", name = name)); }
         Ok(bytes)
     }
 
     pub fn validate(&self) -> Result<(), String> {
         if self.manifest.version != env!("CARGO_PKG_VERSION") {
-            return Err("前端与程序版本不匹配，请重新构建并完整替换程序目录。".into());
+            return Err(crate::i18n::tr!("前端与程序版本不匹配，请重新构建并完整替换程序目录。").into());
         }
-        if !self.manifest.files.contains_key("index.html") { return Err("资源清单缺少 index.html".into()); }
+        if !self.manifest.files.contains_key("index.html") { return Err(crate::i18n::tr!("资源清单缺少 index.html").into()); }
         for name in self.manifest.files.keys() { self.read(name)?; }
         Ok(())
     }

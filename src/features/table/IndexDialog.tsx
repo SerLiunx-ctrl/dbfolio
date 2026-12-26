@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionStore} from "../../stores/useSessionStore";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {
@@ -24,8 +25,8 @@ import { api } from "../../ipc";
 import type { ColumnMeta, DdlSpec, IndexMeta, PgVectorIndexChoice } from "../../ipc/types";
 
 const metricNames: Record<string, string> = {
-  l2: "欧氏距离", l1: "曼哈顿距离", ip: "内积", cosine: "余弦距离",
-  hamming: "汉明距离", jaccard: "Jaccard 距离",
+  l2: tr("欧氏距离"), l1: tr("曼哈顿距离"), ip: tr("内积"), cosine: tr("余弦距离"),
+  hamming: tr("汉明距离"), jaccard: tr("Jaccard 距离"),
 };
 
 function metricLabel(choice: PgVectorIndexChoice) {
@@ -181,7 +182,7 @@ export function IndexDialog({
       setStatements(await api.ddlPreview(sessionId, database, spec));
       setStep("preview");
     } catch (error) {
-      notify.error(error, "生成预览失败");
+      notify.error(error, tr("生成预览失败"));
     } finally {
       setBusy(false);
     }
@@ -192,11 +193,11 @@ export function IndexDialog({
     setBusy(true);
     try {
       await api.ddlApply(sessionId, database, spec);
-      notify.success(isEdit ? "索引已更新" : "索引已创建", name.trim());
+      notify.success(isEdit ? tr("索引已更新") : tr("索引已创建"), name.trim());
       onDone();
       onClose();
     } catch (error) {
-      notify.error(error, isEdit ? "更新索引失败" : "创建索引失败");
+      notify.error(error, isEdit ? tr("更新索引失败") : tr("创建索引失败"));
     } finally {
       setBusy(false);
     }
@@ -211,19 +212,19 @@ export function IndexDialog({
     >
       <DialogSurface style={{ maxWidth: "520px" }}>
         <DialogBody>
-          <DialogTitle>{isEdit ? "编辑索引" : "新建索引"} · {table}</DialogTitle>
+          <DialogTitle>{isEdit ? tr("编辑索引") : tr("新建索引")} · {table}</DialogTitle>
           <DialogContent>
             {step === "form" ? (
               <div className={styles.form}>
-                <Field label="索引名" required>
+                <Field label={tr("索引名")} required>
                   <Input
                     value={name}
-                    placeholder="例如：idx_table_column"
+                    placeholder={tr("例如：idx_table_column")}
                     onChange={(_, data) => setName(data.value)}
                   />
                 </Field>
-                {choiceError && <div role="status">读取向量索引选项失败：{choiceError}</div>}
-                {choices.length > 0 && <Field label="索引方法">
+                {choiceError && <div role="status">{tr("读取向量索引选项失败：")}{choiceError}</div>}
+                {choices.length > 0 && <Field label={tr("索引方法")}>
                   <Select value={method} onChange={(_, data) => setMethod(data.value as typeof method)}>
                     <option value="btree">B-tree</option>
                     {[...new Set(choices.map(item => item.method))].map(value =>
@@ -231,31 +232,31 @@ export function IndexDialog({
                   </Select>
                 </Field>}
                 {method !== "btree" ? <>
-                  <Field label="索引列" required>
+                  <Field label={tr("索引列")} required>
                     <Select value={currentColumn ?? ""} onChange={(_, data) => setVectorColumn(data.value)}>
                       {vectorColumns.map(column => <option key={column} value={column}>{column}</option>)}
                     </Select>
                   </Field>
-                  <Field label="距离度量（操作符类）" required>
+                  <Field label={tr("距离度量（操作符类）")} required>
                     <Select value={choice?.opclass ?? ""} onChange={(_, data) => setOperator(data.value)}>
                       {operators.map(item => <option key={item.opclass} value={item.opclass}>{metricLabel(item)}</option>)}
                     </Select>
                   </Field>
                   {method === "hnsw" ? <>
-                    <Field label="每层最大连接数 m（2–100）">
+                    <Field label={tr("每层最大连接数 m（2–100）")}>
                       <Input type="number" min={2} max={100} value={m} onChange={(_, data) => setM(data.value)} />
                     </Field>
-                    <Field label="构建候选数 ef_construction（4–1000，至少为 m 的两倍）">
+                    <Field label={tr("构建候选数 ef_construction（4–1000，至少为 m 的两倍）")}>
                       <Input type="number" min={4} max={1000} value={ef} onChange={(_, data) => setEf(data.value)} />
                     </Field>
-                  </> : <Field label="倒排列表数 lists（1–32768）">
+                  </> : <Field label={tr("倒排列表数 lists（1–32768）")}>
                     <Input type="number" min={1} max={32768} value={lists} onChange={(_, data) => setLists(data.value)} />
                   </Field>}
-                </> : <><Field label="列（可多选，按选择顺序）" required>
+                </> : <><Field label={tr("列（可多选，按选择顺序）")} required>
                   <Dropdown
                     multiselect
                     selectedOptions={selected}
-                    value={selected.length > 0 ? selected.join(", ") : "选择列"}
+                    value={selected.length > 0 ? selected.join(", ") : tr("选择列")}
                     onOptionSelect={(_, data) => setSelected(data.selectedOptions)}
                   >
                     {columns.map((column) => (
@@ -266,13 +267,13 @@ export function IndexDialog({
                   </Dropdown>
                 </Field>
                 <Switch
-                  label="唯一索引"
+                  label={tr("唯一索引")}
                   checked={unique}
                   onChange={(_, data) => setUnique(data.checked)}
                 /></>}
               </div>
             ) : (
-              <div className={styles.sqlList}>{engine==="dameng"&&<span>达梦 DDL 可能隐式提交；失败后请刷新核对已执行结果。</span>}
+              <div className={styles.sqlList}>{engine==="dameng"&&<span>{tr("达梦 DDL 可能隐式提交；失败后请刷新核对已执行结果。")}</span>}
                 {statements.map((statement, index) => (
                   <pre key={index} className={styles.sql}>
                     {statement}
@@ -284,32 +285,24 @@ export function IndexDialog({
           <DialogActions>
             {step === "form" ? (
               <>
-                <Button appearance="secondary" onClick={onClose}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   disabled={!canNext || busy}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void goPreview()}
-                >
-                  下一步：预览 SQL
-                </Button>
+                >{tr("下一步：预览 SQL")}</Button>
               </>
             ) : (
               <>
-                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>
-                  上一步
-                </Button>
+                <Button appearance="secondary" onClick={() => setStep("form")} disabled={busy}>{tr("上一步")}</Button>
                 <Button
                   appearance="primary"
                   disabled={readOnly || busy}
-                  title={readOnly?"只读会话不能修改结构":undefined}
+                  title={readOnly?tr("只读会话不能修改结构"):undefined}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void apply()}
-                >
-                  执行
-                </Button>
+                >{tr("执行")}</Button>
               </>
             )}
           </DialogActions>

@@ -15,7 +15,7 @@ pub async fn objects(h: &Http) -> AppResult<Vec<Object>> {
         .or_else(|| value.get("topicNameList"))
         .and_then(Value::as_array)
         .or_else(|| value.as_array())
-        .ok_or_else(|| invalid("RocketMQ Dashboard Topic 列表格式无效，需要兼容的 2.x 接口"))?;
+        .ok_or_else(|| invalid(crate::i18n::tr!("RocketMQ Dashboard Topic 列表格式无效，需要兼容的 2.x 接口")))?;
     Ok(list
         .iter()
         .filter_map(|v| v.as_str())
@@ -52,7 +52,7 @@ pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
     let end = r.end_timestamp.unwrap_or(now);
     if begin < 0 || begin > end || end - begin > 24 * 3600000 {
         return Err(invalid(
-            "消息查询时间范围最多 24 小时，开始时间不能晚于结束时间",
+            crate::i18n::tr!("消息查询时间范围最多 24 小时，开始时间不能晚于结束时间"),
         ));
     }
     let values = if let Some(id) = r.message_id.as_ref().filter(|s| !s.is_empty()) {
@@ -76,7 +76,7 @@ pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
             .await?;
         v.as_array()
             .cloned()
-            .ok_or_else(|| invalid("消息 Key 查询格式无效"))?
+            .ok_or_else(|| invalid(crate::i18n::tr!("消息 Key 查询格式无效")))?
     } else {
         let v=h.request(Method::POST,&["message","queryMessagePageByTopic.query"],&[],Some(json!({"taskId":"","pageNum":1,"pageSize":r.limit,"topic":r.name,"begin":begin,"end":end}))).await?;
         v.get("page")
@@ -88,7 +88,7 @@ pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
             .cloned()
             .or_else(|| v.as_array().cloned())
             .ok_or_else(|| {
-                invalid(format!(
+                invalid(crate::i18n::fmt!(
                     "Dashboard 消息分页响应格式不支持：{}",
                     v.to_string().chars().take(120).collect::<String>()
                 ))
@@ -122,7 +122,7 @@ pub async fn read(h: &Http, r: &Read) -> AppResult<Page> {
         messages.push(m);
     }
     let (messages, limited) = bound(messages, r.limit);
-    Ok(Page{messages,next_offset:None,earliest_offset:None,latest_offset:None,limited,notice:"Dashboard 管理查询，不调用业务消费者直接消费或重置位点；时间范围内最多显示所选条数，并非完整消息扫描。二进制展示取决于 Dashboard 返回形式。".into()})
+    Ok(Page{messages,next_offset:None,earliest_offset:None,latest_offset:None,limited,notice:crate::i18n::tr!("Dashboard 管理查询，不调用业务消费者直接消费或重置位点；时间范围内最多显示所选条数，并非完整消息扫描。二进制展示取决于 Dashboard 返回形式。").into()})
 }
 pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
     match m.action.as_str() {
@@ -136,19 +136,19 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
                 .map(|v| v.keys().cloned().collect::<Vec<_>>())
                 .filter(|v| !v.is_empty())
                 .ok_or_else(|| {
-                    invalid("未发现 Broker 集群，请检查 NameServer 与 Dashboard 配置")
+                    invalid(crate::i18n::tr!("未发现 Broker 集群，请检查 NameServer 与 Dashboard 配置"))
                 })?;
             let selected = m
                 .cluster_name
                 .as_ref()
                 .or_else(|| names.first())
-                .ok_or_else(|| invalid("请选择集群"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("请选择集群")))?;
             if !names.contains(selected) {
-                return Err(invalid("选择的集群已不存在，请刷新目录"));
+                return Err(invalid(crate::i18n::tr!("选择的集群已不存在，请刷新目录")));
             }
             let n = m.partitions.unwrap_or(4);
             if !(1..=64).contains(&n) {
-                return Err(invalid("读写队列数范围为 1～64"));
+                return Err(invalid(crate::i18n::tr!("读写队列数范围为 1～64")));
             }
             h.request(Method::POST,&["topic","createOrUpdate.do"],&[],Some(json!({"clusterNameList":[selected],"brokerNameList":[],"topicName":m.name,"writeQueueNums":n,"readQueueNums":n,"perm":6,"order":false,"messageType":"NORMAL"}))).await
         }
@@ -163,21 +163,21 @@ pub async fn mutate(h: &Http, m: &Mutation) -> AppResult<Value> {
         }
         "publish" => {
             if m.encoding.as_deref().unwrap_or("text") != "text" {
-                return Err(invalid("RocketMQ Dashboard 测试发送仅支持 UTF-8 文本"));
+                return Err(invalid(crate::i18n::tr!("RocketMQ Dashboard 测试发送仅支持 UTF-8 文本")));
             }
             let body = m
                 .body
                 .as_deref()
-                .ok_or_else(|| invalid("RocketMQ 消息不支持 NULL"))?;
+                .ok_or_else(|| invalid(crate::i18n::tr!("RocketMQ 消息不支持 NULL")))?;
             decode(body, Some("text"))?;
             let result=h.request(Method::POST,&["topic","sendTopicMessage.do"],&[],Some(json!({"topic":m.name,"key":m.key,"tag":m.tag,"messageBody":body,"traceEnabled":false}))).await?;
             if result["sendStatus"].as_str() != Some("SEND_OK") {
                 return Err(crate::error::AppError::WriteUncertain(
-                    "Broker 未返回 SEND_OK，消息可能已写入，请先核对消息 ID 再决定是否重发".into(),
+                    crate::i18n::tr!("Broker 未返回 SEND_OK，消息可能已写入，请先核对消息 ID 再决定是否重发").into(),
                 ));
             }
             Ok(result)
         }
-        _ => Err(invalid("RocketMQ 不支持此操作")),
+        _ => Err(invalid(crate::i18n::tr!("RocketMQ 不支持此操作"))),
     }
 }

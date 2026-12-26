@@ -22,12 +22,12 @@ fn dialect(engine: &str) -> Result<Box<dyn Dialect>, String> {
         "mysql" => Ok(Box::new(MySqlDialect {})),
         "postgres" => Ok(Box::new(PostgreSqlDialect {})),
         "sqlite" => Ok(Box::new(SQLiteDialect {})),
-        _ => Err("触发器管理仅支持关系型数据库".into()),
+        _ => Err(crate::i18n::tr!("触发器管理仅支持关系型数据库").into()),
     }
 }
 fn ident(value: &str) -> Result<(), String> {
     if value.trim().is_empty() || value.contains('\0') || value.len() > 1024 {
-        Err("对象名称不能为空、包含空字符或过长".into())
+        Err(crate::i18n::tr!("对象名称不能为空、包含空字符或过长").into())
     } else {
         Ok(())
     }
@@ -55,10 +55,10 @@ pub fn validate_target(
     }
     match engine {
         "mysql" if schema.is_some_and(|s| s != database) => {
-            Err("MySQL 触发器的 schema 必须与当前数据库一致".into())
+            Err(crate::i18n::tr!("MySQL 触发器的 schema 必须与当前数据库一致").into())
         }
         "sqlite" if database != "main" || schema.is_some_and(|s| s != "main") => {
-            Err("SQLite 触发器管理仅支持当前 main 数据库".into())
+            Err(crate::i18n::tr!("SQLite 触发器管理仅支持当前 main 数据库").into())
         }
         _ => Ok(()),
     }
@@ -67,9 +67,9 @@ fn tokens(engine: &str, value: &str) -> Result<Vec<TokenWithSpan>, String> {
     let dialect = dialect(engine)?;
     let parsed = Tokenizer::new(dialect.as_ref(), value)
         .tokenize_with_location()
-        .map_err(|e| format!("触发器 SQL 词法错误：{e}"))?;
+        .map_err(|e| crate::i18n::fmt!("触发器 SQL 词法错误：{e}", e = e))?;
     if engine == "mysql" && parsed.iter().any(|t| matches!(&t.token, Token::Whitespace(Whitespace::MultiLineComment(s)) if s.starts_with('!') || s.to_ascii_uppercase().starts_with("M!"))) {
-        return Err("触发器主体不接受 MySQL / MariaDB 可执行注释，请展开为明确 SQL".into());
+        return Err(crate::i18n::tr!("触发器主体不接受 MySQL / MariaDB 可执行注释，请展开为明确 SQL").into());
     }
     Ok(parsed
         .into_iter()
@@ -110,32 +110,32 @@ fn skip_name(tokens: &[TokenWithSpan], i: &mut usize) -> bool {
 /// 这里只校验主体边界，实际语法及触发器语义仍由目标服务器预检/事务执行验证。
 pub fn validate_body(engine: &str, body: &str) -> Result<(), String> {
     if !matches!(engine, "mysql" | "sqlite") {
-        return Err("当前引擎不使用 SQL 主体创建触发器".into());
+        return Err(crate::i18n::tr!("当前引擎不使用 SQL 主体创建触发器").into());
     }
     if body.contains('\0') {
-        return Err("触发器主体不能包含空字符".into());
+        return Err(crate::i18n::tr!("触发器主体不能包含空字符").into());
     }
     let ts = tokens(engine, body)?;
     if word(&ts, 0) != "BEGIN" {
-        return Err("触发器主体应填写完整的 BEGIN … END 块".into());
+        return Err(crate::i18n::tr!("触发器主体应填写完整的 BEGIN … END 块").into());
     }
     let mut stack: Vec<String> = vec![];
     let mut i = 0;
     while i < ts.len() {
         let w = word(&ts, i);
         if w == "DELIMITER" {
-            return Err("不要填写 DELIMITER 指令，只填写触发器主体".into());
+            return Err(crate::i18n::tr!("不要填写 DELIMITER 指令，只填写触发器主体").into());
         }
         if w == "END" {
-            let previous = stack.pop().ok_or("触发器主体有多余的 END")?;
+            let previous = stack.pop().ok_or(crate::i18n::tr!("触发器主体有多余的 END"))?;
             let suffix = word(&ts, i + 1);
             if ["IF", "CASE", "LOOP", "WHILE", "REPEAT"].contains(&suffix.as_str()) {
                 if previous != suffix {
-                    return Err("触发器主体的控制块结束类型不匹配".into());
+                    return Err(crate::i18n::tr!("触发器主体的控制块结束类型不匹配").into());
                 }
                 i += 1;
             } else if previous != "BEGIN" && previous != "CASE" {
-                return Err("触发器主体的控制块未正确闭合".into());
+                return Err(crate::i18n::tr!("触发器主体的控制块未正确闭合").into());
             }
             if stack.is_empty() {
                 let tail = &ts[i + 1..];
@@ -144,7 +144,7 @@ pub fn validate_body(engine: &str, body: &str) -> Result<(), String> {
                 {
                     Ok(())
                 } else {
-                    Err("END 后不能夹带其他 SQL 或额外分隔符".into())
+                    Err(crate::i18n::tr!("END 后不能夹带其他 SQL 或额外分隔符").into())
                 };
             }
             i += 1;
@@ -187,7 +187,7 @@ pub fn validate_body(engine: &str, body: &str) -> Result<(), String> {
         }
         i += 1;
     }
-    Err("触发器主体的 BEGIN / END 或控制块未闭合".into())
+    Err(crate::i18n::tr!("触发器主体的 BEGIN / END 或控制块未闭合").into())
 }
 
 pub fn build(
@@ -213,31 +213,31 @@ pub fn build(
             .iter()
             .any(|v| !["INSERT", "UPDATE", "DELETE", "TRUNCATE"].contains(&v.as_str()))
     {
-        return Err("请选择有效且不重复的触发事件".into());
+        return Err(crate::i18n::tr!("请选择有效且不重复的触发事件").into());
     }
     if !["BEFORE", "AFTER", "INSTEAD OF"].contains(&timing.as_str())
         || !["ROW", "STATEMENT"].contains(&orientation.as_str())
     {
-        return Err("触发时机或执行粒度无效".into());
+        return Err(crate::i18n::tr!("触发时机或执行粒度无效").into());
     }
     if engine == "postgres" {
         if !draft.body.trim().is_empty() {
-            return Err("PostgreSQL 触发器通过已有触发器函数执行，不填写 SQL 主体".into());
+            return Err(crate::i18n::tr!("PostgreSQL 触发器通过已有触发器函数执行，不填写 SQL 主体").into());
         }
         if timing == "INSTEAD OF" && orientation != "ROW" {
-            return Err("INSTEAD OF 触发器必须逐行执行".into());
+            return Err(crate::i18n::tr!("INSTEAD OF 触发器必须逐行执行").into());
         }
         if events.iter().any(|v| v == "TRUNCATE") && orientation != "STATEMENT" {
-            return Err("TRUNCATE 触发器必须按语句执行".into());
+            return Err(crate::i18n::tr!("TRUNCATE 触发器必须按语句执行").into());
         }
         let function_schema = draft
             .function_schema
             .as_deref()
-            .ok_or("请选择触发器函数的 schema")?;
+            .ok_or(crate::i18n::tr!("请选择触发器函数的 schema"))?;
         let function_name = draft
             .function_name
             .as_deref()
-            .ok_or("请选择已有触发器函数")?;
+            .ok_or(crate::i18n::tr!("请选择已有触发器函数"))?;
         ident(function_schema)?;
         ident(function_name)?;
         let major = version
@@ -245,7 +245,7 @@ pub fn build(
             .find(|s| !s.is_empty())
             .and_then(|s| s.parse::<u32>().ok())
             .filter(|v| *v > 0)
-            .ok_or("无法识别 PostgreSQL 版本，请刷新会话后重试")?;
+            .ok_or(crate::i18n::tr!("无法识别 PostgreSQL 版本，请刷新会话后重试"))?;
         let execute = if major >= 11 { "FUNCTION" } else { "PROCEDURE" };
         return Ok(format!(
             "CREATE TRIGGER {} {} {} ON {}.{}\nFOR EACH {} EXECUTE {} {}.{}()",
@@ -262,11 +262,11 @@ pub fn build(
     }
     if events.len() != 1 || events[0] == "TRUNCATE" || orientation != "ROW" {
         return Err(
-            "MySQL / SQLite 触发器仅支持单个 INSERT / UPDATE / DELETE 事件并逐行执行".into(),
+            crate::i18n::tr!("MySQL / SQLite 触发器仅支持单个 INSERT / UPDATE / DELETE 事件并逐行执行").into(),
         );
     }
     if engine == "mysql" && timing == "INSTEAD OF" {
-        return Err("MySQL 不支持 INSTEAD OF 触发器".into());
+        return Err(crate::i18n::tr!("MySQL 不支持 INSTEAD OF 触发器").into());
     }
     if draft
         .function_name
@@ -277,7 +277,7 @@ pub fn build(
             .as_deref()
             .is_some_and(|s| !s.trim().is_empty())
     {
-        return Err("该引擎使用 SQL 主体，不使用 PostgreSQL 触发器函数".into());
+        return Err(crate::i18n::tr!("该引擎使用 SQL 主体，不使用 PostgreSQL 触发器函数").into());
     }
     validate_body(engine, &draft.body)?;
     let trigger = format!("{}.{}", quote(engine, database), quote(engine, name));
@@ -387,7 +387,7 @@ fn sqlite_header(sql: &str) -> Option<SqliteHeader> {
 pub fn sqlite_summary(sql: &str) -> (String, String) {
     sqlite_header(sql)
         .map(|h| (h.timing, h.event))
-        .unwrap_or_else(|| ("未知".into(), "未知".into()))
+        .unwrap_or_else(|| (crate::i18n::tr!("未知").into(), crate::i18n::tr!("未知").into()))
 }
 pub fn sqlite_draft(sql: &str) -> Option<TriggerDraft> {
     let h = sqlite_header(sql)?;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 import {
   Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
@@ -48,38 +49,38 @@ export function DesignImportDialog({ busy, close, onImport }: {
   return <Dialog open onOpenChange={(_, data) => { if (!data.open && !busy) close(); }}>
     <DialogSurface className="design-trial-dialog">
       <DialogBody>
-        <DialogTitle>导入 MySQL 表结构</DialogTitle>
+        <DialogTitle>{tr("导入 MySQL 表结构")}</DialogTitle>
         <DialogContent className="design-import-content">
-          <Field label="MySQL 会话" required>
+          <Field label={tr("MySQL 会话")} required>
             <Select value={sessionId} disabled={busy} onChange={(_, data) => {
               setSessionId(data.value);
               setDatabase("");
               setDatabases([]);
             }}>
-              <option value="">选择已连接的 MySQL 会话</option>
-              {connected.map(item => <option key={item.id} value={item.id}>{item.name}{item.readOnly ? "（只读）" : ""}</option>)}
+              <option value="">{tr("选择已连接的 MySQL 会话")}</option>
+              {connected.map(item => <option key={item.id} value={item.id}>{item.name}{item.readOnly ? tr("（只读）") : ""}</option>)}
             </Select>
           </Field>
           {session && <p className="design-muted">{session.host && `${session.host}:${session.port ?? 3306}`} <EnvironmentBadge sessionId={session.id} /></p>}
-          <Field label="数据库" required>
+          <Field label={tr("数据库")} required>
             <Select value={database} disabled={busy || loading || !sourceId} onChange={(_, data) => setDatabase(data.value)}>
-              <option value="">{loading ? "正在读取数据库…" : "选择数据库"}</option>
+              <option value="">{loading ? tr("正在读取数据库…") : tr("选择数据库")}</option>
               {available.map(name => <option key={name} value={name}>{name}</option>)}
             </Select>
           </Field>
-          {!connected.length && <p className="design-muted">请先连接一个 MySQL 会话。</p>}
-          {session && !loading && !available.length && !error && <p className="design-muted">当前会话暂无可导入的数据库。</p>}
-          <p className="design-muted">导入表结构作为迁移基线。原库仅用于读取元数据。</p>
-          {busy && <p role="status">正在导入表结构…</p>}
+          {!connected.length && <p className="design-muted">{tr("请先连接一个 MySQL 会话。")}</p>}
+          {session && !loading && !available.length && !error && <p className="design-muted">{tr("当前会话暂无可导入的数据库。")}</p>}
+          <p className="design-muted">{tr("导入表结构作为迁移基线。原库仅用于读取元数据。")}</p>
+          {busy && <p role="status">{tr("正在导入表结构…")}</p>}
           {error && <p className="design-error" role="alert">{error}</p>}
         </DialogContent>
         <DialogActions>
-          <Button disabled={busy} onClick={close}>取消</Button>
+          <Button disabled={busy} onClick={close}>{tr("取消")}</Button>
           <Button appearance="primary" disabled={busy || loading || !sourceId || !available.includes(database)} onClick={() => {
             if (!sourceId || !available.includes(database)) return;
             setError("");
             void onImport(sourceId, database).catch(e => setError(normalizeError(e).message));
-          }}>导入结构</Button>
+          }}>{tr("导入结构")}</Button>
         </DialogActions>
       </DialogBody>
     </DialogSurface>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
@@ -79,8 +80,8 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
   const sql = preview?.source === draftKey ? preview.value : null;
   const dirty = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const busy = Boolean(action);
-  const generationHint = loadingProviders ? "正在读取 AI 服务…" : !provider ? "选择或配置 AI 服务后可生成。" :
-    !requirement.trim() ? "填写业务需求后可生成。" : imported && !sendCurrent ? "勾选发送当前表结构后可生成修改建议。" : "";
+  const generationHint = loadingProviders ? tr("正在读取 AI 服务…") : !provider ? tr("选择或配置 AI 服务后可生成。") :
+    !requirement.trim() ? tr("填写业务需求后可生成。") : imported && !sendCurrent ? tr("勾选发送当前表结构后可生成修改建议。") : "";
 
   const refreshLibrary = async () => {
     setLibraryError("");
@@ -134,15 +135,15 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     finally { actionRef.current = ""; if (alive.current) setAction(""); }
   };
   const run = (label: string, task: () => Promise<void>) => { void perform(label, task).catch(() => {}); };
-  const save = () => perform("保存方案中", async () => {
-    if (!libraryReady) throw Error("已保存方案尚未读取，请先重试读取");
-    if (!document.name.trim()) throw Error("请输入方案名称");
+  const save = () => perform(tr("保存方案中"), async () => {
+    if (!libraryReady) throw Error(tr("已保存方案尚未读取，请先重试读取"));
+    if (!document.name.trim()) throw Error(tr("请输入方案名称"));
     const result = await persistDesign(document);
     if (!alive.current) return;
     setItems(result.items);
     setDocument(result.saved);
     setSavedDocument(result.saved);
-    setNotice("方案已保存到本地");
+    setNotice(tr("方案已保存到本地"));
   });
   const clearCandidate = () => {
     setProposal(null);
@@ -166,7 +167,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     setTableIndex(0);
     clearDerivedState();
   };
-  usePendingEdit({ tabId, sessionId: "", label: "AI 数据库设计方案", local: true, save, discard, busy: () => Boolean(actionRef.current) }, dirty || busy);
+  usePendingEdit({ tabId, sessionId: "", label: tr("AI 数据库设计方案"), local: true, save, discard, busy: () => Boolean(actionRef.current) }, dirty || busy);
 
   const openDocument = async (next: DesignDocument, newImport = false) => {
     if (actionRef.current || document.id === next.id || !await confirmEdits(entry => entry.tabId === tabId)) return;
@@ -178,7 +179,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     setPage(!newImport && next.design.tables.length ? "tables" : "requirement");
   };
   const importStructure = async (sourceId: string, database: string) => {
-    const source = await perform("正在导入表结构", () => designApi.importMysql(sourceId, database, tabId));
+    const source = await perform(tr("正在导入表结构"), () => designApi.importMysql(sourceId, database, tabId));
     if (!source || !alive.current) return;
     setImportOpen(false);
     await openDocument(importedDocument(source), true);
@@ -201,7 +202,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     modifyDesign({ ...design, tables });
     openTable(Math.max(0, Math.min(tableIndex, tables.length - 1)));
   };
-  const generate = () => run(imported ? "AI 正在生成修改建议" : "AI 正在生成方案", async () => {
+  const generate = () => run(imported ? tr("AI 正在生成修改建议") : tr("AI 正在生成方案"), async () => {
     if (imported && !sendCurrent) return;
     const next = await designApi.generate(providerId, design.engine, requirement.trim(), sendCurrent ? design : null, tabId, Boolean(imported));
     if (alive.current) {
@@ -214,7 +215,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     modifyDesign(candidate);
     clearCandidate();
     openTable(0);
-    setNotice("已将候选方案加入草案");
+    setNotice(tr("已将候选方案加入草案"));
   };
   const compareMigration = (target: MigrationTarget, refresh = false) => {
     if (!imported || actionRef.current || (target === "candidate" && (!candidate || !candidateKey))) return;
@@ -222,7 +223,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     if (target === "candidate" && candidate && candidateKey) {
       if (!refresh && candidateReview) return;
       setCandidateComparison(null);
-      run("正在比较 AI 本轮改动", async () => {
+      run(tr("正在比较 AI 本轮改动"), async () => {
         const result = await designApi.candidateReview(imported, design, candidate);
         if (!alive.current) return;
         const ready = new Set(result.changes.filter(change => change.status === "ready").map(change => change.id));
@@ -233,7 +234,7 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     }
     if (!refresh && finalReview) return;
     setFinalComparison(null);
-    run("正在比较最终迁移差异", async () => {
+    run(tr("正在比较最终迁移差异"), async () => {
       const result = await designApi.migration(imported, design);
       if (alive.current) setFinalComparison({ source: currentFinalKey, value: result });
     });
@@ -259,9 +260,9 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
   const adoptSelection = () => {
     if (!imported || !candidate || !candidateReview || !selectedChanges.size) return;
     const selectedIds = [...selectedChanges];
-    run("正在采用所选改动", async () => {
+    run(tr("正在采用所选改动"), async () => {
       const next = await designApi.adoptCandidate(imported, design, candidate, selectedIds);
-      await replaceMigrationDraft(next, `已采用 ${selectedIds.length} 项改动，跳过 ${candidateReview.changes.length - selectedIds.length} 项。`, "撤销本次采用");
+      await replaceMigrationDraft(next, tr("已采用 {0} 项改动，跳过 {1} 项。", selectedIds.length, candidateReview.changes.length - selectedIds.length), tr("撤销本次采用"));
     });
   };
   const tablePosition = (name: string) => {
@@ -292,16 +293,16 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
   };
   const restoreChange = (change: MigrationChange) => {
     if (!imported || !canRestore(change)) return;
-    run("正在恢复原定义", async () => {
+    run(tr("正在恢复原定义"), async () => {
       const next = await designApi.restoreMigration(imported, design, change);
-      await replaceMigrationDraft(next, "已恢复原定义。", "撤销本次恢复");
+      await replaceMigrationDraft(next, tr("已恢复原定义。"), tr("撤销本次恢复"));
     });
   };
   const undoMigrationEdit = () => {
     if (!undoEdit) return;
-    run("正在撤销草案操作", () => replaceMigrationDraft(undoEdit.before, "已撤销上次草案操作。"));
+    run(tr("正在撤销草案操作"), () => replaceMigrationDraft(undoEdit.before, tr("已撤销上次草案操作。")));
   };
-  const previewSql = () => run("正在校验表结构", async () => {
+  const previewSql = () => run(tr("正在校验表结构"), async () => {
     const value = await designApi.preview(design);
     if (alive.current) setPreview({ value, source: draftKey });
   });
@@ -311,115 +312,115 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     if (next === "sql" && !sql && design.tables.length && !actionRef.current) previewSql();
     if (next === "migration") compareMigration(reviewTarget);
   };
-  const copySql = (content: string | null | undefined) => run("正在复制 SQL", async () => {
+  const copySql = (content: string | null | undefined) => run(tr("正在复制 SQL"), async () => {
     if (!content) return;
     await api.clipboardWriteText(content);
-    if (alive.current) setNotice("SQL 已复制");
+    if (alive.current) setNotice(tr("SQL 已复制"));
   });
-  const exportSql = (content: string | null | undefined, isMigration = false) => run("正在导出 SQL", async () => {
+  const exportSql = (content: string | null | undefined, isMigration = false) => run(tr("正在导出 SQL"), async () => {
     if (!content) return;
     const safeName = (design.database || "database_design").replace(/[<>:"/\\|?*]/g, "_");
-    const path = await saveFileDialog({ defaultPath: `${safeName}${isMigration ? "-migration" : ""}.sql`, filters: [{ name: "SQL 文件", extensions: ["sql"] }] });
+    const path = await saveFileDialog({ defaultPath: `${safeName}${isMigration ? "-migration" : ""}.sql`, filters: [{ name: tr("SQL 文件"), extensions: ["sql"] }] });
     if (!path) return;
     const expected = await api.sqlFileRead(path);
     await api.sqlFileWrite(path, content, expected);
-    if (alive.current) setNotice("SQL 文件已导出");
+    if (alive.current) setNotice(tr("SQL 文件已导出"));
   });
   const startTrial = () => {
     const review = trialReview;
     if (!review || actionRef.current || !target || review.session.id !== target.id) return;
     setTrialReview(null);
-    run("正在试建并回读表结构", async () => {
+    run(tr("正在试建并回读表结构"), async () => {
       const value = await designApi.trial(review.session.id, review.design, tabId);
       if (alive.current) setTrial({ value, sessionId: review.session.id, design: JSON.stringify(review.design) });
       // 试建结果已经独立回读验证，侧栏刷新失败时仍保留结果。
       await useExplorerStore.getState().loadDatabases(review.session.id).catch(() => {
-        if (alive.current) setNotice("试建已完成，可以在对象浏览器中刷新数据库列表");
+        if (alive.current) setNotice(tr("试建已完成，可以在对象浏览器中刷新数据库列表"));
       });
     });
   };
 
-  return <section className="dw-database-design" aria-label="AI 数据库设计工作台">
+  return <section className="dw-database-design" aria-label={tr("AI 数据库设计工作台")}>
     <header className="design-header">
-      <Button size="small" appearance="subtle" icon={<PanelLeftContractRegular />} aria-label={navigationCollapsed ? "展开方案导航" : "收起方案导航"}
-        title={navigationCollapsed ? "展开方案导航" : "收起方案导航"} aria-expanded={!navigationCollapsed} aria-controls={navigationId}
+      <Button size="small" appearance="subtle" icon={<PanelLeftContractRegular />} aria-label={navigationCollapsed ? tr("展开方案导航") : tr("收起方案导航")}
+        title={navigationCollapsed ? tr("展开方案导航") : tr("收起方案导航")} aria-expanded={!navigationCollapsed} aria-controls={navigationId}
         onClick={() => setNavigationCollapsed(collapsed => !collapsed)} />
-      <h2><SparkleRegular />AI 数据库设计</h2>
-      <span className="design-muted">{designEngines[design.engine]} · {design.tables.length} 张表{imported ? " · 迁移方案" : ""}{dirty ? " · 未保存" : document.savedAt ? " · 已保存" : ""}</span>
+      <h2><SparkleRegular />{tr("AI 数据库设计")}</h2>
+      <span className="design-muted">{designEngines[design.engine]} · {tr("{0} 张表", design.tables.length)}{imported ? tr(" · 迁移方案") : ""}{dirty ? tr(" · 未保存") : document.savedAt ? tr(" · 已保存") : ""}</span>
       <div className="design-spacer" />
-      <Button size="small" icon={<ArrowImportRegular />} disabled={busy} onClick={() => { setError(""); setImportOpen(true); }}>导入 MySQL 结构</Button>
-      <Button size="small" icon={<AddRegular />} disabled={busy} onClick={() => void openDocument(newDocument())}>新建方案</Button>
-      <Button size="small" appearance="primary" icon={<SaveRegular />} disabled={busy || !libraryReady || !document.name.trim() || (!dirty && Boolean(document.savedAt))} onClick={() => void save().catch(() => {})}>保存方案</Button>
+      <Button size="small" icon={<ArrowImportRegular />} disabled={busy} onClick={() => { setError(""); setImportOpen(true); }}>{tr("导入 MySQL 结构")}</Button>
+      <Button size="small" icon={<AddRegular />} disabled={busy} onClick={() => void openDocument(newDocument())}>{tr("新建方案")}</Button>
+      <Button size="small" appearance="primary" icon={<SaveRegular />} disabled={busy || !libraryReady || !document.name.trim() || (!dirty && Boolean(document.savedAt))} onClick={() => void save().catch(() => {})}>{tr("保存方案")}</Button>
     </header>
     <div className={`design-workspace-body${navigationCollapsed ? " design-navigation-collapsed" : ""}`}>
       <aside className="design-sidebar" id={navigationId} hidden={navigationCollapsed}>
-        <nav aria-label="已保存方案">
-          <h3>已保存方案</h3>
-          {items.length === 0 && !libraryError && <p className="design-muted">{libraryReady ? "暂无已保存方案" : "正在读取方案…"}</p>}
-          {libraryError && <><p className="design-muted" role="alert">{libraryError}</p><Button size="small" onClick={() => void refreshLibrary()}>重试读取方案</Button></>}
+        <nav aria-label={tr("已保存方案")}>
+          <h3>{tr("已保存方案")}</h3>
+          {items.length === 0 && !libraryError && <p className="design-muted">{libraryReady ? tr("暂无已保存方案") : tr("正在读取方案…")}</p>}
+          {libraryError && <><p className="design-muted" role="alert">{libraryError}</p><Button size="small" onClick={() => void refreshLibrary()}>{tr("重试读取方案")}</Button></>}
           {items.map(item => <button type="button" className="design-nav-item" aria-current={item.id === document.id ? "true" : undefined} key={item.id} disabled={busy} onClick={() => void openDocument(item)}>
-            <strong>{item.name || "未命名方案"}</strong><small>{designEngines[item.design.engine]} · {item.design.tables.length} 张表{item.imported ? " · 迁移" : ""}</small>
+            <strong>{item.name || tr("未命名方案")}</strong><small>{designEngines[item.design.engine]} · {tr("{0} 张表", item.design.tables.length)}{item.imported ? tr(" · 迁移") : ""}</small>
           </button>)}
         </nav>
-        <nav aria-label="方案中的表">
-          <div className="design-sidebar-heading"><h3>方案中的表</h3><Button size="small" icon={<AddRegular />} appearance="subtle" title="添加表" aria-label="添加表" disabled={busy} onClick={addTable} /></div>
+        <nav aria-label={tr("方案中的表")}>
+          <div className="design-sidebar-heading"><h3>{tr("方案中的表")}</h3><Button size="small" icon={<AddRegular />} appearance="subtle" title={tr("添加表")} aria-label={tr("添加表")} disabled={busy} onClick={addTable} /></div>
           {design.tables.map((table, index) => <button type="button" className="design-nav-item" aria-current={page === "tables" && tableIndex === index ? "true" : undefined} key={index} disabled={busy} onClick={() => openTable(index)}>
-            <strong>{table.table || `未命名表 ${index + 1}`}</strong><small>{table.columns.length} 个字段</small>
+            <strong>{table.table || tr("未命名表 {0}", index + 1)}</strong><small>{tr("{0} 个字段", table.columns.length)}</small>
           </button>)}
         </nav>
       </aside>
       <div className="design-workspace-main">
-        <TabList size="small" aria-label="数据库设计步骤" selectedValue={page} onTabSelect={(_, data) => switchPage(data.value as Page)}>
-          <Tab value="requirement">需求与生成</Tab><Tab value="tables">表结构</Tab><Tab value="relations">关系图</Tab>
-          {imported ? <Tab value="migration">迁移差异</Tab> : <Tab value="sql">SQL 预览</Tab>}
+        <TabList size="small" aria-label={tr("数据库设计步骤")} selectedValue={page} onTabSelect={(_, data) => switchPage(data.value as Page)}>
+          <Tab value="requirement">{tr("需求与生成")}</Tab><Tab value="tables">{tr("表结构")}</Tab><Tab value="relations">{tr("关系图")}</Tab>
+          {imported ? <Tab value="migration">{tr("迁移差异")}</Tab> : <Tab value="sql">{tr("SQL 预览")}</Tab>}
         </TabList>
         {action && <div className="design-status" role="status"><Spinner size="tiny" />{action}</div>}
         {notice && <p className="design-status" role="status">{notice}</p>}
         {error && <p className="design-error" role="alert">{error}</p>}
-        <div className="design-content" aria-label={page === "requirement" ? "需求与生成" : page === "tables" ? "表结构" : page === "relations" ? "关系图" : page === "migration" ? "迁移差异" : "SQL 预览"}>
+        <div className="design-content" aria-label={page === "requirement" ? tr("需求与生成") : page === "tables" ? tr("表结构") : page === "relations" ? tr("关系图") : page === "migration" ? tr("迁移差异") : tr("SQL 预览")}>
           {page === "requirement" && <>
             <div className="design-form-grid">
-              <Field label="方案名称" required><Input placeholder="订单管理数据库" value={document.name} disabled={busy} onChange={(_, data) => modify({ name: data.value })} /></Field>
-              <Field label="数据库引擎"><Select value={design.engine} disabled={busy || Boolean(imported) || Boolean(design.tables.length)} onChange={(_, data) => modifyDesign({ ...design, engine: data.value as DesignEngine })}>
+              <Field label={tr("方案名称")} required><Input placeholder={tr("订单管理数据库")} value={document.name} disabled={busy} onChange={(_, data) => modify({ name: data.value })} /></Field>
+              <Field label={tr("数据库引擎")}><Select value={design.engine} disabled={busy || Boolean(imported) || Boolean(design.tables.length)} onChange={(_, data) => modifyDesign({ ...design, engine: data.value as DesignEngine })}>
                 {Object.entries(designEngines).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </Select></Field>
-              <Field label="数据库名称"><Input value={design.database} readOnly={Boolean(imported)} disabled={busy} onChange={(_, data) => modifyDesign({ ...design, database: data.value })} /></Field>
+              <Field label={tr("数据库名称")}><Input value={design.database} readOnly={Boolean(imported)} disabled={busy} onChange={(_, data) => modifyDesign({ ...design, database: data.value })} /></Field>
             </div>
-            <Field label="业务需求"><Textarea value={requirement} disabled={busy} rows={5} resize="vertical"
-              placeholder={imported ? "例如，为订单添加可空的配送备注，并补充按客户和时间查询订单的索引。" : "例如，设计用户、订单和订单明细，可按用户和时间查询订单，保留商品成交单价。"}
+            <Field label={tr("业务需求")}><Textarea value={requirement} disabled={busy} rows={5} resize="vertical"
+              placeholder={imported ? tr("例如，为订单添加可空的配送备注，并补充按客户和时间查询订单的索引。") : tr("例如，设计用户、订单和订单明细，可按用户和时间查询订单，保留商品成交单价。")}
               onChange={(_, data) => modify({ requirement: data.value })} /></Field>
             <div className="design-actions">
-              <Field label="AI 服务"><Select value={providerId} disabled={busy || loadingProviders} onChange={(_, data) => setProviderId(data.value)}>
-                <option value="">选择 AI 服务</option>{providers.map(item => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
+              <Field label={tr("AI 服务")}><Select value={providerId} disabled={busy || loadingProviders} onChange={(_, data) => setProviderId(data.value)}>
+                <option value="">{tr("选择 AI 服务")}</option>{providers.map(item => <option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}
               </Select></Field>
-              <Button size="small" disabled={busy || loadingProviders} onClick={() => void refreshProviders()}>刷新服务</Button>
-              <Button size="small" disabled={busy} onClick={() => window.dispatchEvent(new CustomEvent("dw:settings", { detail: { category: "ai" } }))}>配置 AI 服务</Button>
-              {(imported || design.tables.length > 0) && <Checkbox label="将当前表结构发给 AI" checked={sendCurrent} disabled={busy} onChange={(_, data) => setSendCurrent(data.checked === true)} />}
+              <Button size="small" disabled={busy || loadingProviders} onClick={() => void refreshProviders()}>{tr("刷新服务")}</Button>
+              <Button size="small" disabled={busy} onClick={() => window.dispatchEvent(new CustomEvent("dw:settings", { detail: { category: "ai" } }))}>{tr("配置 AI 服务")}</Button>
+              {(imported || design.tables.length > 0) && <Checkbox label={tr("将当前表结构发给 AI")} checked={sendCurrent} disabled={busy} onChange={(_, data) => setSendCurrent(data.checked === true)} />}
             </div>
             {providerError && <p className="design-error" role="alert">{providerError}</p>}
             <div className="design-actions">
-              <Button size="small" appearance="primary" icon={<SparkleRegular />} disabled={busy || !provider || !requirement.trim() || Boolean(imported && !sendCurrent)} onClick={generate}>{imported ? "生成修改建议" : "生成设计方案"}</Button>
-              <Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>手动添加表</Button>
+              <Button size="small" appearance="primary" icon={<SparkleRegular />} disabled={busy || !provider || !requirement.trim() || Boolean(imported && !sendCurrent)} onClick={generate}>{imported ? tr("生成修改建议") : tr("生成设计方案")}</Button>
+              <Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>{tr("手动添加表")}</Button>
               {!busy && generationHint && <span className="design-muted">{generationHint}</span>}
             </div>
-            {provider && <details className="design-disclosure"><summary>查看 AI 请求范围</summary><p>发送到 {provider.name}。内容为上方需求和 {designEngines[design.engine]} 方言{sendCurrent && (imported || design.tables.length) ? "，以及当前方案结构" : ""}。</p>{sendCurrent && (imported || design.tables.length > 0) && <pre>{JSON.stringify(design, null, 2)}</pre>}</details>}
-            {proposal && <section className="design-proposal" aria-label="AI 候选方案">
-              <h3>{imported ? "AI 修改候选" : "AI 候选方案"} · {proposal.design.tables.length} 张表</h3>
-              <p className="design-muted">{proposal.context !== proposalKey ? "需求或草案已更新，请重新生成候选。" : imported ? "审阅候选相对当前草案的改动，选择要采用的项目。" : "采用后可继续编辑表结构。"}</p>
-              {!!proposal.design.questions?.length && <><h4>待确认问题</h4><ul>{proposal.design.questions.map((question, index) => <li key={index}>{question}</li>)}</ul><p className="design-muted">可补充到上方需求后重新生成。</p></>}
-              {!!proposal.design.assumptions.length && <><h4>设计假设</h4><ul>{proposal.design.assumptions.map((assumption, index) => <li key={index}>{assumption}</li>)}</ul></>}
+            {provider && <details className="design-disclosure"><summary>{tr("查看 AI 请求范围")}</summary><p>{sendCurrent && (imported || design.tables.length) ? tr("发送到 {0}。内容为上方需求和 {1} 方言，以及当前方案结构。", provider.name, designEngines[design.engine]) : tr("发送到 {0}。内容为上方需求和 {1} 方言。", provider.name, designEngines[design.engine])}</p>{sendCurrent && (imported || design.tables.length > 0) && <pre>{JSON.stringify(design, null, 2)}</pre>}</details>}
+            {proposal && <section className="design-proposal" aria-label={tr("AI 候选方案")}>
+              <h3>{imported ? tr("AI 修改候选") : tr("AI 候选方案")} · {tr("{0} 张表", proposal.design.tables.length)}</h3>
+              <p className="design-muted">{proposal.context !== proposalKey ? tr("需求或草案已更新，请重新生成候选。") : imported ? tr("审阅候选相对当前草案的改动，选择要采用的项目。") : tr("采用后可继续编辑表结构。")}</p>
+              {!!proposal.design.questions?.length && <><h4>{tr("待确认问题")}</h4><ul>{proposal.design.questions.map((question, index) => <li key={index}>{question}</li>)}</ul><p className="design-muted">{tr("可补充到上方需求后重新生成。")}</p></>}
+              {!!proposal.design.assumptions.length && <><h4>{tr("设计假设")}</h4><ul>{proposal.design.assumptions.map((assumption, index) => <li key={index}>{assumption}</li>)}</ul></>}
               {!!proposal.design.tables.length && <ul className="design-proposal-tables">{proposal.design.tables.map((table, index) => <li key={index}>
-                <details><summary><strong>{table.table}</strong> <span>{table.columns.length} 个字段 · {table.foreignKeys.length} 个外键</span></summary>
-                  <ul>{table.columns.map(column => <li key={column.id}>{column.name} · {column.dataType}{column.primaryKey ? " · 主键" : ""}</li>)}</ul>
+                <details><summary><strong>{table.table}</strong> <span>{tr("{0} 个字段 · {1} 个外键", table.columns.length, table.foreignKeys.length)}</span></summary>
+                  <ul>{table.columns.map(column => <li key={column.id}>{column.name} · {column.dataType}{column.primaryKey ? tr(" · 主键") : ""}</li>)}</ul>
                 </details>
               </li>)}</ul>}
-              <div className="design-actions"><Button size="small" appearance="primary" disabled={busy || !candidate} onClick={imported ? () => { setPage("migration"); compareMigration("candidate"); } : adopt}>{imported ? "审阅候选差异" : design.tables.length ? "以候选替换草案" : "采用到草案"}</Button><Button size="small" disabled={busy} onClick={clearCandidate}>丢弃候选</Button></div>
+              <div className="design-actions"><Button size="small" appearance="primary" disabled={busy || !candidate} onClick={imported ? () => { setPage("migration"); compareMigration("candidate"); } : adopt}>{imported ? tr("审阅候选差异") : design.tables.length ? tr("以候选替换草案") : tr("采用到草案")}</Button><Button size="small" disabled={busy} onClick={clearCandidate}>{tr("丢弃候选")}</Button></div>
             </section>}
-            {!proposal && (!!design.assumptions.length || !!design.questions?.length) && <details className="design-disclosure"><summary>方案假设与待确认问题</summary><ul>{[...design.assumptions, ...(design.questions ?? [])].map((item, index) => <li key={index}>{item}</li>)}</ul></details>}
+            {!proposal && (!!design.assumptions.length || !!design.questions?.length) && <details className="design-disclosure"><summary>{tr("方案假设与待确认问题")}</summary><ul>{[...design.assumptions, ...(design.questions ?? [])].map((item, index) => <li key={index}>{item}</li>)}</ul></details>}
           </>}
           {page === "tables" && <>
-            <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>添加表</Button>{selectedTable && <span title={tableReferenced ? "先移除其他表对本表的引用" : undefined}><Button size="small" icon={<DeleteRegular />} disabled={busy || tableReferenced} onClick={deleteTable}>删除当前表</Button></span>}</div>
-            {selectedTable ? <DesignTableEditor plan={design} index={tableIndex} disabled={busy} onChange={modifyDesign} focusTarget={editorTarget} /> : <p className="design-muted">添加表或采用 AI 生成的方案。</p>}
+            <div className="design-actions"><Button size="small" icon={<AddRegular />} disabled={busy} onClick={addTable}>{tr("添加表")}</Button>{selectedTable && <span title={tableReferenced ? tr("先移除其他表对本表的引用") : undefined}><Button size="small" icon={<DeleteRegular />} disabled={busy || tableReferenced} onClick={deleteTable}>{tr("删除当前表")}</Button></span>}</div>
+            {selectedTable ? <DesignTableEditor plan={design} index={tableIndex} disabled={busy} onChange={modifyDesign} focusTarget={editorTarget} /> : <p className="design-muted">{tr("添加表或采用 AI 生成的方案。")}</p>}
           </>}
           {page === "relations" && <DesignRelationDiagram plan={design} onOpenTable={busy ? undefined : index => openTable(index, { kind: "table" })} />}
           {page === "migration" && imported && <DesignMigrationReview imported={imported} finalReview={finalReview} candidateReview={candidateReview} proposal={candidate}
@@ -431,24 +432,24 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
             copy={() => copySql(finalReview?.sql)} exportSql={() => exportSql(finalReview?.sql, true)} />}
           {page === "sql" && !imported && <>
             <div className="design-actions">
-              <Button size="small" disabled={busy || !design.tables.length} onClick={previewSql}>重新预览</Button>
-              <Button size="small" icon={<CopyRegular />} disabled={busy || !sql} onClick={() => copySql(sql?.sql)}>复制 SQL</Button>
-              <Button size="small" icon={<DocumentArrowDownRegular />} disabled={busy || !sql} onClick={() => exportSql(sql?.sql)}>导出 SQL</Button>
-              {sql && <span className="design-muted">{sql.statements} 条语句</span>}
+              <Button size="small" disabled={busy || !design.tables.length} onClick={previewSql}>{tr("重新预览")}</Button>
+              <Button size="small" icon={<CopyRegular />} disabled={busy || !sql} onClick={() => copySql(sql?.sql)}>{tr("复制 SQL")}</Button>
+              <Button size="small" icon={<DocumentArrowDownRegular />} disabled={busy || !sql} onClick={() => exportSql(sql?.sql)}>{tr("导出 SQL")}</Button>
+              {sql && <span className="design-muted">{sql.statements}{tr(" 条语句")}</span>}
             </div>
-            {sql ? <pre className="design-sql" tabIndex={0} aria-label="待执行 SQL 预览">{sql.sql}</pre> : !busy && <p className="design-muted">{design.tables.length ? "校验通过后可查看和导出当前草案的 SQL。" : "添加表后可生成 SQL。"}</p>}
-            <section className="design-trial" aria-label="试建与核对">
-              <h3>试建与核对</h3>
+            {sql ? <pre className="design-sql" tabIndex={0} aria-label={tr("待执行 SQL 预览")}>{sql.sql}</pre> : !busy && <p className="design-muted">{design.tables.length ? tr("校验通过后可查看和导出当前草案的 SQL。") : tr("添加表后可生成 SQL。")}</p>}
+            <section className="design-trial" aria-label={tr("试建与核对")}>
+              <h3>{tr("试建与核对")}</h3>
               {design.engine === "mysql" ? <>
-                <div className="design-actions"><Field label="MySQL 会话"><Select value={sessionId} disabled={busy} onChange={(_, data) => setSessionId(data.value)}>
-                  <option value="">选择已连接的 MySQL 会话</option>{compatible.map(item => <option key={item.id} value={item.id} disabled={!statuses[item.id]?.connected}>{item.name}{statuses[item.id]?.connected ? "" : "（未连接）"}</option>)}
-                </Select></Field><Button size="small" appearance="primary" disabled={busy || !sql || !target} onClick={() => { if (target && sql) setTrialReview({ session: target, design, sql: sql.sql }); }}>试建新库</Button></div>
-                <p className="design-muted">试建需要有建库权限的已连接 MySQL 会话。创建的独立数据库可在对象浏览器中核对。</p>
-              </> : <p className="design-muted">{designEngines[design.engine]} 支持设计、校验和导出 SQL。试建目前支持 MySQL。</p>}
+                <div className="design-actions"><Field label={tr("MySQL 会话")}><Select value={sessionId} disabled={busy} onChange={(_, data) => setSessionId(data.value)}>
+                  <option value="">{tr("选择已连接的 MySQL 会话")}</option>{compatible.map(item => <option key={item.id} value={item.id} disabled={!statuses[item.id]?.connected}>{item.name}{statuses[item.id]?.connected ? "" : tr("（未连接）")}</option>)}
+                </Select></Field><Button size="small" appearance="primary" disabled={busy || !sql || !target} onClick={() => { if (target && sql) setTrialReview({ session: target, design, sql: sql.sql }); }}>{tr("试建新库")}</Button></div>
+                <p className="design-muted">{tr("试建需要有建库权限的已连接 MySQL 会话。创建的独立数据库可在对象浏览器中核对。")}</p>
+              </> : <p className="design-muted">{designEngines[design.engine]}{tr(" 支持设计、校验和导出 SQL。试建目前支持 MySQL。")}</p>}
               {trial && <div className="design-trial-result" role="status">
-                <strong>试建成功 · {trial.value.database}</strong>
-                <span>{trial.value.tables.length} 张表 · {trial.value.foreignKeyCount} 个外键已回读核对</span>
-                {draftKey !== trial.design && <span className="design-muted">此结果对应先前试建的草案。</span>}
+                <strong>{tr("试建成功 · ")}{trial.value.database}</strong>
+                <span>{tr("{0} 张表 · {1} 个外键已回读核对", trial.value.tables.length, trial.value.foreignKeyCount)}</span>
+                {draftKey !== trial.design && <span className="design-muted">{tr("此结果对应先前试建的草案。")}</span>}
                 <div className="design-actions">{trial.value.tables.map(table => <Button size="small" key={table} disabled={!statuses[trial.sessionId]?.connected} onClick={() => {
                   useSessionStore.getState().setActiveSession(trial.sessionId);
                   useTabStore.getState().openTable({ sessionId: trial.sessionId, database: trial.value.database, schema: null, table }, "structure");
@@ -462,13 +463,13 @@ export function DatabaseDesignWorkspace({ tabId = "database-design" }: { tabId?:
     {importOpen && <DesignImportDialog busy={busy} close={() => setImportOpen(false)} onImport={importStructure} />}
     <Dialog open={Boolean(trialReview)} onOpenChange={(_, data) => { if (!data.open && !busy) setTrialReview(null); }}>
       <DialogSurface className="design-trial-dialog"><DialogBody>
-        <DialogTitle>在 MySQL 新库试建</DialogTitle>
+        <DialogTitle>{tr("在 MySQL 新库试建")}</DialogTitle>
         <DialogContent>{trialReview && <>
-          <p>目标会话为 <strong>{trialReview.session.name}</strong>{trialReview.session.host && <>（{trialReview.session.host}:{trialReview.session.port ?? 3306}）</>} <EnvironmentBadge sessionId={trialReview.session.id} />。</p>
-          <p>试建会在独立的新数据库中执行。系统在执行时将下方脚本中的库名替换为分配的新库名。</p>
-          <pre className="design-sql" tabIndex={0} aria-label="试建 SQL 预览">{trialReview.sql}</pre>
+          <p>{tr("目标会话为 ")}<strong>{trialReview.session.name}</strong>{trialReview.session.host && tr("（{0}:{1}）", trialReview.session.host, trialReview.session.port ?? 3306)} <EnvironmentBadge sessionId={trialReview.session.id} /></p>
+          <p>{tr("试建会在独立的新数据库中执行。系统在执行时将下方脚本中的库名替换为分配的新库名。")}</p>
+          <pre className="design-sql" tabIndex={0} aria-label={tr("试建 SQL 预览")}>{trialReview.sql}</pre>
         </>}</DialogContent>
-        <DialogActions><Button disabled={busy} onClick={() => setTrialReview(null)}>取消</Button><Button appearance="primary" disabled={busy || !target || target.id !== trialReview?.session.id} onClick={startTrial}>确认试建</Button></DialogActions>
+        <DialogActions><Button disabled={busy} onClick={() => setTrialReview(null)}>{tr("取消")}</Button><Button appearance="primary" disabled={busy || !target || target.id !== trialReview?.session.id} onClick={startTrial}>{tr("确认试建")}</Button></DialogActions>
       </DialogBody></DialogSurface>
     </Dialog>
   </section>;

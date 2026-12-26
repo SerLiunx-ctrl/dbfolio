@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useEffect,useRef} from 'react';
 import Editor,{type OnMount} from '@monaco-editor/react';
 import {useEditorTheme} from '../../useEditorTheme';
@@ -16,5 +17,5 @@ export function AnalysisSqlEditor({sessionId,database,value,readOnly,onChange}:{
   completion.current=registerSqlCompletion(editor,monaco,()=>context.current);
   editor.onDidDispose(()=>{completion.current?.dispose();completion.current=null;});
  };
- return <div className="dw-analysis-sql-editor"><Editor height="156px" language={sqlLanguage(engine)} theme={theme.name} beforeMount={theme.beforeMount} value={value} onChange={v=>onChange(v??'')} onMount={mount} options={{ariaLabel:'分析查询',readOnly,minimap:{enabled:false},fontSize:13,lineNumbers:'on',scrollBeyondLastLine:false,automaticLayout:true,wordWrap:'on',tabSize:2,fixedOverflowWidgets:false}}/></div>;
+ return <div className="dw-analysis-sql-editor"><Editor height="156px" language={sqlLanguage(engine)} theme={theme.name} beforeMount={theme.beforeMount} value={value} onChange={v=>onChange(v??'')} onMount={mount} options={{ariaLabel:tr("分析查询"),readOnly,minimap:{enabled:false},fontSize:13,lineNumbers:'on',scrollBeyondLastLine:false,automaticLayout:true,wordWrap:'on',tabSize:2,fixedOverflowWidgets:false}}/></div>;
 }

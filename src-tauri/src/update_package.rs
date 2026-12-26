@@ -37,16 +37,16 @@ pub fn verify_signature(bytes: &[u8], signature: &str) -> Result<()> {
         minisign_verify::Signature::decode(std::str::from_utf8(&signature).map_err(err)?)
             .map_err(err)?;
     key.verify(bytes, &signature, false)
-        .map_err(|_| "更新包签名无效，请重新下载；不会安装此文件".into())
+        .map_err(|_| crate::i18n::tr!("更新包签名无效，请重新下载；不会安装此文件").into())
 }
 
 /// 同时绑定版本、下载地址、包签名和说明，防止把旧的合法签名包冒充为新版。
 pub fn verify_release_metadata(raw: &serde_json::Value) -> Result<()> {
     let encoded = raw["signedMetadata"]
         .as_str()
-        .ok_or("更新索引缺少签名元数据")?;
+        .ok_or(crate::i18n::tr!("更新索引缺少签名元数据"))?;
     if encoded.len() > 2 * 1024 * 1024 {
-        return Err("更新索引超限".into());
+        return Err(crate::i18n::tr!("更新索引超限").into());
     }
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(encoded)
@@ -55,12 +55,12 @@ pub fn verify_release_metadata(raw: &serde_json::Value) -> Result<()> {
         &bytes,
         raw["metadataSignature"]
             .as_str()
-            .ok_or("更新索引缺少元数据签名")?,
+            .ok_or(crate::i18n::tr!("更新索引缺少元数据签名"))?,
     )?;
     let signed: serde_json::Value = serde_json::from_slice(&bytes).map_err(err)?;
     for field in ["version", "notes", "pub_date", "platforms"] {
         if signed.get(field).is_none() || signed[field] != raw[field] {
-            return Err("更新索引内容与签名元数据不一致".into());
+            return Err(crate::i18n::tr!("更新索引内容与签名元数据不一致").into());
         }
     }
     Ok(())
@@ -121,7 +121,7 @@ pub fn safe_relative(name: &str) -> bool {
 pub fn extract(bytes: &[u8], output: &Path, version: &str) -> Result<()> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(err)?;
     if zip.len() > 10000 {
-        return Err("更新包文件数超限".into());
+        return Err(crate::i18n::tr!("更新包文件数超限").into());
     }
     let mut names = BTreeSet::new();
     let mut expanded = 0u64;
@@ -132,18 +132,18 @@ pub fn extract(bytes: &[u8], output: &Path, version: &str) -> Result<()> {
         let normalized = file.name().replace('\\', "/");
         let name = normalized
             .strip_prefix(&root)
-            .ok_or("更新包目录与版本不匹配")?
+            .ok_or(crate::i18n::tr!("更新包目录与版本不匹配"))?
             .to_owned();
         if name.is_empty() && file.is_dir() {
             continue;
         }
         let path = name.trim_end_matches('/');
         if !safe_relative(path) || !names.insert(path.to_ascii_lowercase()) || file.is_symlink() {
-            return Err("更新包包含不安全或重复的路径".into());
+            return Err(crate::i18n::tr!("更新包包含不安全或重复的路径").into());
         }
-        expanded = expanded.checked_add(file.size()).ok_or("更新包大小超限")?;
+        expanded = expanded.checked_add(file.size()).ok_or(crate::i18n::tr!("更新包大小超限"))?;
         if expanded > MAX_EXPANDED {
-            return Err("更新包解压大小超限".into());
+            return Err(crate::i18n::tr!("更新包解压大小超限").into());
         }
         let destination = output.join(path);
         if file.is_dir() {
@@ -167,7 +167,7 @@ pub fn extract(bytes: &[u8], output: &Path, version: &str) -> Result<()> {
 pub fn validate_distribution(root: &Path, version: &str) -> Result<()> {
     let data = fs::read(root.join("distribution.json")).map_err(err)?;
     if data.len() > 2 * 1024 * 1024 {
-        return Err("分发清单超限".into());
+        return Err(crate::i18n::tr!("分发清单超限").into());
     }
     let text = std::str::from_utf8(&data)
         .map_err(err)?
@@ -180,17 +180,17 @@ pub fn validate_distribution(root: &Path, version: &str) -> Result<()> {
         || !manifest.files.contains_key("DBFolio.exe")
         || !manifest.files.contains_key("web/index.html")
     {
-        return Err("分发清单的版本、平台或类型不匹配".into());
+        return Err(crate::i18n::tr!("分发清单的版本、平台或类型不匹配").into());
     }
     let mut names = BTreeSet::new();
     for (name, hash) in &manifest.files {
         if !safe_relative(name) || !names.insert(name.to_ascii_lowercase()) || hash.len() != 64 {
-            return Err("分发清单路径或摘要无效".into());
+            return Err(crate::i18n::tr!("分发清单路径或摘要无效").into());
         }
         let path = root.join(name);
         reject_links(&path)?;
         if format!("{:x}", Sha256::digest(fs::read(&path).map_err(err)?)) != *hash {
-            return Err(format!("更新文件校验失败：{name}"));
+            return Err(crate::i18n::fmt!("更新文件校验失败：{name}", name = name));
         }
     }
     fn walk(root: &Path, dir: &Path, names: &BTreeSet<String>) -> Result<()> {
@@ -206,7 +206,7 @@ pub fn validate_distribution(root: &Path, version: &str) -> Result<()> {
                     .to_string_lossy()
                     .replace('\\', "/");
                 if name != "distribution.json" && !names.contains(&name.to_ascii_lowercase()) {
-                    return Err("更新包存在未登记文件".into());
+                    return Err(crate::i18n::tr!("更新包存在未登记文件").into());
                 }
             }
         }
@@ -219,13 +219,13 @@ pub fn reject_links(path: &Path) -> Result<()> {
     for ancestor in path.ancestors() {
         let metadata = fs::symlink_metadata(ancestor).map_err(err)?;
         if metadata.file_type().is_symlink() {
-            return Err("更新路径不可包含符号链接".into());
+            return Err(crate::i18n::tr!("更新路径不可包含符号链接").into());
         }
         #[cfg(windows)]
         {
             use std::os::windows::fs::MetadataExt;
             if metadata.file_attributes() & 0x400 != 0 {
-                return Err("更新路径不可包含目录联接或重解析点".into());
+                return Err(crate::i18n::tr!("更新路径不可包含目录联接或重解析点").into());
             }
         }
     }
@@ -268,9 +268,9 @@ impl InstallPlan {
                 .any(|c| matches!(c, Component::ParentDir))
             || !matches!(self.executable.as_str(), "DBFolio.exe" | "dbfolio.exe")
         {
-            return Err("更新目标目录无效".into());
+            return Err(crate::i18n::tr!("更新目标目录无效").into());
         }
-        reject_links(self.target.parent().ok_or("缺少更新目录")?)
+        reject_links(self.target.parent().ok_or(crate::i18n::tr!("缺少更新目录"))?)
     }
 }
 
@@ -316,7 +316,7 @@ pub fn verify_resources(root: &Path) -> Result<()> {
         .status()
         .map_err(err)?;
     if !status.success() {
-        return Err("新版前端资源自检失败".into());
+        return Err(crate::i18n::tr!("新版前端资源自检失败").into());
     }
     Ok(())
 }
@@ -336,7 +336,7 @@ pub fn ensure_unlocked(root: &Path) -> Result<()> {
                 options.share_mode(0);
             }
             options.open(&path).map_err(|_| {
-                format!(
+                crate::i18n::fmt!(
                     "文件正被占用或不可写，请退出其他实例后重试：{}",
                     path.display()
                 )
@@ -364,7 +364,7 @@ fn rename_retry(from: &Path, to: &Path) -> std::io::Result<()> {
 pub fn swap(plan: &InstallPlan, journal: &Path) -> Result<()> {
     plan.validate()?;
     if plan.backup().exists() {
-        return Err("旧版备份目录已存在，请先恢复上次更新".into());
+        return Err(crate::i18n::tr!("旧版备份目录已存在，请先恢复上次更新").into());
     }
     ensure_unlocked(&plan.target)?;
     write_json(
@@ -374,12 +374,12 @@ pub fn swap(plan: &InstallPlan, journal: &Path) -> Result<()> {
     fs::rename(&plan.target, plan.backup()).map_err(err)?;
     if let Err(error) = rename_retry(&plan.staging(), &plan.target) {
         rename_retry(&plan.backup(), &plan.target).map_err(|e| {
-            format!(
+            crate::i18n::fmt!(
                 "新版移入失败：{error}；恢复失败：{e}，旧版保留于 {}",
-                plan.backup().display()
+                plan.backup().display(), error = error, e = e
             )
         })?;
-        return Err(format!("新版移入失败，已恢复旧目录：{error}"));
+        return Err(crate::i18n::fmt!("新版移入失败，已恢复旧目录：{error}", error = error));
     }
     write_json(journal, &serde_json::json!({"phase":"swapped","plan":plan}))
 }
@@ -398,7 +398,7 @@ pub fn recover(plan: &InstallPlan) -> Result<()> {
             .unwrap()
             .join(format!(".dbfolio-failed-{}", plan.id));
         if failed.exists() {
-            return Err("失败版本保留目录已存在，请手动核对更新日志".into());
+            return Err(crate::i18n::tr!("失败版本保留目录已存在，请手动核对更新日志").into());
         }
         fs::rename(&plan.target, failed).map_err(err)?;
     }
@@ -421,22 +421,33 @@ fn wait_parent(pid: u32) -> Result<()> {
         let result = WaitForSingleObject(handle, 120000);
         CloseHandle(handle);
         if result != 0 {
-            return Err("等待 DBFolio 退出超时，旧版未被修改".into());
+            return Err(crate::i18n::tr!("等待 DBFolio 退出超时，旧版未被修改").into());
         }
     }
     Ok(())
 }
 
+/// 便携版更新助手不读取本地配置，沿用启动它的应用进程的界面语言。
+pub fn helper_error_dialog(message: &str) -> (&'static str, String) {
+    (
+        crate::i18n::tr!("DBFolio 更新"),
+        crate::i18n::fmt!("更新未完成：{message}\n\n旧版及恢复材料已保留。请查看更新缓存目录的 error.json 和 journal.json。\n不要手动混用不同版本的 EXE 和 web 目录。", message = message),
+    )
+}
+
 /// 主程序的受限命令行分支：先于 Tauri、资源和本地数据库初始化执行。
 pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
+    if let Ok(language) = std::env::var("DBFOLIO_UPDATE_LANGUAGE") {
+        crate::i18n::set_english(language == "en");
+    }
     let plan: InstallPlan =
         serde_json::from_slice(&fs::read(plan_path).map_err(err)?).map_err(err)?;
     plan.validate()?;
-    let cache = plan_path.parent().ok_or("缺少更新缓存目录")?;
+    let cache = plan_path.parent().ok_or(crate::i18n::tr!("缺少更新缓存目录"))?;
     if cache.file_name().and_then(|s| s.to_str()) != Some(&plan.id)
         || plan_path.file_name().and_then(|s| s.to_str()) != Some("plan.json")
     {
-        return Err("更新计划路径无效".into());
+        return Err(crate::i18n::tr!("更新计划路径无效").into());
     }
     reject_links(cache)?;
     let cache = cache.canonicalize().map_err(err)?;
@@ -454,11 +465,11 @@ pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
         } else {
             let bytes = fs::read(cache.join("package.zip")).map_err(err)?;
             if bytes.len() as u64 > MAX_PACKAGE {
-                return Err("更新包大小超限".into());
+                return Err(crate::i18n::tr!("更新包大小超限").into());
             }
             verify_signature(&bytes, &plan.signature)?;
             if plan.staging().exists() {
-                return Err("临时更新目录已存在，请先核对上次更新".into());
+                return Err(crate::i18n::tr!("临时更新目录已存在，请先核对上次更新").into());
             }
             fs::create_dir(&plan.staging()).map_err(err)?;
             extract(&bytes, &plan.staging(), &plan.version)?;
@@ -467,7 +478,7 @@ pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
             // 在访问本地数据库之前完成新版的真实资源自检，失败时可安全还原程序。
             if let Err(error) = verify_resources(&plan.target) {
                 recover(&plan)?;
-                return Err(format!("{error}；已恢复旧版"));
+                return Err(crate::i18n::fmt!("{error}；已恢复旧版", error = error));
             }
         }
         if recovery {
@@ -490,7 +501,7 @@ pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
             Ok(child) => child,
             Err(error) => {
                 recover(&plan)?;
-                return Err(format!("启动失败，已恢复旧版程序：{error}"));
+                return Err(crate::i18n::fmt!("启动失败，已恢复旧版程序：{error}", error = error));
             }
         };
         let deadline = Instant::now() + Duration::from_secs(90);
@@ -505,12 +516,12 @@ pub fn helper(plan_path: &Path, recovery: bool) -> Result<()> {
             if child.try_wait().map_err(err)?.is_some() {
                 if !cache.join("data-opened.json").exists() {
                     recover(&plan)?;
-                    return Err("新版在打开本地数据之前退出，已恢复旧程序目录".into());
+                    return Err(crate::i18n::tr!("新版在打开本地数据之前退出，已恢复旧程序目录").into());
                 }
-                return Err("新版打开本地数据后退出，已保留旧程序和数据库快照；请核对数据兼容性后恢复，未自动覆盖本地数据".into());
+                return Err(crate::i18n::tr!("新版打开本地数据后退出，已保留旧程序和数据库快照；请核对数据兼容性后恢复，未自动覆盖本地数据").into());
             }
             if Instant::now() > deadline {
-                return Err("新版启动尚未确认就绪；进程及旧版恢复材料保留，未强制终止程序".into());
+                return Err(crate::i18n::tr!("新版启动尚未确认就绪；进程及旧版恢复材料保留，未强制终止程序").into());
             }
             std::thread::sleep(Duration::from_millis(300));
         }
@@ -532,7 +543,7 @@ fn health_cache() -> Result<Option<PathBuf>> {
     let Some(index) = args.iter().position(|a| a == "--update-health") else {
         return Ok(None);
     };
-    let cache = PathBuf::from(args.get(index + 1).ok_or("缺少更新健康检查目录")?);
+    let cache = PathBuf::from(args.get(index + 1).ok_or(crate::i18n::tr!("缺少更新健康检查目录"))?);
     reject_links(&cache)?;
     let plan: InstallPlan =
         serde_json::from_slice(&fs::read(cache.join("plan.json")).map_err(err)?).map_err(err)?;
@@ -549,7 +560,7 @@ fn health_cache() -> Result<Option<PathBuf>> {
                 .canonicalize()
                 .map_err(err)?
     {
-        return Err("更新健康检查目标不匹配".into());
+        return Err(crate::i18n::tr!("更新健康检查目标不匹配").into());
     }
     Ok(Some(cache))
 }

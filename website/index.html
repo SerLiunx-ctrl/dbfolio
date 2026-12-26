@@ -7,6 +7,11 @@
   <meta name="theme-color" content="#0c1017">
   <title>DBFolio · 桌面数据库工作台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23368CFA' stroke-width='1.6'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://db.serliunx.com/index.html?lang=zh-CN">
+  <link rel="alternate" hreflang="zh-CN" href="https://db.serliunx.com/index.html?lang=zh-CN">
+  <link rel="alternate" hreflang="en" href="https://db.serliunx.com/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://db.serliunx.com/">
+  <script src="language.js"></script>
   <link rel="stylesheet" href="home.css">
   <script src="home.js" defer></script>
 </head>
@@ -53,6 +58,7 @@
         <a href="https://github.com/SerLiunx-ctrl/dbfolio#quick-start">快速上手 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
       </nav>
       <div class="actions">
+        <a id="language" href="en.html?lang=en" lang="en" hreflang="en" aria-label="Switch to English">English</a>
         <button class="tool" id="theme" aria-label="切换到浅色主题"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
         <a class="repo" href="https://github.com/SerLiunx-ctrl/dbfolio" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
         <a class="button primary" href="#download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</a>
@@ -64,12 +70,12 @@
   <main id="main">
     <section class="wrap hero" aria-labelledby="headline">
       <div class="intro">
-        <a class="update" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.101"><span class="status"></span>Windows v1.0.0-alpha.101 <span class="version-link">更新日志</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="update" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0"><span class="status"></span>Windows v1.0.0 正式版 <span class="version-link">更新日志</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <h1 id="headline">一个工作台，<br><span>连接十种引擎</span></h1>
         <p>用 DBFolio 写 SQL、编辑数据、设计表结构。<br>在一个窗口管理数据库、缓存和消息队列。</p>
         <div class="choices">
-          <a class="button windows" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>下载 Windows 版</a>
-          <a class="button mac" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>下载 macOS 版</a>
+          <a class="button windows" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>下载 Windows 版</a>
+          <a class="button mac" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>macOS 预览版</a>
         </div>
         <div class="meta">Windows x64 <i></i> macOS Apple 芯片 <i></i> MIT 开源</div>
       </div>
@@ -156,7 +162,7 @@
         <h2 id="design-title">表结构怎么改，<br>由你逐项决定</h2>
         <p>从需求生成可编辑的表结构，保存为方案，随时回来调整字段、索引和外键。已有 MySQL 数据库也可以直接导入结构。</p>
         <p>试试给订单表增加配送备注。要是仓库还不记录发货时间，就先跳过这个字段，看看最终的迁移 SQL 少了哪一行。</p>
-        <p class="note">在 Windows alpha.101 中体验。需自行配置 AI 服务，当前 Mac 公开版暂未包含此功能。</p>
+        <p class="note">Windows 版支持 AI 数据库设计，使用前请先配置 AI 服务。当前 Mac 预览版暂未提供此功能。</p>
       </div>
       <div class="example">
         <div class="example-head"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> orders <span>MySQL 交互示例</span></div>
@@ -264,10 +270,11 @@
             <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows</h3>
             <p>Windows 10 / 11 · x64</p>
             <div class="buttons">
-              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE 安装包</a>
-              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.101/DBFolio_1.0.0-alpha.101_windows_x64_portable.zip">便携 ZIP</a>
+              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE 安装包</a>
+              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_portable.zip">便携 ZIP</a>
             </div>
-            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.101">v1.0.0-alpha.101 预发布说明与校验文件 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0">v1.0.0 正式版说明与校验文件 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <p class="note">支持简体中文和英语，默认跟随系统语言。在「首选项 → 外观」中切换，重新打开应用后生效。</p>
           </article>
           <article>
             <h3><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>macOS</h3>
@@ -277,9 +284,9 @@
               <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_app.zip">App ZIP</a>
             </div>
             <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.84">v1.0.0-alpha.84 预发布说明与校验文件 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <p class="note">Mac 预发布包尚未通过 Apple 公证，macOS 可能拦截首次打开。</p>
           </article>
         </div>
-        <p class="note">Mac 预发布包尚未通过 Apple 公证，macOS 可能拦截首次打开。</p>
       </div>
     </section>
   </main>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Button, Checkbox, Input, Popover, PopoverSurface, PopoverTrigger, Spinner } from "@fluentui/react-components";
 import { ArrowClockwiseRegular, EyeOffRegular, EyeRegular, FilterRegular, SearchRegular } from "@fluentui/react-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,7 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
   const [draft, setDraft] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    void loadExplorerDatabaseVisibility().catch(error => notify.error(error, "读取数据库显隐设置失败"));
+    void loadExplorerDatabaseVisibility().catch(error => notify.error(error, tr("读取数据库显隐设置失败")));
   }, [notify]);
 
   const hiddenNames = useMemo(() => new Set(hidden), [hidden]);
@@ -37,7 +38,7 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
     if (next.length === hiddenNames.size && next.every(name => hiddenNames.has(name))) return;
     setSaving(true);
     void setExplorerHiddenDatabases(sessionId, next)
-      .catch(error => notify.error(error, "保存数据库显隐设置失败"))
+      .catch(error => notify.error(error, tr("保存数据库显隐设置失败")))
       .finally(() => setSaving(false));
   };
 
@@ -63,7 +64,7 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
             setDraft(new Set(useExplorerVisibility.getState().hiddenDatabases[sessionId]));
             setSearch("");
             setOpen(true);
-          }).catch(error => notify.error(error, "读取数据库显隐设置失败"));
+          }).catch(error => notify.error(error, tr("读取数据库显隐设置失败")));
         } else if ("key" in event && event.key === "Escape") {
           setOpen(false);
           trigger.current?.focus();
@@ -78,17 +79,17 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
           size="small"
           appearance={shown < databases.length || open ? "secondary" : "subtle"}
           icon={<FilterRegular />}
-          aria-label="显示或隐藏数据库"
+          aria-label={tr("显示或隐藏数据库")}
           aria-expanded={open}
           aria-haspopup="dialog"
-          title={"数据库显隐" + (databases.length ? " · " + shown + " / " + databases.length : "")}
+          title={tr("数据库显隐") + (databases.length ? " · " + shown + " / " + databases.length : "")}
           disabledFocusable={saving}
         />
       </PopoverTrigger>
       <PopoverSurface
         className="dw-database-visibility"
         role="dialog"
-        aria-label="数据库显隐"
+        aria-label={tr("数据库显隐")}
         onKeyDown={event => {
           if (event.key !== "Enter" || event.nativeEvent.isComposing || event.target instanceof HTMLButtonElement) return;
           event.preventDefault();
@@ -98,24 +99,24 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
         }}
       >
         <div className="dw-database-visibility-header">
-          <strong>数据库显隐</strong>
-          <span className="dw-database-visibility-count" aria-live="polite">{draftShown} / {databases.length} 显示</span>
+          <strong>{tr("数据库显隐")}</strong>
+          <span className="dw-database-visibility-count" aria-live="polite">{draftShown} / {databases.length}{tr(" 显示")}</span>
           <div className="dw-database-visibility-actions">
             <Button
               size="small"
               appearance="subtle"
               icon={<ArrowClockwiseRegular />}
-              title="刷新数据库列表"
-              aria-label="刷新数据库列表"
+              title={tr("刷新数据库列表")}
+              aria-label={tr("刷新数据库列表")}
               disabledFocusable={busy}
               onClick={() => { if (!busy) onRefresh(); }}
             />
-            <Button size="small" appearance="subtle" icon={<EyeRegular />} title="全部显示" aria-label="全部显示" disabled={draftShown === databases.length} onClick={() => changeVisibility(databases, true)} />
-            <Button size="small" appearance="subtle" icon={<EyeOffRegular />} title="全部隐藏" aria-label="全部隐藏" disabled={draftShown === 0} onClick={() => changeVisibility(databases, false)} />
+            <Button size="small" appearance="subtle" icon={<EyeRegular />} title={tr("全部显示")} aria-label={tr("全部显示")} disabled={draftShown === databases.length} onClick={() => changeVisibility(databases, true)} />
+            <Button size="small" appearance="subtle" icon={<EyeOffRegular />} title={tr("全部隐藏")} aria-label={tr("全部隐藏")} disabled={draftShown === 0} onClick={() => changeVisibility(databases, false)} />
           </div>
         </div>
-        <Input size="small" contentBefore={<SearchRegular />} aria-label="搜索数据库名" placeholder="搜索数据库名" value={search} onChange={(_, data) => setSearch(data.value)} />
-        <div className="dw-database-visibility-list" role="group" aria-label="数据库列表" aria-busy={busy}>
+        <Input size="small" contentBefore={<SearchRegular />} aria-label={tr("搜索数据库名")} placeholder={tr("搜索数据库名")} value={search} onChange={(_, data) => setSearch(data.value)} />
+        <div className="dw-database-visibility-list" role="group" aria-label={tr("数据库列表")} aria-busy={busy}>
           {matches.map(name => (
             <Checkbox
               key={name}
@@ -125,12 +126,12 @@ export function DatabaseVisibilityButton({ sessionId, databases, busy, onRefresh
             />
           ))}
           {!matches.length && (busy
-            ? <Spinner size="tiny" label="读取数据库…" />
-            : <p>{keyword ? "没有匹配的数据库" : "暂无数据库"}</p>)}
+            ? <Spinner size="tiny" label={tr("读取数据库…")} />
+            : <p>{keyword ? tr("没有匹配的数据库") : tr("暂无数据库")}</p>)}
         </div>
         <div className="dw-database-visibility-footer">
-          <span>Enter 或点击外部应用，Esc 取消</span>
-          <Button size="small" appearance="primary" onClick={() => { apply(); trigger.current?.focus(); }}>应用</Button>
+          <span>{tr("Enter 或点击外部应用，Esc 取消")}</span>
+          <Button size="small" appearance="primary" onClick={() => { apply(); trigger.current?.focus(); }}>{tr("应用")}</Button>
         </div>
       </PopoverSurface>
     </Popover>

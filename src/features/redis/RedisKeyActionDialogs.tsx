@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {
   Button,
@@ -21,9 +22,9 @@ import type { RedisTab } from "../../stores/useTabStore";
 import type { RedisKeyChange, RedisKeyDialog } from "./keyTypes";
 
 const TTL_UNITS = [
-  { value: "60", label: "分钟" },
-  { value: "3600", label: "小时" },
-  { value: "86400", label: "天" },
+  { value: "60", label: tr("分钟") },
+  { value: "3600", label: tr("小时") },
+  { value: "86400", label: tr("天") },
 ];
 
 const useStyles = makeStyles({
@@ -80,11 +81,11 @@ export function RedisKeyActionDialogs({
     setBusy(true);
     try {
       await api.redisRenameKey(tab.sessionId, databaseIndex, keyName, next);
-      notify.success("键已重命名", next);
+      notify.success(tr("键已重命名"), next);
       onClose();
       onChanged({ renamed: next });
     } catch (error) {
-      notify.error(error, "重命名失败");
+      notify.error(error, tr("重命名失败"));
     } finally {
       setBusy(false);
     }
@@ -96,11 +97,11 @@ export function RedisKeyActionDialogs({
     setBusy(true);
     try {
       const applied = await api.redisKeyTtl(tab.sessionId, databaseIndex, keyName, ttlMs);
-      notify.success(applied >= 0 ? "TTL 已更新" : "已设为永久", keyName);
+      notify.success(applied >= 0 ? tr("TTL 已更新") : tr("已设为永久"), keyName);
       onClose();
       onChanged({});
     } catch (error) {
-      notify.error(error, "设置 TTL 失败");
+      notify.error(error, tr("设置 TTL 失败"));
     } finally {
       setBusy(false);
     }
@@ -112,11 +113,11 @@ export function RedisKeyActionDialogs({
     setBusy(true);
     try {
       await api.redisDeleteKey(tab.sessionId, databaseIndex, keyName);
-      notify.success("键已删除", keyName);
+      notify.success(tr("键已删除"), keyName);
       onClose();
       onChanged({ deleted: true });
     } catch (error) {
-      notify.error(error, "删除失败");
+      notify.error(error, tr("删除失败"));
     } finally {
       setBusy(false);
     }
@@ -132,27 +133,23 @@ export function RedisKeyActionDialogs({
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>重命名键</DialogTitle>
+            <DialogTitle>{tr("重命名键")}</DialogTitle>
             <DialogContent>
-              <Field label="新键名" required>
+              <Field label={tr("新键名")} required>
                 <Input
                   value={renameDraft}
                   onChange={(_, data) => setRenameDraft(data.value)}
                 />
               </Field>
-              <div className={styles.note}>目标键已存在时会拒绝（RENAMENX 语义）。</div>
+              <div className={styles.note}>{tr("目标键已存在时会拒绝（RENAMENX 语义）。")}</div>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={onClose}>
-                取消
-              </Button>
+              <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
               <Button
                 appearance="primary"
                 disabled={readOnly || busy || !renameDraft.trim() || renameDraft === keyName}
                 onClick={() => void handleRename()}
-              >
-                重命名
-              </Button>
+              >{tr("重命名")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -166,21 +163,21 @@ export function RedisKeyActionDialogs({
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>设置 TTL</DialogTitle>
+            <DialogTitle>{tr("设置 TTL")}</DialogTitle>
             <DialogContent>
               <div className={styles.row}>
-                <Field label="时长">
+                <Field label={tr("时长")}>
                   <Input
                     style={{ width: 120 }}
                     value={ttlValue}
                     onChange={(_, data) => setTtlValue(data.value)}
                   />
                 </Field>
-                <Field label="单位">
+                <Field label={tr("单位")}>
                   <Dropdown
                     style={{ minWidth: 110 }}
                     selectedOptions={[ttlUnit]}
-                    value={TTL_UNITS.find((unit) => unit.value === ttlUnit)?.label ?? "小时"}
+                    value={TTL_UNITS.find((unit) => unit.value === ttlUnit)?.label ?? tr("小时")}
                     onOptionSelect={(_, data) => setTtlUnit(data.optionValue ?? "3600")}
                   >
                     {TTL_UNITS.map((unit) => (
@@ -191,15 +188,11 @@ export function RedisKeyActionDialogs({
                   </Dropdown>
                 </Field>
               </div>
-              <div className={styles.note}>不填时长可直接「设为永久」。</div>
+              <div className={styles.note}>{tr("不填时长可直接「设为永久」。")}</div>
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={onClose}>
-                取消
-              </Button>
-              <Button disabled={readOnly || busy} onClick={() => void handleTtl(null)}>
-                设为永久
-              </Button>
+              <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
+              <Button disabled={readOnly || busy} onClick={() => void handleTtl(null)}>{tr("设为永久")}</Button>
               <Button
                 appearance="primary"
                 disabled={readOnly || busy || !(Number(ttlValue) > 0)}
@@ -207,9 +200,7 @@ export function RedisKeyActionDialogs({
                   const seconds = Number(ttlValue) * Number(ttlUnit);
                   void handleTtl(Math.round(seconds * 1000));
                 }}
-              >
-                保存
-              </Button>
+              >{tr("保存")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -223,17 +214,11 @@ export function RedisKeyActionDialogs({
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>删除键</DialogTitle>
-            <DialogContent>
-              确定要删除键「{keyName}」吗？该操作不可恢复。
-            </DialogContent>
+            <DialogTitle>{tr("删除键")}</DialogTitle>
+            <DialogContent>{tr("确定要删除键「")}{keyName}{tr("」吗？该操作不可恢复。")}</DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={onClose}>
-                取消
-              </Button>
-              <Button appearance="primary" disabled={readOnly || busy} onClick={() => void handleDelete()}>
-                删除
-              </Button>
+              <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
+              <Button appearance="primary" disabled={readOnly || busy} onClick={() => void handleDelete()}>{tr("删除")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>

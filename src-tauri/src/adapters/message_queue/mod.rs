@@ -31,7 +31,7 @@ impl MessageQueueAdapter {
                     kafka::connect(p),
                 )
                 .await
-                .map_err(|_| invalid("Kafka 连接超时，请检查广播地址和认证"))??,
+                .map_err(|_| invalid(crate::i18n::tr!("Kafka 连接超时，请检查广播地址和认证")))??,
             )
         } else {
             Client::Http(http::Http::connect(p).await?)
@@ -52,9 +52,9 @@ impl MessageQueueAdapter {
             .filter(|v| !v.is_empty())
             .map(str::to_owned)
             .or_else(|| scopes.first().cloned())
-            .ok_or_else(|| invalid("当前账号没有可访问的命名空间"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("当前账号没有可访问的命名空间")))?;
         if !scopes.contains(&scope) {
-            return Err(invalid("命名空间不存在或当前账号无权访问"));
+            return Err(invalid(crate::i18n::tr!("命名空间不存在或当前账号无权访问")));
         }
         let mut objects = match &self.client {
             Client::Kafka(c) => kafka::objects(c).await?,
@@ -116,11 +116,11 @@ impl MessageQueueAdapter {
         if self.engine == Engine::Rabbitmq {
             if let Client::Http(h) = &self.client {
                 if !rabbit::scopes(h).await?.iter().any(|s| s == scope) {
-                    return Err(invalid("VHost 不存在或无权访问"));
+                    return Err(invalid(crate::i18n::tr!("VHost 不存在或无权访问")));
                 }
             }
         } else if scope != "cluster" {
-            return Err(invalid("消息引擎命名空间无效"));
+            return Err(invalid(crate::i18n::tr!("消息引擎命名空间无效")));
         }
         Ok(())
     }
@@ -128,7 +128,7 @@ impl MessageQueueAdapter {
         name(&r.name)?;
         self.validate_scope(&r.scope).await?;
         if !(1..=200).contains(&r.limit) {
-            return Err(invalid("一次读取数量范围为 1～200"));
+            return Err(invalid(crate::i18n::tr!("一次读取数量范围为 1～200")));
         }
         match &self.client {
             Client::Kafka(c) => kafka::read(c, r).await,
@@ -140,13 +140,13 @@ impl MessageQueueAdapter {
         name(&m.name)?;
         self.validate_scope(&m.scope).await?;
         if !["create", "delete", "purge", "bind", "publish"].contains(&m.action.as_str()) {
-            return Err(invalid("不支持的消息系统操作"));
+            return Err(invalid(crate::i18n::tr!("不支持的消息系统操作")));
         }
         if m.properties_json
             .as_ref()
             .is_some_and(|s| s.len() > 64 * 1024)
         {
-            return Err(invalid("属性最大 64 KiB"));
+            return Err(invalid(crate::i18n::tr!("属性最大 64 KiB")));
         }
         match &self.client {
             Client::Kafka(c) => kafka::mutate(c, m).await,
@@ -163,46 +163,47 @@ fn mq_info(section: &str, key: &str, value: String) -> InfoEntry {
 }
 
 fn rabbit_overview_metrics(result: &Value) -> Vec<InfoEntry> {
-    let mut entries = vec![mq_info("消息系统", "连接类型", "RabbitMQ · 管理 API".into())];
-    for (key, label) in [("rabbitmq_version", "版本"), ("management_version", "管理插件版本"), ("node", "当前节点"), ("cluster_name", "集群")] {
+    let mut entries = vec![mq_info(crate::i18n::tr!("消息系统"), crate::i18n::tr!("连接类型"), crate::i18n::tr!("RabbitMQ · 管理 API").into())];
+    for (key, label) in [("rabbitmq_version", crate::i18n::tr!("版本")), ("management_version", crate::i18n::tr!("管理插件版本")), ("node", crate::i18n::tr!("当前节点")), ("cluster_name", crate::i18n::tr!("集群"))] {
         if let Some(value) = result[key].as_str() {
-            entries.push(mq_info("消息系统", label, value.into()));
+            entries.push(mq_info(crate::i18n::tr!("消息系统"), label, value.into()));
         }
     }
+    let before_metrics = entries.len();
     for (section, group, key, label) in [
-        ("连接", "object_totals", "connections", "可见连接数"),
-        ("连接", "object_totals", "channels", "可见通道数"),
-        ("连接", "object_totals", "consumers", "可见消费者数"),
-        ("对象统计", "object_totals", "queues", "可见队列数"),
-        ("对象统计", "object_totals", "exchanges", "可见交换机数"),
-        ("消息指标", "queue_totals", "messages", "可见消息总数"),
-        ("消息指标", "queue_totals", "messages_ready", "待投递消息数"),
-        ("消息指标", "queue_totals", "messages_unacknowledged", "未确认消息数"),
-        ("消息指标", "message_stats", "publish", "累计发布消息数"),
-        ("消息指标", "message_stats", "ack", "累计确认消息数"),
+        (crate::i18n::tr!("连接"), "object_totals", "connections", crate::i18n::tr!("可见连接数")),
+        (crate::i18n::tr!("连接"), "object_totals", "channels", crate::i18n::tr!("可见通道数")),
+        (crate::i18n::tr!("连接"), "object_totals", "consumers", crate::i18n::tr!("可见消费者数")),
+        (crate::i18n::tr!("对象统计"), "object_totals", "queues", crate::i18n::tr!("可见队列数")),
+        (crate::i18n::tr!("对象统计"), "object_totals", "exchanges", crate::i18n::tr!("可见交换机数")),
+        (crate::i18n::tr!("消息指标"), "queue_totals", "messages", crate::i18n::tr!("可见消息总数")),
+        (crate::i18n::tr!("消息指标"), "queue_totals", "messages_ready", crate::i18n::tr!("待投递消息数")),
+        (crate::i18n::tr!("消息指标"), "queue_totals", "messages_unacknowledged", crate::i18n::tr!("未确认消息数")),
+        (crate::i18n::tr!("消息指标"), "message_stats", "publish", crate::i18n::tr!("累计发布消息数")),
+        (crate::i18n::tr!("消息指标"), "message_stats", "ack", crate::i18n::tr!("累计确认消息数")),
     ] {
         let value = &result[group][key];
         if value.is_number() {
             entries.push(mq_info(section, label, value.to_string()));
         }
     }
-    if !entries.iter().any(|entry| matches!(entry.section.as_str(), "连接" | "对象统计" | "消息指标")) {
-        entries.push(mq_info("消息指标", "可见统计", "服务未返回可见统计，请检查统计配置与账号权限".into()));
+    if entries.len() == before_metrics {
+        entries.push(mq_info(crate::i18n::tr!("消息指标"), crate::i18n::tr!("可见统计"), crate::i18n::tr!("服务未返回可见统计，请检查统计配置与账号权限").into()));
     }
     entries
 }
 
 fn rocket_overview_metrics(result: &Value) -> Vec<InfoEntry> {
     let cluster = result.get("clusterInfo").unwrap_or(result);
-    let mut entries = vec![mq_info("消息系统", "连接类型", "RocketMQ · Dashboard 2.x".into())];
+    let mut entries = vec![mq_info(crate::i18n::tr!("消息系统"), crate::i18n::tr!("连接类型"), "RocketMQ · Dashboard 2.x".into())];
     if let Some(clusters) = cluster["clusterAddrTable"].as_object() {
-        entries.push(mq_info("集群", "可见集群数", clusters.len().to_string()));
+        entries.push(mq_info(crate::i18n::tr!("集群"), crate::i18n::tr!("可见集群数"), clusters.len().to_string()));
     }
     if let Some(brokers) = cluster["brokerAddrTable"].as_object() {
-        entries.push(mq_info("集群", "可见 Broker 组数", brokers.len().to_string()));
+        entries.push(mq_info(crate::i18n::tr!("集群"), crate::i18n::tr!("可见 Broker 组数"), brokers.len().to_string()));
     }
     if entries.len() == 1 {
-        entries.push(mq_info("集群", "可见统计", "Dashboard 未返回可见集群统计".into()));
+        entries.push(mq_info(crate::i18n::tr!("集群"), crate::i18n::tr!("可见统计"), crate::i18n::tr!("Dashboard 未返回可见集群统计").into()));
     }
     entries
 }
@@ -250,7 +251,7 @@ mod server_overview_tests {
 }
 
 fn unsupported() -> AppError {
-    invalid("消息队列使用消息工作区，不支持 SQL、表结构或数据库同步操作")
+    invalid(crate::i18n::tr!("消息队列使用消息工作区，不支持 SQL、表结构或数据库同步操作"))
 }
 #[async_trait]
 impl DbAdapter for MessageQueueAdapter {
@@ -286,7 +287,7 @@ impl DbAdapter for MessageQueueAdapter {
     }
     async fn server_version(&self) -> AppResult<String> {
         Ok(match &self.client {
-            Client::Kafka(_) => "Kafka · 原生协议".into(),
+            Client::Kafka(_) => crate::i18n::tr!("Kafka · 原生协议").into(),
             Client::Http(h) if self.engine == Engine::Rabbitmq => h
                 .request(reqwest::Method::GET, &["api", "overview"], &[], None)
                 .await?["rabbitmq_version"]
@@ -328,9 +329,9 @@ impl DbAdapter for MessageQueueAdapter {
                 let topics = client.list_topics().await.map_err(kafka::error)?;
                 let partitions: usize = topics.iter().map(|topic| topic.partitions.len()).sum();
                 Ok(vec![
-                    mq_info("消息系统", "连接类型", "Kafka · 原生协议".into()),
-                    mq_info("对象统计", "可见 Topic 数", topics.len().to_string()),
-                    mq_info("对象统计", "可见分区数", partitions.to_string()),
+                    mq_info(crate::i18n::tr!("消息系统"), crate::i18n::tr!("连接类型"), crate::i18n::tr!("Kafka · 原生协议").into()),
+                    mq_info(crate::i18n::tr!("对象统计"), crate::i18n::tr!("可见 Topic 数"), topics.len().to_string()),
+                    mq_info(crate::i18n::tr!("对象统计"), crate::i18n::tr!("可见分区数"), partitions.to_string()),
                 ])
             }
             Client::Http(http) if self.engine == Engine::Rabbitmq => {

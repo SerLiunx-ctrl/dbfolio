@@ -29,24 +29,24 @@ pub(super) async fn read_table(
     let tables = adapter.list_tables(database).await?;
     let matches: Vec<_> = tables.iter().filter(|t| t.name == name).collect();
     if matches.len() > 1 {
-        return Err(AppError::InvalidInput(format!(
-            "表 {name} 在多个 schema 中存在，暂不支持歧义对象同步"
+        return Err(AppError::InvalidInput(crate::i18n::fmt!(
+            "表 {name} 在多个 schema 中存在，暂不支持歧义对象同步", name = name
         )));
     }
     match matches.first() {
         None => Ok(None),
         Some(t) => {
             if t.kind != TableKind::Table {
-                return Err(AppError::InvalidInput(format!(
-                    "{name} 是视图，不能按数据表同步"
+                return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                    "{name} 是视图，不能按数据表同步", name = name
                 )));
             }
             let meta = adapter
                 .introspect_table(database, t.schema.as_deref(), name)
                 .await?;
             if meta.columns.is_empty() {
-                return Err(AppError::Database(format!(
-                    "无法读取 {database}.{name} 的字段，已停止同步"
+                return Err(AppError::Database(crate::i18n::fmt!(
+                    "无法读取 {database}.{name} 的字段，已停止同步", database = database, name = name
                 )));
             }
             Ok(Some(meta))
@@ -88,14 +88,14 @@ pub(super) fn same_fk(
 pub(super) fn table_details(a: &TableMeta, b: &TableMeta) -> Vec<String> {
     let mut out = Vec::new();
     if primary_changed(a, b) {
-        out.push(format!(
+        out.push(crate::i18n::fmt!(
             "主键：目标 ({}) → 源 ({})",
             b.primary_key.join(", "),
             a.primary_key.join(", ")
         ));
     }
     if a.comment.as_deref().unwrap_or("") != b.comment.as_deref().unwrap_or("") {
-        out.push("表注释不同".into());
+        out.push(crate::i18n::tr!("表注释不同").into());
     }
     out
 }
@@ -104,14 +104,14 @@ pub(super) fn table_details(a: &TableMeta, b: &TableMeta) -> Vec<String> {
 // definition, including generated expressions and ON UPDATE, instead of losing it.
 pub(super) fn mysql_columns(meta: &TableMeta) -> AppResult<HashMap<String, String>> {
     let ddl = meta.raw_ddl.as_deref().ok_or_else(|| {
-        AppError::Database(format!(
+        AppError::Database(crate::i18n::fmt!(
             "无法读取 {} 的完整建表语句，不能保证无损结构同步",
             meta.name
         ))
     })?;
     let out = mysql_column_definitions(ddl);
     if meta.columns.iter().any(|c| !out.contains_key(&c.name)) {
-        return Err(AppError::InvalidInput(format!(
+        return Err(AppError::InvalidInput(crate::i18n::fmt!(
             "无法完整解析 {} 的字段定义，请手动处理",
             meta.name
         )));
@@ -240,7 +240,7 @@ fn statement(
 }
 fn index_sql(adapter: &dyn DbAdapter, index: &IndexMeta) -> AppResult<String> {
     if index.columns.is_empty() || index.columns.iter().any(|c| c.name.is_empty()) {
-        return Err(AppError::InvalidInput(format!(
+        return Err(AppError::InvalidInput(crate::i18n::fmt!(
             "索引 {} 含表达式或不可识别字段，需手动处理",
             index.name
         )));
@@ -251,7 +251,7 @@ fn index_sql(adapter: &dyn DbAdapter, index: &IndexMeta) -> AppResult<String> {
         .unwrap_or("BTREE")
         .to_ascii_uppercase();
     if !["BTREE", "HASH", "FULLTEXT", "SPATIAL"].contains(&method.as_str()) {
-        return Err(AppError::InvalidInput(format!("暂不支持索引方法 {method}")));
+        return Err(AppError::InvalidInput(crate::i18n::fmt!("暂不支持索引方法 {method}", method = method)));
     }
     let prefix = if method == "FULLTEXT" || method == "SPATIAL" {
         format!("{method} ")
@@ -314,7 +314,7 @@ fn fk_clause(
         {
             Ok(v)
         } else {
-            Err(AppError::InvalidInput("无法识别外键动作".into()))
+            Err(AppError::InvalidInput(crate::i18n::tr!("无法识别外键动作").into()))
         }
     };
     Ok(format!(
@@ -397,7 +397,7 @@ async fn enhance_mysql(
             t.name.clone(),
             read_table(adapter, &request.target.database, &t.name)
                 .await?
-                .ok_or_else(|| AppError::Database("目标表在检查期间消失".into()))?,
+                .ok_or_else(|| AppError::Database(crate::i18n::tr!("目标表在检查期间消失").into()))?,
         );
     }
     let mut sources = HashMap::new();
@@ -445,7 +445,7 @@ async fn enhance_mysql(
                     || o.create_indexes
                     || o.create_foreign_keys)
             {
-                return Err(AppError::InvalidInput(format!("表 {name} 含 CHECK、分区或不可见属性，当前无法无损同步，请取消选择该表并手动处理")));
+                return Err(AppError::InvalidInput(crate::i18n::fmt!("表 {name} 含 CHECK、分区或不可见属性，当前无法无损同步，请取消选择该表并手动处理", name = name)));
             }
             let definitions = mysql_columns(src)?;
             let target_definitions = tgt.map(mysql_columns).transpose()?;
@@ -462,7 +462,7 @@ async fn enhance_mysql(
                         .iter()
                         .any(|c| !final_columns.contains(&c.name))
                     {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "索引 {} 依赖未同步字段，请同时选择字段变更",
                             index.name
                         )));
@@ -473,8 +473,8 @@ async fn enhance_mysql(
                 && allowed(o, name, "primary", "")
                 && src.primary_key.iter().any(|c| !final_columns.contains(c))
             {
-                return Err(AppError::InvalidInput(format!(
-                    "表 {name} 的主键依赖未同步字段"
+                return Err(AppError::InvalidInput(crate::i18n::fmt!(
+                    "表 {name} 的主键依赖未同步字段", name = name
                 )));
             }
             let mut clauses = Vec::new();
@@ -589,7 +589,7 @@ async fn enhance_mysql(
                     items.push(statement(
                         name,
                         "alterTable",
-                        format!("更新表 {name}（字段 / 主键 / 索引 / 属性）"),
+                        crate::i18n::fmt!("更新表 {name}（字段 / 主键 / 索引 / 属性）", name = name),
                         format!("ALTER TABLE {target_ref}\n  {}", clauses.join(",\n  ")),
                     ));
                 }
@@ -685,16 +685,16 @@ async fn enhance_mysql(
                     })
                     .unwrap_or(o.drop_extra_foreign_keys);
             if affected && !selected {
-                return Err(AppError::InvalidInput(format!(
+                return Err(AppError::InvalidInput(crate::i18n::fmt!(
                     "未选表 {name} 的外键 {} 引用了待修改表 {}；请将依赖表一并选中",
-                    fk.name, fk.ref_table
+                    fk.name, fk.ref_table, name = name
                 )));
             }
             if affected || replace {
                 fk_drops.push(statement(
                     name,
                     "dropForeignKey",
-                    format!("暂时移除外键 {}", fk.name),
+                    crate::i18n::fmt!("暂时移除外键 {}", fk.name),
                     format!(
                         "ALTER TABLE {} DROP FOREIGN KEY {}",
                         table_ref(adapter, &request.target.database, None, name),
@@ -718,14 +718,14 @@ async fn enhance_mysql(
                         && request.tables.contains(&fk.ref_table)
                         && o.drop_missing_tables
                     {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "外键 {} 仍引用待删除表 {}，请先处理此依赖",
                             fk.name, fk.ref_table
                         )));
                     }
                     let columns = final_columns(src, Some(tgt), o);
                     if restore.columns.iter().any(|c| !columns.contains(c)) {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "外键 {} 依赖将被删除的字段，请同时处理外键",
                             restore.name
                         )));
@@ -739,7 +739,7 @@ async fn enhance_mysql(
                         && request.tables.contains(&restore.ref_table)
                         && restore.ref_columns.iter().any(|c| !ref_columns.contains(c))
                     {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "外键 {} 依赖未同步或将被删除的引用字段",
                             restore.name
                         )));
@@ -747,7 +747,7 @@ async fn enhance_mysql(
                     fk_adds.push(statement(
                         name,
                         "addForeignKey",
-                        format!("恢复外键 {}", fk.name),
+                        crate::i18n::fmt!("恢复外键 {}", fk.name),
                         format!(
                             "ALTER TABLE {} ADD {}",
                             table_ref(adapter, &request.target.database, None, name),
@@ -778,7 +778,7 @@ async fn enhance_mysql(
                     fk_adds.push(statement(
                         name,
                         "addForeignKey",
-                        format!("添加外键 {}", fk.name),
+                        crate::i18n::fmt!("添加外键 {}", fk.name),
                         format!(
                             "ALTER TABLE {} ADD {}",
                             table_ref(adapter, &request.target.database, None, name),
@@ -803,7 +803,7 @@ async fn enhance_mysql(
                     }
                     let columns = final_columns(Some(src), targets.get(name), o);
                     if fk.columns.iter().any(|c| !columns.contains(c)) {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "外键 {} 依赖未同步字段",
                             fk.name
                         )));
@@ -816,7 +816,7 @@ async fn enhance_mysql(
                     let will_exist = targets.contains_key(&fk.ref_table)
                         || (o.create_missing_tables && sources.contains_key(&fk.ref_table));
                     if local && !will_exist {
-                        return Err(AppError::InvalidInput(format!(
+                        return Err(AppError::InvalidInput(crate::i18n::fmt!(
                             "外键 {} 引用的表 {} 在目标不存在，请一并选中创建",
                             fk.name, fk.ref_table
                         )));
@@ -834,7 +834,7 @@ async fn enhance_mysql(
 
 pub async fn prepare(state: &AppState, request: &SchemaSyncRequest) -> AppResult<SchemaPlan> {
     if request.tables.is_empty() {
-        return Err(AppError::InvalidInput("请选择需要同步的表".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请选择需要同步的表").into()));
     }
     if request
         .tables
@@ -843,12 +843,12 @@ pub async fn prepare(state: &AppState, request: &SchemaSyncRequest) -> AppResult
         .len()
         != request.tables.len()
     {
-        return Err(AppError::InvalidInput("同步表列表包含重复对象".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("同步表列表包含重复对象").into()));
     }
     let pair = connect_pair(state, &request.source, &request.target).await?;
     if pair.engine != Engine::Mysql && !request.options.excluded_changes.is_empty() {
         return Err(AppError::InvalidInput(
-            "逐项排除结构差异目前仅支持 MySQL，请清空排除项或使用结构选项".into(),
+            crate::i18n::tr!("逐项排除结构差异目前仅支持 MySQL，请清空排除项或使用结构选项").into(),
         ));
     }
     let before = fingerprint(&pair, request).await?;
@@ -872,7 +872,7 @@ pub async fn prepare(state: &AppState, request: &SchemaSyncRequest) -> AppResult
                 read_table(pair.target.as_ref(), &request.target.database, name).await?,
             ) {
                 if a.primary_key != b.primary_key {
-                    statements.push(warning(name, "主键变更目前仅支持 MySQL 自动同步"));
+                    statements.push(warning(name, crate::i18n::tr!("主键变更目前仅支持 MySQL 自动同步")));
                 }
                 for i in diff_indexes(&a, &b)
                     .into_iter()
@@ -880,7 +880,7 @@ pub async fn prepare(state: &AppState, request: &SchemaSyncRequest) -> AppResult
                 {
                     if i.status == "different" || i.status == "onlyTarget" {
                         statements
-                            .push(warning(name, format!("{} 的变更或删除需手动处理", i.name)));
+                            .push(warning(name, crate::i18n::fmt!("{} 的变更或删除需手动处理", i.name)));
                     }
                 }
             }
@@ -899,7 +899,7 @@ pub async fn prepare(state: &AppState, request: &SchemaSyncRequest) -> AppResult
     let after = fingerprint(&pair, request).await?;
     if before != after {
         return Err(AppError::InvalidInput(
-            "生成计划期间表结构发生变化，请重新预览".into(),
+            crate::i18n::tr!("生成计划期间表结构发生变化，请重新预览").into(),
         ));
     }
     let warnings = statements
@@ -970,21 +970,21 @@ pub async fn execute(
         .lock()
         .await
         .remove(id)
-        .ok_or_else(|| AppError::InvalidInput("同步计划已使用或过期，请重新预览".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("同步计划已使用或过期，请重新预览").into()))?;
     if stored.created.elapsed() > Duration::from_secs(1800) {
-        return Err(AppError::InvalidInput("同步计划已过期，请重新预览".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("同步计划已过期，请重新预览").into()));
     }
     let mut selected = selected.to_vec();
     selected.sort_unstable();
     selected.dedup();
     if selected.is_empty() || selected.iter().any(|i| *i >= stored.plan.statements.len()) {
-        return Err(AppError::InvalidInput("请选择有效同步操作".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请选择有效同步操作").into()));
     }
     for group in &stored.plan.groups {
         let count = group.iter().filter(|i| selected.contains(i)).count();
         if count != 0 && count != group.len() {
             return Err(AppError::InvalidInput(
-                "存在相互依赖的操作，请完整选择操作组".into(),
+                crate::i18n::tr!("存在相互依赖的操作，请完整选择操作组").into(),
             ));
         }
     }
@@ -993,7 +993,7 @@ pub async fn execute(
     let pair = connect_pair(state, &stored.request.source, &stored.request.target).await?;
     if fingerprint(&pair, &stored.request).await? != stored.snapshot {
         return Err(AppError::InvalidInput(
-            "源或目标结构已变化，原计划未执行，请重新对比并预览".into(),
+            crate::i18n::tr!("源或目标结构已变化，原计划未执行，请重新对比并预览").into(),
         ));
     }
     let mut result = SchemaExecuteResult {
@@ -1018,12 +1018,12 @@ pub async fn execute(
                 crate::tasks::progress(
                     result.executed as u64,
                     Some(selected.len() as u64),
-                    format!("{}；已执行语句保留", s.description),
+                    crate::i18n::fmt!("{}；已执行语句保留", s.description),
                 );
             }
             Err(e) => {
                 result.failed = 1;
-                result.error = Some(format!(
+                result.error = Some(crate::i18n::fmt!(
                     "{}：{}。已成功 {} 条；请检查目标结构后重新预览，已执行操作不会自动撤销。",
                     s.description, e, result.executed
                 ));

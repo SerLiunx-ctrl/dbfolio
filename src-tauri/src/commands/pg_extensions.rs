@@ -89,12 +89,12 @@ async fn pool(
     write: bool,
 ) -> AppResult<PgPool> {
     if database.trim().is_empty() {
-        return Err(AppError::InvalidInput("请选择数据库".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请选择数据库").into()));
     }
     let session = state.local.get_session(session_id).await?;
     database_access::check(session.allowed_databases.as_deref(), database)?;
     if write && session.read_only {
-        return Err(AppError::ReadOnly("只读会话不能变更扩展".into()));
+        return Err(AppError::ReadOnly(crate::i18n::tr!("只读会话不能变更扩展").into()));
     }
     state
         .connected(session_id)
@@ -139,8 +139,8 @@ pub struct Preview {
 }
 
 fn statement(item: &Extension, change: &Change) -> AppResult<String> {
-    let denied = || AppError::InvalidInput("当前用户没有此操作所需的数据库或扩展权限".into());
-    let stale = || AppError::InvalidInput("扩展版本或可用更新已变化，请刷新列表".into());
+    let denied = || AppError::InvalidInput(crate::i18n::tr!("当前用户没有此操作所需的数据库或扩展权限").into());
+    let stale = || AppError::InvalidInput(crate::i18n::tr!("扩展版本或可用更新已变化，请刷新列表").into());
     if item.installed_version != change.installed_version {
         return Err(stale());
     }
@@ -182,7 +182,7 @@ async fn checked_sql(conn: &mut PgConnection, change: &Change) -> AppResult<Stri
     let item = catalog(conn, Some(&change.name))
         .await?
         .pop()
-        .ok_or_else(|| AppError::NotFound("服务器目录中未找到该扩展，请刷新列表".into()))?;
+        .ok_or_else(|| AppError::NotFound(crate::i18n::tr!("服务器目录中未找到该扩展，请刷新列表").into()))?;
     statement(&item, change)
 }
 

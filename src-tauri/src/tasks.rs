@@ -18,14 +18,14 @@ impl TaskRegistry {
     pub fn begin(&self, id: String) -> AppResult<()> {
         let mut tasks = self.0.lock().unwrap();
         if tasks.contains_key(&id) || tasks.len() >= 100 {
-            return Err(AppError::InvalidInput("任务重复或运行中任务过多".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("任务重复或运行中任务过多").into()));
         }
         tasks.insert(id, Arc::new(Mutex::new(Progress::default())));
         Ok(())
     }
     pub fn cancel(&self, id: &str) -> AppResult<()> {
         let tasks = self.0.lock().unwrap();
-        let task = tasks.get(id).ok_or_else(|| AppError::NotFound("任务已结束".into()))?;
+        let task = tasks.get(id).ok_or_else(|| AppError::NotFound(crate::i18n::tr!("任务已结束").into()))?;
         task.lock().unwrap().cancel_requested = true;
         Ok(())
     }
@@ -35,7 +35,7 @@ impl TaskRegistry {
     pub async fn scope<T>(&self, id: Option<String>, work: impl Future<Output = AppResult<T>>) -> AppResult<T> {
         let Some(id) = id else { return work.await; };
         let task = self.0.lock().unwrap().get(&id).cloned()
-            .ok_or_else(|| AppError::NotFound("任务未登记".into()))?;
+            .ok_or_else(|| AppError::NotFound(crate::i18n::tr!("任务未登记").into()))?;
         CURRENT.scope(task, async { checkpoint()?; work.await }).await
     }
 }
@@ -49,7 +49,7 @@ fn note(message: impl Into<String>) {
 }
 pub fn cancelled() -> bool { CURRENT.try_with(|p| p.lock().unwrap().cancel_requested).unwrap_or(false) }
 pub fn checkpoint() -> AppResult<()> {
-    if cancelled() { Err(AppError::Cancelled("任务已取消；未开始的操作已停止，已完成的操作不会自动撤销".into())) } else { Ok(()) }
+    if cancelled() { Err(AppError::Cancelled(crate::i18n::tr!("任务已取消；未开始的操作已停止，已完成的操作不会自动撤销").into())) } else { Ok(()) }
 }
 
 /// 仅取消这个请求持有的查询连接，不通过会话查找“最后一条查询”。
@@ -58,7 +58,7 @@ pub async fn query<T>(adapter: &dyn crate::adapters::DbAdapter, ctx: &crate::ada
     checkpoint()?;
     let seconds=adapter.query_timeout_secs();
     let work = async { tokio::time::timeout(std::time::Duration::from_secs(seconds), work).await
-        .map_err(|_| AppError::Database(format!("读取超过 {seconds} 秒，已停止等待；服务器执行结果需重新确认，不会自动重试")))? };
+        .map_err(|_| AppError::Database(crate::i18n::fmt!("读取超过 {seconds} 秒，已停止等待；服务器执行结果需重新确认，不会自动重试", seconds = seconds)))? };
     tokio::pin!(work);
     let mut timer = tokio::time::interval(std::time::Duration::from_millis(100));
     let mut attempted = false;
@@ -66,7 +66,7 @@ pub async fn query<T>(adapter: &dyn crate::adapters::DbAdapter, ctx: &crate::ada
     loop {
         tokio::select! {
             result = &mut work => return match result {
-                Err(_) if stopped => Err(AppError::Cancelled("查询已取消".into())),
+                Err(_) if stopped => Err(AppError::Cancelled(crate::i18n::tr!("查询已取消").into())),
                 other => other,
             },
             _ = timer.tick(), if !attempted => {
@@ -75,14 +75,14 @@ pub async fn query<T>(adapter: &dyn crate::adapters::DbAdapter, ctx: &crate::ada
                     let conn_id = *ctx.conn_id.lock().await;
                     if conn_id.is_none() && adapter.engine() == crate::meta::Engine::Sqlite {
                         attempted = true;
-                        note("SQLite 当前查询无法立即中断，正在等待结果；后续批次将停止");
+                        note(crate::i18n::tr!("SQLite 当前查询无法立即中断，正在等待结果；后续批次将停止"));
                     }
                     if let Some(id) = conn_id {
                         attempted = true;
                         match tokio::time::timeout(std::time::Duration::from_secs(5), adapter.cancel(id)).await {
                             Ok(Ok(())) => stopped = true,
-                            Ok(Err(error)) => note(format!("取消未生效：{error}；等待查询结果")),
-                            Err(_) => note("取消请求超时；等待查询结果确认"),
+                            Ok(Err(error)) => note(crate::i18n::fmt!("取消未生效：{error}；等待查询结果", error = error)),
+                            Err(_) => note(crate::i18n::tr!("取消请求超时；等待查询结果确认")),
                         }
                     }
                 }

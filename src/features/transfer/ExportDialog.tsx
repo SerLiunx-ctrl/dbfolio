@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../../i18n";
 import {InfoHint} from '../../common/InfoHint';
 import { TaskActivity } from "../../app/TaskActivity";
 import {
@@ -110,9 +111,9 @@ export function ExportDialog({
         includeHeader,
       });
       setResult(outcome);
-      notify.success("导出完成", `${outcome.rows} 行 → ${outcome.path}`);
+      notify.success(tr("导出完成"), tr("{0} 行 → {1}", outcome.rows, outcome.path));
     } catch (error) {
-      notify.error(error, "导出失败");
+      notify.error(error, tr("导出失败"));
     } finally {
       setBusy(false);
     }
@@ -130,21 +131,21 @@ export function ExportDialog({
     >
       <DialogSurface style={{ maxWidth: "480px" }}>
         <DialogBody>
-          <DialogTitle>导出数据</DialogTitle>
+          <DialogTitle>{tr("导出数据")}</DialogTitle>
           <DialogContent>
             <TaskActivity kind="导出" sessionId={sessionId} />
             {result ? (
               <div className={styles.done}>
-                <div>已导出 {result.rows.toLocaleString()} 行</div>
+                <div>{tr("已导出 {0} 行",result.rows.toLocaleString(appLanguage))}</div>
                 <div>{result.path}</div>
                 {result.integerTextColumns?.length > 0 && (
-                  <div>以下列中超过 15 位的整数已按文本保存，以保留精度：{result.integerTextColumns.join("、")}</div>
+                  <div>{tr("以下列中超过 15 位的整数已按文本保存，以保留精度：")}{result.integerTextColumns.join(tr("、"))}</div>
                 )}
               </div>
             ) : (
               <div className={styles.form}>
                 <div className={styles.row}>
-                  <Field label="格式">
+                  <Field label={tr("格式")}>
                     <Dropdown
                       selectedOptions={[format]}
                       value={current.label}
@@ -161,32 +162,29 @@ export function ExportDialog({
                       ))}
                     </Dropdown>
                   </Field>
-                  <Field label="范围">
+                  <Field label={tr("范围")}>
                     <Dropdown
                       selectedOptions={[scope]}
-                      value={scope === "all" ? "全部数据" : "当前页"}
+                      value={scope === "all" ? tr("全部数据") : tr("当前页")}
                       onOptionSelect={(_, data) => {
                         if (data.optionValue) {
                           setScope(data.optionValue as "page" | "all");
                         }
                       }}
                     >
-                      <Option value="all">全部数据</Option>
-                      <Option value="page">当前页</Option>
+                      <Option value="all">{tr("全部数据")}</Option>
+                      <Option value="page">{tr("当前页")}</Option>
                     </Dropdown>
                   </Field>
                 </div>
                 {format === "csv" && (
                   <Checkbox
-                    label="包含表头（首行）"
+                    label={tr("包含表头（首行）")}
                     checked={includeHeader}
                     onChange={(_, data) => setIncludeHeader(Boolean(data.checked))}
                   />
                 )}
-                <InfoHint label="导出方式说明">
-                  全部数据会分批查询（每批 5000 行）并流式写入文件，适合中大表导出；
-                  Excel 大文件会占用较多内存。
-                </InfoHint>
+                <InfoHint label={tr("导出方式说明")}>{tr("全部数据会分批查询（每批 5000 行）并流式写入文件，适合中大表导出； Excel 大文件会占用较多内存。")}</InfoHint>
               </div>
             )}
           </DialogContent>
@@ -199,32 +197,24 @@ export function ExportDialog({
                   onClick={() => {
                     revealItemInDir(result.path).catch(() => {});
                   }}
-                >
-                  打开所在文件夹
-                </Button>
+                >{tr("打开所在文件夹")}</Button>
                 <Button
                   appearance="primary"
                   onClick={() => {
                     setResult(null);
                     onClose();
                   }}
-                >
-                  完成
-                </Button>
+                >{tr("完成")}</Button>
               </>
             ) : (
               <>
-                <Button appearance="secondary" onClick={onClose} disabled={busy}>
-                  取消
-                </Button>
+                <Button appearance="secondary" onClick={onClose} disabled={busy}>{tr("取消")}</Button>
                 <Button
                   appearance="primary"
                   disabled={busy}
                   icon={busy ? <Spinner size="tiny" /> : undefined}
                   onClick={() => void handleExport()}
-                >
-                  导出
-                </Button>
+                >{tr("导出")}</Button>
               </>
             )}
           </DialogActions>

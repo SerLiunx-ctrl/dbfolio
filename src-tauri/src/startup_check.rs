@@ -9,16 +9,16 @@ pub fn prepare() -> std::io::Result<()> {
         return Ok(());
     }
     if args.len() != 3 {
-        return Err(std::io::Error::other("启动验收需要指定独立的新目录"));
+        return Err(std::io::Error::other(crate::i18n::tr!("启动验收需要指定独立的新目录")));
     }
     let path = PathBuf::from(&args[2]);
     if !path.is_absolute() {
-        return Err(std::io::Error::other("启动验收目录必须为绝对路径"));
+        return Err(std::io::Error::other(crate::i18n::tr!("启动验收目录必须为绝对路径")));
     }
     // create_dir 拒绝已有目录，防止验收误用用户配置。
     std::fs::create_dir(&path)?;
     let path = path.canonicalize()?;
-    PROFILE.set(path).map_err(|_| std::io::Error::other("启动验收重复初始化"))
+    PROFILE.set(path).map_err(|_| std::io::Error::other(crate::i18n::tr!("启动验收重复初始化")))
 }
 
 pub fn profile() -> Option<&'static Path> {

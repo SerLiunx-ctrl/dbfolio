@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { newTableState, type CreateTableState } from '../features/table/createTableDraft';
 import type { Engine } from '../ipc/types';
 import type { SqlExportDraft } from "../features/transfer/sqlExportModel";
@@ -134,47 +135,47 @@ interface TabState {
 
 export const useTabStore = create<TabState>((set, get) => ({
   setTableKind:(id,objectKind)=>{if(get().tabs.some(t=>t.id===id&&t.kind==="table"&&t.objectKind!==objectKind))set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="table"?{...t,objectKind}:t)});},
-  openMessageQueue:(sessionId,scope,name='',objectKind='topic')=>{const old=get().tabs.find(t=>t.kind==='messageQueue'&&t.sessionId===sessionId&&t.database===scope&&t.name===name&&t.objectKind===objectKind);if(old){set({activeId:old.id});}else{const tab:MessageQueueTab={id:nextId('mq'),kind:'messageQueue',sessionId,database:scope,name,objectKind,title:name||'消息系统'};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
+  openMessageQueue:(sessionId,scope,name='',objectKind='topic')=>{const old=get().tabs.find(t=>t.kind==='messageQueue'&&t.sessionId===sessionId&&t.database===scope&&t.name===name&&t.objectKind===objectKind);if(old){set({activeId:old.id});}else{const tab:MessageQueueTab={id:nextId('mq'),kind:'messageQueue',sessionId,database:scope,name,objectKind,title:name||tr("消息系统")};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
   openPgExtensions: (sessionId, database) => {
     const existing = get().tabs.find(t => t.kind === "pgExtensions" && t.sessionId === sessionId && t.database === database);
     if (existing) set({activeId: existing.id});
     else {
-      const tab: PgExtensionsTab = {id: nextId("pg-extensions"), kind:"pgExtensions", sessionId, database, title:"扩展 · "+database};
+      const tab: PgExtensionsTab = {id: nextId("pg-extensions"), kind:"pgExtensions", sessionId, database, title:tr("扩展 · ")+database};
       set({tabs:[...get().tabs, tab], activeId:tab.id});
     }
     window.dispatchEvent(new Event("dw:show-workspace"));
   },
-  openDictionary:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='dictionary'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('dictionary-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});}else{const tab:DictionaryTab={id:nextId('dictionary'),kind:'dictionary',sessionId,database,title:'数据字典 · '+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
-  openEr:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='er'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('er-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});return;}const tab:ErTab={id:nextId('er'),kind:'er',sessionId,database,title:'关系图 · '+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});},
+  openDictionary:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='dictionary'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('dictionary-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});}else{const tab:DictionaryTab={id:nextId('dictionary'),kind:'dictionary',sessionId,database,title:tr("数据字典 · ")+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});}window.dispatchEvent(new Event('dw:show-workspace'));},
+  openEr:(sessionId,database,focus)=>{const old=get().tabs.find(t=>t.kind==='er'&&t.sessionId===sessionId&&t.database===database);const nextFocus=focus?{...focus,token:nextId('er-focus')}:undefined;if(old){set({activeId:old.id,...(nextFocus?{tabs:get().tabs.map(t=>t.id===old.id?{...t,focus:nextFocus}:t)}:{})});return;}const tab:ErTab={id:nextId('er'),kind:'er',sessionId,database,title:tr("关系图 · ")+database,focus:nextFocus};set({tabs:[...get().tabs,tab],activeId:tab.id});},
   openTriggers:(sessionId,database,table,schema)=>{
     const old=get().tabs.find(t=>t.kind==='triggers'&&t.sessionId===sessionId&&t.database===database&&t.table===table&&(t.schema??null)===(schema??null));
     if(old)set({activeId:old.id});
-    else{const tab:TriggerTab={id:nextId('triggers'),kind:'triggers',sessionId,database,table,schema,title:'触发器 · '+database+(table?'.'+(schema?schema+'.':'')+table:'')};set({tabs:[...get().tabs,tab],activeId:tab.id});}
+    else{const tab:TriggerTab={id:nextId('triggers'),kind:'triggers',sessionId,database,table,schema,title:tr("触发器 · ")+database+(table?'.'+(schema?schema+'.':'')+table:'')};set({tabs:[...get().tabs,tab],activeId:tab.id});}
     window.dispatchEvent(new Event('dw:show-workspace'));
   },
-  openCreateTable:(sessionId,database,engine)=>{if(!['mysql','postgres','sqlite','dameng'].includes(engine))return;const id=nextId('create-table');set({tabs:[...get().tabs,{id,kind:'createTable',sessionId,database,title:'新建表*',draft:newTableState(engine)}],activeId:id});window.dispatchEvent(new Event('dw:show-workspace'));},
+  openCreateTable:(sessionId,database,engine)=>{if(!['mysql','postgres','sqlite','dameng'].includes(engine))return;const id=nextId('create-table');set({tabs:[...get().tabs,{id,kind:'createTable',sessionId,database,title:tr("新建表*"),draft:newTableState(engine)}],activeId:id});window.dispatchEvent(new Event('dw:show-workspace'));},
   updateCreateTable:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==='createTable'?{...t,draft}:t)}),
   finishCreateTable:(id,table,schema)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==='createTable'?{id:t.id,kind:'table',sessionId:t.sessionId,database:t.database,table,schema,title:table,view:'info'}:t)}),
-  openMysqlTool:(sessionId,database,mode,table)=>{const id=nextId('mysql-tool');set({tabs:[...get().tabs,{id,kind:'mysqlTool',sessionId,database,mode,table,title:mode==='import'?'SQL 导入':'数据库对象'+(database?' · '+database:'')}],activeId:id});window.dispatchEvent(new Event('dw:show-workspace'));},
-  openSqlExport:(draft)=>{const id=nextId("sql-export");set({tabs:[...get().tabs,{id,kind:"sqlExport",sessionId:"",database:"",title:"SQL 导出",draft}],activeId:id});return id;},
-  updateSqlExport:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sqlExport"?{...t,draft,title:"SQL 导出"+(draft.database?" · "+draft.database:"")}:t)}),
-  openSync:()=>{const id=nextId("sync");set({tabs:[...get().tabs,{id,kind:"sync",sessionId:"",database:"",title:"数据同步"}],activeId:id});return id;},
-  updateSync:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sync"?{...t,draft,title:"同步 · "+(draft.sourceDb||"源")+" → "+(draft.targetDb||"目标")}:t)}),
+  openMysqlTool:(sessionId,database,mode,table)=>{const id=nextId('mysql-tool');set({tabs:[...get().tabs,{id,kind:'mysqlTool',sessionId,database,mode,table,title:mode==='import'?tr("SQL 导入"):tr("数据库对象")+(database?' · '+database:'')}],activeId:id});window.dispatchEvent(new Event('dw:show-workspace'));},
+  openSqlExport:(draft)=>{const id=nextId("sql-export");set({tabs:[...get().tabs,{id,kind:"sqlExport",sessionId:"",database:"",title:tr("SQL 导出"),draft}],activeId:id});return id;},
+  updateSqlExport:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sqlExport"?{...t,draft,title:tr("SQL 导出")+(draft.database?" · "+draft.database:"")}:t)}),
+  openSync:()=>{const id=nextId("sync");set({tabs:[...get().tabs,{id,kind:"sync",sessionId:"",database:"",title:tr("数据同步")}],activeId:id});return id;},
+  updateSync:(id,draft)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="sync"?{...t,draft,title:tr("同步 · ")+(draft.sourceDb||tr("源"))+" → "+(draft.targetDb||tr("目标"))}:t)}),
   openDatabaseDesign: () => {
     const { tabs, activeId } = get();
     const existing = tabs.find(tab => tab.kind === "databaseDesign");
     const id = existing?.id ?? nextId("database-design");
     if (!existing) {
-      const tab: DatabaseDesignTab = { id, kind: "databaseDesign", sessionId: "", database: "", title: "AI 数据库设计" };
+      const tab: DatabaseDesignTab = { id, kind: "databaseDesign", sessionId: "", database: "", title: tr("AI 数据库设计") };
       set({ tabs: [...tabs, tab], activeId: id });
     } else if (activeId !== id) set({ activeId: id });
     window.dispatchEvent(new Event("dw:show-workspace"));
     return id;
   },
 
-  openAnalysis: (plan)=>{const id=nextId("analysis");set({tabs:[...get().tabs,{id,kind:"analysis",sessionId:plan.sessionId,database:plan.database,title:"分析 · "+plan.name,plan}],activeId:id});return id;},
-  updateAnalysis: (id,plan)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="analysis"?{...t,plan,database:plan.database,title:"分析 · "+plan.name}:t)}),
-  openGeneration: (target)=>{const tab:GenerationTab={id:nextId("generation"),kind:"generation",sessionId:target.sessionId,database:target.database,title:"数据生成"+(target.object?" · "+target.object:""),target};set({tabs:[...get().tabs,tab],activeId:tab.id});},
+  openAnalysis: (plan)=>{const id=nextId("analysis");set({tabs:[...get().tabs,{id,kind:"analysis",sessionId:plan.sessionId,database:plan.database,title:tr("分析 · ")+plan.name,plan}],activeId:id});return id;},
+  updateAnalysis: (id,plan)=>set({tabs:get().tabs.map(t=>t.id===id&&t.kind==="analysis"?{...t,plan,database:plan.database,title:tr("分析 · ")+plan.name}:t)}),
+  openGeneration: (target)=>{const tab:GenerationTab={id:nextId("generation"),kind:"generation",sessionId:target.sessionId,database:target.database,title:tr("数据生成")+(target.object?" · "+target.object:""),target};set({tabs:[...get().tabs,tab],activeId:tab.id});},
   tabs: [],
   recentlyClosed: [],
   reopenClosed: (validSessionIds, id) => {
@@ -205,7 +206,7 @@ export const useTabStore = create<TabState>((set, get) => ({
       kind: "query",
       sessionId,
       database,
-      title: "查询",
+      title: tr("查询"),
     };
     // 在挂载查询页前准备草稿，避免同步订阅先读到空 SQL。
     prepare?.(tab.id);

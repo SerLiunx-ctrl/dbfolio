@@ -70,7 +70,15 @@ def create_portable(staging, archive_name, package_name, binary, dist, root, ver
         "配置、历史及会话仍保存在 %APPDATA%\\data-workbench，密码由 Windows 凭据管理器管理。\n"
         "从 Windows 便携版 alpha.101 升级，请先退出旧版及其更新提示，再把新版 ZIP 完整解压到一个新目录。\n"
         "用原 Windows 账户双击新目录中的 DBFolio.exe，可继续使用原来的会话、凭据、SQL 草稿、历史和设置。\n"
-        "保留原目录可继续访问其中自己的文件。新版的 EXE 与 web 目录须一起保留。\n",
+        "保留原目录可继续访问其中自己的文件。新版的 EXE 与 web 目录须一起保留。\n\n"
+        f"DBFolio {version} - Windows x64 portable\n\n"
+        "Extract the complete ZIP to a new folder and run DBFolio.exe. Keep web/ beside the executable.\n"
+        "Microsoft Edge WebView2 Runtime is required. See web/manual/README.en.md for the English guide.\n"
+        "The app follows the system language. Change it in File > Preferences > Appearance > Language and reopen DBFolio.\n"
+        "When upgrading from alpha.101 or RC.1, quit the old app first. Start the new copy under the same Windows account.\n"
+        "Connections, preferences, drafts and history remain under %APPDATA%\\data-workbench. Credentials stay in Windows Credential Manager.\n"
+        "Use Preferences > Configuration transfer to move settings to another computer. Enter passwords again there.\n"
+        "Use Help > Check for updates to download signed updates. Update signatures are separate from Windows code signing.\n",
         encoding="utf-8",
     )
     metadata = {

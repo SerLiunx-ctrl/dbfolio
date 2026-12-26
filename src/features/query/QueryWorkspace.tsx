@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useShortcut,useShortcutLabel} from '../../app/shortcuts';
 import {ResultPagination, resultRowRange} from "../grid/ResultPagination";
 import {useObjectPreferences} from '../../stores/useObjectPreferences';
@@ -176,40 +177,40 @@ export function QueryWorkspace({ tab, active }: Props) {
   const [database, setDatabase] = useState(useWorkspace.getState().drafts[tab.id]?.database ?? tab.database);
   const documentDraft=(text=sql)=>({sql:text,database,sessionId:tab.sessionId,updatedAt:new Date().toISOString(),name:draftName,filePath,fileBaseline});
   useEffect(()=>{updateDraft(tab.id,documentDraft());},[sql,database,tab.id,tab.sessionId,draftName,filePath,fileBaseline]);
-  useEffect(()=>{const title=filePath.split(/[\\/]/).pop() || draftName.trim() || "查询";
+  useEffect(()=>{const title=filePath.split(/[\\/]/).pop() || draftName.trim() || tr("查询");
     useTabStore.setState(state=>({tabs:state.tabs.map(item=>item.id===tab.id?{...item,title}:item)}));
   },[tab.id,filePath,draftName]);
   const saveLocal=async()=>{await saveDraft(tab.id,documentDraft());setSavedSql(sql);};
   const baseline=filePath ? fileBaseline : savedSql;
-  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:(filePath || draftName || database)+"（SQL）",busy:()=>fileLock.current,save:async()=>{if(filePath){if(!await saveFile(false))throw Error("已取消文件保存");}else await saveLocal();},discard:()=>{setSql(baseline);updateDraft(tab.id,documentDraft(baseline));}},sql!==baseline || fileBusy);
+  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:(filePath || draftName || database)+tr("（SQL）"),busy:()=>fileLock.current,save:async()=>{if(filePath){if(!await saveFile(false))throw Error(tr("已取消文件保存"));}else await saveLocal();},discard:()=>{setSql(baseline);updateDraft(tab.id,documentDraft(baseline));}},sql!==baseline || fileBusy);
   const saveFile=async(asCopy:boolean)=>{
-    if(fileLock.current) throw Error("文件操作进行中");
+    if(fileLock.current) throw Error(tr("文件操作进行中"));
     fileLock.current=true;setFileBusy(true);
     try {
-      const path=asCopy || !filePath ? await saveFileDialog({defaultPath:filePath || `${draftName.trim() || "查询"}.sql`,filters:[{name:"SQL 文件",extensions:["sql"]}]}) : filePath;
+      const path=asCopy || !filePath ? await saveFileDialog({defaultPath:filePath || `${draftName.trim() || tr("查询")}.sql`,filters:[{name:tr("SQL 文件"),extensions:["sql"]}]}) : filePath;
       if(!path)return false;
       const expected=path===filePath ? fileBaseline : await api.sqlFileRead(path);
       await api.sqlFileWrite(path,sql,expected);
-      void rememberSqlFile({path,sessionId:tab.sessionId,database}).catch(e=>notify.error(e,"记录最近 SQL 文件失败"));
+      void rememberSqlFile({path,sessionId:tab.sessionId,database}).catch(e=>notify.error(e,tr("记录最近 SQL 文件失败")));
       setFilePath(path);setFileBaseline(sql);setSavedSql(sql);
       await saveDraft(tab.id,{...documentDraft(),filePath:path,fileBaseline:sql});
-      notify.success("SQL 文件已保存");return true;
+      notify.success(tr("SQL 文件已保存"));return true;
     } finally {fileLock.current=false;setFileBusy(false);}
   };
-  saveFileRef.current=()=>void saveFile(false).catch(e=>notify.error(e,"保存 SQL 文件失败"));
+  saveFileRef.current=()=>void saveFile(false).catch(e=>notify.error(e,tr("保存 SQL 文件失败")));
   const openFile=async()=>{
     if(fileLock.current)return;
     if(!await confirmEdits(e=>e.tabId===tab.id))return;
     fileLock.current=true;setFileBusy(true);
     try {
-      const path=await openFileDialog({multiple:false,directory:false,filters:[{name:"SQL 文件",extensions:["sql"]}]});
+      const path=await openFileDialog({multiple:false,directory:false,filters:[{name:tr("SQL 文件"),extensions:["sql"]}]});
       if(typeof path!=="string")return;
       const text=await api.sqlFileRead(path);
-      if(text===null)throw Error("文件不存在");
+      if(text===null)throw Error(tr("文件不存在"));
       await rememberSqlFile({path,sessionId:tab.sessionId,database});
       setSql(text);setFilePath(path);setFileBaseline(text);setSavedSql(text);
       await saveDraft(tab.id,{...documentDraft(text),filePath:path,fileBaseline:text});
-    }catch(e){notify.error(e,"打开 SQL 文件失败");}
+    }catch(e){notify.error(e,tr("打开 SQL 文件失败"));}
     finally{fileLock.current=false;setFileBusy(false);}
   };
   const [result, setResult] = useState<QueryOutcome | null>(null);
@@ -317,14 +318,14 @@ export function QueryWorkspace({ tab, active }: Props) {
       const selection = editor?.getSelection();
       let text = model ? currentStatement(model.getValue(),model.getOffsetAt(editor!.getPosition()!),targetSession?.engine) : sql;
       if (mode === "selection" && (!model || !selection || selection.isEmpty())) {
-        notify.error(Error("请先选中要执行的 SQL"), "无法执行");return;
+        notify.error(Error(tr("请先选中要执行的 SQL")), tr("无法执行"));return;
       }
       if (mode !== "current" && model && selection && !selection.isEmpty()) {
         const selected = model.getValueInRange(selection);
         if (mode === "selection" || selected.trim()) text = selected;
       }
       if (!text.trim()) {
-        notify.error(new Error("请输入 SQL"), "无法执行");
+        notify.error(new Error(tr("请输入 SQL")), tr("无法执行"));
         return;
       }
       if(running || parameterBusy || parameters || danger)return;
@@ -348,7 +349,7 @@ export function QueryWorkspace({ tab, active }: Props) {
   );
 
   const runExplain = async () => {
-    if(transaction.transaction){notify.error(Error("请结束事务后再查看执行计划"));return;}
+    if(transaction.transaction){notify.error(Error(tr("请结束事务后再查看执行计划")));return;}
     const editor = editorRef.current;
     const model = editor?.getModel();
     const selection = editor?.getSelection();
@@ -358,7 +359,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       if (selected.trim()) text = selected;
     }
     if (!text.trim()) {
-      notify.error(new Error("请输入 SQL"), "无法生成执行计划");
+      notify.error(new Error(tr("请输入 SQL")), tr("无法生成执行计划"));
       return;
     }
     setExplainLoading(true);
@@ -366,7 +367,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       setExplainResult(await api.queryExplain(tab.sessionId, database, text));
       setExplainOpen(true);
     } catch (error) {
-      notify.error(error, "生成执行计划失败");
+      notify.error(error, tr("生成执行计划失败"));
     } finally {
       setExplainLoading(false);
     }
@@ -386,12 +387,12 @@ export function QueryWorkspace({ tab, active }: Props) {
     aiEditLock.current=true;
     try{
       await invoke('query_validate_sql',{sessionId:tab.sessionId,sql:selectedSql});
-      if(editor.getModel()!==model||model.isDisposed()||model.getVersionId()!==version||completionContext.current.database!==context.database)throw Error('编辑内容或数据库已变化，请重新选择 SQL。');
+      if(editor.getModel()!==model||model.isDisposed()||model.getVersionId()!==version||completionContext.current.database!==context.database)throw Error(tr("编辑内容或数据库已变化，请重新选择 SQL。"));
       setAiEdit({mode,sql:selectedSql,apply:text=>{
-        if(editor.getModel()!==model||model.isDisposed()||model.getVersionId()!==version||completionContext.current.database!==context.database)throw Error('编辑内容或数据库已变化，请关闭预览后重新选择 SQL。');
+        if(editor.getModel()!==model||model.isDisposed()||model.getVersionId()!==version||completionContext.current.database!==context.database)throw Error(tr("编辑内容或数据库已变化，请关闭预览后重新选择 SQL。"));
         editor.pushUndoStop();editor.executeEdits('ai-sql-edit',[{range:selection,text}]);editor.pushUndoStop();
       }});
-    }catch(e){notify.error(e,'无法处理选中 SQL');}finally{aiEditLock.current=false;}
+    }catch(e){notify.error(e,tr("无法处理选中 SQL"));}finally{aiEditLock.current=false;}
   };
   explainSqlRef.current = () => {
     if (explanation || aiEdit) return;
@@ -403,7 +404,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       ? currentStatement(model.getValue(), model.getOffsetAt(selection.getPosition()), targetSession?.engine)
       : model.getValueInRange(selection);
     if (!sql.trim()) {
-      notify.error(new Error("请输入 SQL"), "无法解释 SQL");
+      notify.error(new Error(tr("请输入 SQL")), tr("无法解释 SQL"));
       return;
     }
     setExplanation({ sql, database });
@@ -414,13 +415,13 @@ export function QueryWorkspace({ tab, active }: Props) {
       const values:Record<string,DbValue>=Object.create(null);
       for(const [name,p] of Object.entries(parameters.values)){
         if(p.type==="null")values[name]=["null",null];
-        else if(p.type==="number") {if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(p.value))throw Error(name+" 不是有效数字");values[name]=["decimal",p.value];}
-        else if(p.type==="bool"){if(!["true","false"].includes(p.value.toLowerCase()))throw Error(name+" 请输入 true 或 false");values[name]=["bool",p.value.toLowerCase()==="true"];}
+        else if(p.type==="number") {if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(p.value))throw Error(name+tr(" 不是有效数字"));values[name]=["decimal",p.value];}
+        else if(p.type==="bool"){if(!["true","false"].includes(p.value.toLowerCase()))throw Error(name+tr(" 请输入 true 或 false"));values[name]=["bool",p.value.toLowerCase()==="true"];}
         else values[name]=["text",p.value];
       }
       const literals=await api.queryParameterLiterals(tab.sessionId,values);
       const text=fillParameters(parameters.sql,literals,targetSession?.engine);setParameters(null);await executeQuery(text,false,[]);
-    }catch(e){notify.error(e,"参数执行失败");}finally{setParameterBusy(false);}
+    }catch(e){notify.error(e,tr("参数执行失败"));}finally{setParameterBusy(false);}
   };
   const completionRef=useRef<{dispose:()=>void}|null>(null);
   const completionContext=useRef({sessionId:tab.sessionId,database});completionContext.current={sessionId:tab.sessionId,database};
@@ -439,7 +440,7 @@ export function QueryWorkspace({ tab, active }: Props) {
     fileIdleRef.current=editor.createContextKey("dwQueryFileIdle",!fileBusy);
     menuRef.current?.dispose();
     menuRef.current=registerQueryActions(editor,{runCurrent:()=>runRef.current(false,"current"),runSelection:()=>runRef.current(false,"selection"),format:()=>formatRef.current(),aiFormat:()=>aiEditRef.current("format"),aiOptimize:()=>aiEditRef.current("optimize"),aiExplain:()=>explainSqlRef.current(),save:()=>saveFileRef.current(),history:()=>window.dispatchEvent(new Event("dw:history"))});
-    editor.addAction({id:"dw-format-sql",label:"格式化 SQL",run:()=>formatRef.current()});
+    editor.addAction({id:"dw-format-sql",label:tr("格式化 SQL"),run:()=>formatRef.current()});
     completionRef.current?.dispose();
     completionRef.current=registerSqlCompletion(editor,monacoInstance,()=>completionContext.current);
   };
@@ -448,7 +449,7 @@ export function QueryWorkspace({ tab, active }: Props) {
     try {
       await api.queryCancel(tab.sessionId, tab.id);
     } catch (err) {
-      notify.error(err, "取消失败");
+      notify.error(err, tr("取消失败"));
     }
   };
 
@@ -485,7 +486,7 @@ export function QueryWorkspace({ tab, active }: Props) {
     try {
       setHistory(await api.queryHistory(tab.sessionId, 30));
     } catch (err) {
-      notify.error(err, "加载历史失败");
+      notify.error(err, tr("加载历史失败"));
     }
   };
 
@@ -494,32 +495,28 @@ export function QueryWorkspace({ tab, active }: Props) {
 
   return (
     <div className={styles.root}>
-      <Dialog open={!!parameters} onOpenChange={(_,d)=>{if(!d.open&&!parameterBusy)setParameters(null);}}><DialogSurface><DialogBody><DialogTitle>命名参数</DialogTitle><DialogContent>
-        <InfoHint label="查询参数说明">使用 :参数名。文本会按数据库规则转义；数字、布尔值与 NULL 单独输入。参数替换后的 SQL 会进入执行历史。</InfoHint>
-        {Object.entries(parameters?.values??{}).map(([name,p])=><Field key={name} label={name}><div style={{display:"flex",gap:8,marginBottom:8}}><select className="dw-native-select" disabled={parameterBusy} value={p.type} onChange={e=>setParameters(old=>old?{...old,values:{...old.values,[name]:{...p,type:e.target.value}}}:old)}><option value="text">文本</option><option value="number">数字</option><option value="bool">布尔</option><option value="null">NULL</option></select><Input disabled={parameterBusy||p.type==="null"} value={p.value} onChange={(_,d)=>setParameters(old=>old?{...old,values:{...old.values,[name]:{...p,value:d.value}}}:old)}/></div></Field>)}
-      </DialogContent><DialogActions><Button disabled={parameterBusy} onClick={()=>setParameters(null)}>取消</Button><Button appearance="primary" disabled={parameterBusy} onClick={()=>void submitParameters()}>执行</Button></DialogActions></DialogBody></DialogSurface></Dialog>
+      <Dialog open={!!parameters} onOpenChange={(_,d)=>{if(!d.open&&!parameterBusy)setParameters(null);}}><DialogSurface><DialogBody><DialogTitle>{tr("命名参数")}</DialogTitle><DialogContent>
+        <InfoHint label={tr("查询参数说明")}>{tr("使用 :参数名。文本会按数据库规则转义；数字、布尔值与 NULL 单独输入。参数替换后的 SQL 会进入执行历史。")}</InfoHint>
+        {Object.entries(parameters?.values??{}).map(([name,p])=><Field key={name} label={name}><div style={{display:"flex",gap:8,marginBottom:8}}><select className="dw-native-select" disabled={parameterBusy} value={p.type} onChange={e=>setParameters(old=>old?{...old,values:{...old.values,[name]:{...p,type:e.target.value}}}:old)}><option value="text">{tr("文本")}</option><option value="number">{tr("数字")}</option><option value="bool">{tr("布尔")}</option><option value="null">NULL</option></select><Input disabled={parameterBusy||p.type==="null"} value={p.value} onChange={(_,d)=>setParameters(old=>old?{...old,values:{...old.values,[name]:{...p,value:d.value}}}:old)}/></div></Field>)}
+      </DialogContent><DialogActions><Button disabled={parameterBusy} onClick={()=>setParameters(null)}>{tr("取消")}</Button><Button appearance="primary" disabled={parameterBusy} onClick={()=>void submitParameters()}>{tr("执行")}</Button></DialogActions></DialogBody></DialogSurface></Dialog>
       <div className={styles.toolbar}>
-        <Tooltip content={`执行 (${executeKey})`} relationship="label">
+        <Tooltip content={tr("执行 ({0})", executeKey)} relationship="label">
           <Button
             appearance="primary"
             size="small"
             icon={running ? <Spinner size="tiny" /> : <PlayRegular />}
             disabled={running||transaction.busy||transaction.lost}
             onClick={() => void run(false)}
-          >
-            执行当前语句
-          </Button>
+          >{tr("执行当前语句")}</Button>
         </Tooltip>
-        <Button size="small" icon={<TextAlignLeftRegular />} onClick={formatEditor}>格式化</Button>
-        <Button size="small" appearance={smartOpen?"primary":"secondary"} aria-pressed={!!smartOpen} onClick={()=>setSmartOpen(v=>!v)}>智能生成</Button>
+        <Button size="small" icon={<TextAlignLeftRegular />} onClick={formatEditor}>{tr("格式化")}</Button>
+        <Button size="small" appearance={smartOpen?"primary":"secondary"} aria-pressed={!!smartOpen} onClick={()=>setSmartOpen(v=>!v)}>{tr("智能生成")}</Button>
         <Button
           size="small"
           icon={<StopRegular />}
           disabled={!running}
           onClick={() => void cancel()}
-        >
-          取消
-        </Button>
+        >{tr("取消")}</Button>
         <TransactionControls state={transaction} disabled={running} readOnly={!!targetSession?.readOnly}/>
         <Dropdown
           disabled={running||transaction.busy||!!transaction.transaction}
@@ -537,14 +534,14 @@ export function QueryWorkspace({ tab, active }: Props) {
             </Option>
           ))}
         </Dropdown>
-        <Menu><MenuTrigger disableButtonEnhancement><Button size="small" icon={<FolderOpenRegular/>}>文件</Button></MenuTrigger><MenuPopover><MenuList>
-          <MenuItem icon={<FolderOpenRegular />} disabled={fileBusy} onClick={()=>void openFile()}>打开 SQL</MenuItem>
-          <MenuItem icon={<SaveRegular />} disabled={fileBusy} onClick={()=>saveFileRef.current()}>保存文件</MenuItem>
-          <MenuItem icon={<CopyRegular />} disabled={fileBusy} onClick={()=>void saveFile(true).catch(e=>notify.error(e,"另存为失败"))}>另存为</MenuItem>
-          <MenuItem icon={<SaveRegular />} disabled={fileBusy} onClick={()=>void saveLocal().catch(e=>notify.error(e))}>保存草稿</MenuItem>
+        <Menu><MenuTrigger disableButtonEnhancement><Button size="small" icon={<FolderOpenRegular/>}>{tr("文件")}</Button></MenuTrigger><MenuPopover><MenuList>
+          <MenuItem icon={<FolderOpenRegular />} disabled={fileBusy} onClick={()=>void openFile()}>{tr("打开 SQL")}</MenuItem>
+          <MenuItem icon={<SaveRegular />} disabled={fileBusy} onClick={()=>saveFileRef.current()}>{tr("保存文件")}</MenuItem>
+          <MenuItem icon={<CopyRegular />} disabled={fileBusy} onClick={()=>void saveFile(true).catch(e=>notify.error(e,tr("另存为失败")))}>{tr("另存为")}</MenuItem>
+          <MenuItem icon={<SaveRegular />} disabled={fileBusy} onClick={()=>void saveLocal().catch(e=>notify.error(e))}>{tr("保存草稿")}</MenuItem>
         </MenuList></MenuPopover></Menu>
-        <Menu><MenuTrigger disableButtonEnhancement><Button size="small">草稿库</Button></MenuTrigger><MenuPopover><MenuList>
-        {Object.entries(savedDrafts).filter(([,d])=>d.sessionId===tab.sessionId).map(([id,d])=><MenuItem disabled={fileBusy} icon={<HistoryRegular />} key={id} onClick={async()=>{if(await confirmEdits(e=>e.tabId===tab.id)){setFilePath("");setFileBaseline("");setDraftName(d.name??"");setSql(d.sql);setSavedSql(d.sql);setDatabase(d.database);}}}>{d.name || d.database} · {d.sql.slice(0,50) || "空草稿"}</MenuItem>)}
+        <Menu><MenuTrigger disableButtonEnhancement><Button size="small">{tr("草稿库")}</Button></MenuTrigger><MenuPopover><MenuList>
+        {Object.entries(savedDrafts).filter(([,d])=>d.sessionId===tab.sessionId).map(([id,d])=><MenuItem disabled={fileBusy} icon={<HistoryRegular />} key={id} onClick={async()=>{if(await confirmEdits(e=>e.tabId===tab.id)){setFilePath("");setFileBaseline("");setDraftName(d.name??"");setSql(d.sql);setSavedSql(d.sql);setDatabase(d.database);}}}>{d.name || d.database} · {d.sql.slice(0,50) || tr("空草稿")}</MenuItem>)}
         </MenuList></MenuPopover></Menu>
         <Menu>
           <MenuTrigger disableButtonEnhancement>
@@ -552,14 +549,12 @@ export function QueryWorkspace({ tab, active }: Props) {
               size="small"
               icon={<HistoryRegular />}
               onClick={() => void loadHistory()}
-            >
-              历史
-            </Button>
+            >{tr("历史")}</Button>
           </MenuTrigger>
           <MenuPopover>
             <MenuList>
-              <MenuItem icon={<HistoryRegular />} onClick={()=>window.dispatchEvent(new Event("dw:history"))}>打开历史中心</MenuItem>
-              {history.length === 0 && <MenuItem icon={<HistoryRegular />} disabled>暂无历史</MenuItem>}
+              <MenuItem icon={<HistoryRegular />} onClick={()=>window.dispatchEvent(new Event("dw:history"))}>{tr("打开历史中心")}</MenuItem>
+              {history.length === 0 && <MenuItem icon={<HistoryRegular />} disabled>{tr("暂无历史")}</MenuItem>}
               {history.map((entry) => (
                 <MenuItem icon={<HistoryRegular />} key={entry.id} onClick={async () => { if(await confirmEdits(e=>e.tabId===tab.id)) setSql(entry.sql); }}>
                   <span className={styles.historyItem}>{entry.sql.replace(/\s+/g, " ")}</span>
@@ -573,17 +568,15 @@ export function QueryWorkspace({ tab, active }: Props) {
           icon={explainLoading ? <Spinner size="tiny" /> : undefined}
           disabled={explainLoading||!!transaction.transaction}
           onClick={() => void runExplain()}
-        >
-          执行计划
-        </Button>}
+        >{tr("执行计划")}</Button>}
         <div className={styles.spacer} />
-        {running && <Spinner size="tiny" label="执行中…" />}
+        {running && <Spinner size="tiny" label={tr("执行中…")} />}
       </div>
 
       <ResizableSqlArea expanded={!!smartOpen} storageKey="dw.query.editorHeight" reserveResults><SqlSplit open={!!smartOpen} storageKey="dw.query.sqlSplit"><div className="dw-smart-sql dw-query-sql-pane">
       <header className="dw-sql-pane-header"><strong>SQL</strong>
-        <Input size="small" aria-label="草稿名称" placeholder="给草稿命名" value={draftName} disabled={fileBusy} onChange={(_,d)=>setDraftName(d.value)} />
-        <span title={filePath} style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontSize:12}}>{filePath || "本地草稿"}{sql!==baseline ? " · 未保存" : " · 已保存"}</span>
+        <Input size="small" aria-label={tr("草稿名称")} placeholder={tr("给草稿命名")} value={draftName} disabled={fileBusy} onChange={(_,d)=>setDraftName(d.value)} />
+        <span title={filePath} style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontSize:12}}>{filePath || tr("本地草稿")}{sql!==baseline ? tr(" · 未保存") : tr(" · 已保存")}</span>
       </header>
 <div className="dw-sql-editor-body">
         {active && <Editor
@@ -608,41 +601,37 @@ export function QueryWorkspace({ tab, active }: Props) {
       </div></div><div hidden={!smartOpen} className="dw-smart-side">{smartOpen!==null&&<SmartSqlPanel visible={!!smartOpen} key={tab.sessionId+database} sessionId={tab.sessionId} database={database} tabId={tab.id} sql={sql} executionError={error&&failedSql===sql?error:""} disabled={fileBusy} onClose={()=>setSmartOpen(false)} onAppend={text=>setSql(v=>appendGeneratedSql(v,text))} />}</div></SqlSplit></ResizableSqlArea>
 
       {error && <div className={styles.error}>{error}</div>}
-      {pageError && <div className={styles.error} role="alert">分页加载失败：{pageError}</div>}
+      {pageError && <div className={styles.error} role="alert">{tr("分页加载失败：")}{pageError}</div>}
       {!!result?.notices?.length && <div role="status" style={{padding:"4px 10px",fontSize:12,lineHeight:"18px",maxHeight:90,overflow:"auto",borderBottom:`1px solid ${tokens.colorNeutralStroke2}`,color:tokens.colorNeutralForeground2}}>
         {result.notices.map((notice,index)=><div key={index}>{notice}</div>)}
       </div>}
 
       <div className={styles.resultWrap}>
         <div className={styles.resultToolbar}>
-          {result?.scriptStatements && <span title="独立连接顺序执行；显示最后一条 SQL 的结果，已完成写入和 DDL 不会自动回滚">脚本已完成 {result.scriptStatements} 条 · 末条结果最多 {pageSize} 行</span>}
+          {result?.scriptStatements && <span title={tr("独立连接顺序执行；显示最后一条 SQL 的结果，已完成写入和 DDL 不会自动回滚")}>{tr("脚本已完成 ")}{result.scriptStatements}{tr(" 条 · 末条结果最多 ")}{pageSize}{tr(" 行")}</span>}
           {result && result.columns.length === 0 && result.affected !== null && (
-            <span>受影响行数 {result.affected}</span>
+            <span>{tr("受影响行数 ")}{result.affected}</span>
           )}
           <div className={styles.spacer} />
-          <ResultCompareActions result={result} source={(targetSession?.name??tab.sessionId)+" / "+resultDatabase} scope={`${resultRowRange(offset,rowCount)}${resultTransaction?" · 事务内快照（不代表已提交）":""}`} disabled={running}/>
-          <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} disabled={running||!!resultTransaction||!result?.columns.length} onClick={()=>{if(!result)return;const data=fromSql(result,queryResultScope(result.rows.length,offset,pageSize));const plan=newPlan(tab.sessionId,resultDatabase);plan.query=result.scriptStatements?"":lastSql;plan.name="查询分析";plan.chart=autoChart(data);openAnalysis(plan,data);}} title="复制当前查询页作为绘图快照；在独立分析页可以另写查询，不影响本页">用此结果绘图</Button>
+          <ResultCompareActions result={result} source={(targetSession?.name??tab.sessionId)+" / "+resultDatabase} scope={`${resultRowRange(offset,rowCount)}${resultTransaction?tr(" · 事务内快照（不代表已提交）"):""}`} disabled={running}/>
+          <Button size="small" appearance="subtle" icon={<DataBarVerticalRegular/>} disabled={running||!!resultTransaction||!result?.columns.length} onClick={()=>{if(!result)return;const data=fromSql(result,queryResultScope(result.rows.length,offset,pageSize));const plan=newPlan(tab.sessionId,resultDatabase);plan.query=result.scriptStatements?"":lastSql;plan.name=tr("查询分析");plan.chart=autoChart(data);openAnalysis(plan,data);}} title={tr("复制当前查询页作为绘图快照；在独立分析页可以另写查询，不影响本页")}>{tr("用此结果绘图")}</Button>
           <Button
             appearance="subtle"
             size="small"
             icon={<CopyRegular />}
-            title="复制当前单元格"
+            title={tr("复制当前单元格")}
             disabled={!result || result.rows.length === 0}
             onClick={() => {
               void resultGridRef.current?.copyCell();
             }}
-          >
-            复制
-          </Button>
+          >{tr("复制")}</Button>
           <Button
             appearance="subtle"
             size="small"
             icon={<ArrowDownloadRegular />}
             disabled={!!result?.scriptStatements || !!resultTransaction || !!transaction.transaction || !lastSql || !result || result.columns.length === 0}
             onClick={() => setExportOpen(true)}
-          >
-            导出
-          </Button>
+          >{tr("导出")}</Button>
           <div ref={setToolbarHost} className="dw-grid-toolbar-host"/>
 
         </div>
@@ -669,7 +658,7 @@ export function QueryWorkspace({ tab, active }: Props) {
                   fontSize: 13,
                 }}
               >
-                {result ? "语句执行完成" : `按 ${executeKey} 执行 SQL，选中文本时可只执行选中部分`}
+                {result ? tr("语句执行完成") : tr("按 {0} 执行 SQL，选中文本时可只执行选中部分", executeKey)}
               </div>
             )
           )}
@@ -677,8 +666,8 @@ export function QueryWorkspace({ tab, active }: Props) {
         {result && result.columns.length > 0 && <div className={`${styles.resultToolbar} dw-data-footer dw-result-footer`} style={{borderTop:`1px solid ${tokens.colorNeutralStroke2}`}}>
           <div className="dw-result-summary" role="status">
             <span>{resultRowRange(offset, rowCount)}</span>
-            {elapsed !== null && <span className="dw-result-time" title="从页面发起请求到收到结果，不含最终页面绘制">耗时 {elapsed} ms</span>}
-            {running && <Spinner size="tiny" label="加载中…"/>}
+            {elapsed !== null && <span className="dw-result-time" title={tr("从页面发起请求到收到结果，不含最终页面绘制")}>{tr("耗时 ")}{elapsed} ms</span>}
+            {running && <Spinner size="tiny" label={tr("加载中…")}/>}
           </div>
           {!result.scriptStatements && <ResultPagination offset={offset} pageSize={pageSize} rowCount={rowCount} disabled={paginationDisabled}
             onPage={nextOffset => fetchPage(nextOffset)} onPageSize={size => void fetchPage(0, size)}/>}
@@ -694,17 +683,15 @@ export function QueryWorkspace({ tab, active }: Props) {
       >
         <DialogSurface>
           <DialogBody>
-            <DialogTitle>危险操作确认</DialogTitle>
+            <DialogTitle>{tr("危险操作确认")}</DialogTitle>
             <DialogContent>
-              <p>目标：{targetSession?.name} / {database}<EnvironmentBadge sessionId={tab.sessionId}/></p>
+              <p>{tr("目标：")}{targetSession?.name} / {database}<EnvironmentBadge sessionId={tab.sessionId}/></p>
               <div style={{ color: tokens.colorPaletteRedForeground1 }}>{danger?.message}</div>
               <pre style={{maxHeight:220,overflow:'auto',fontSize:12,whiteSpace:'pre-wrap'}}>{danger?.sql}</pre>
-              {production?<Input size="small" aria-label="生产危险操作确认" placeholder={'输入数据库名 '+database+' 确认执行'} value={dangerConfirmation} onChange={(_,d)=>setDangerConfirmation(d.value)}/>:<div style={{ marginTop: 8 }}>请核对以上 SQL 的影响范围后继续。</div>}
+              {production?<Input size="small" aria-label={tr("生产危险操作确认")} placeholder={tr("输入数据库名 ")+database+tr(" 确认执行")} value={dangerConfirmation} onChange={(_,d)=>setDangerConfirmation(d.value)}/>:<div style={{ marginTop: 8 }}>{tr("请核对以上 SQL 的影响范围后继续。")}</div>}
             </DialogContent>
             <DialogActions>
-              <Button appearance="secondary" onClick={() => setDanger(null)}>
-                取消
-              </Button>
+              <Button appearance="secondary" onClick={() => setDanger(null)}>{tr("取消")}</Button>
               <Button
                 appearance="primary"
                 disabled={production&&dangerConfirmation!==database}
@@ -714,9 +701,7 @@ export function QueryWorkspace({ tab, active }: Props) {
                   setDanger(null);
                   current?.run();
                 }}
-              >
-                确认执行
-              </Button>
+              >{tr("确认执行")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>
@@ -747,7 +732,7 @@ export function QueryWorkspace({ tab, active }: Props) {
       >
         <DialogSurface style={{ maxWidth: "960px" }}>
           <DialogBody>
-            <DialogTitle>执行计划</DialogTitle>
+            <DialogTitle>{tr("执行计划")}</DialogTitle>
             <DialogContent>
               <div style={{ maxHeight: "65vh", overflow: "auto", width: "100%" }}>
                 {explainResult && (
@@ -756,9 +741,7 @@ export function QueryWorkspace({ tab, active }: Props) {
               </div>
             </DialogContent>
             <DialogActions>
-              <Button appearance="primary" onClick={() => setExplainOpen(false)}>
-                关闭
-              </Button>
+              <Button appearance="primary" onClick={() => setExplainOpen(false)}>{tr("关闭")}</Button>
             </DialogActions>
           </DialogBody>
         </DialogSurface>

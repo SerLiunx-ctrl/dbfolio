@@ -28,11 +28,11 @@ impl SqliteAdapter {
             .as_deref()
             .map(str::trim)
             .filter(|p| !p.is_empty())
-            .ok_or_else(|| AppError::InvalidInput("SQLite 数据库文件路径不能为空".into()))?;
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("SQLite 数据库文件路径不能为空").into()))?;
 
         if !Path::new(path).exists() {
-            return Err(AppError::Connection(format!(
-                "数据库文件不存在: {path}"
+            return Err(AppError::Connection(crate::i18n::fmt!(
+                "数据库文件不存在: {path}", path = path
             )));
         }
 
@@ -390,9 +390,9 @@ impl DbAdapter for SqliteAdapter {
             .fetch_one(&self.pool)
             .await
         {
-            entries.push(entry("服务器", "版本", text(&row, "version")));
+            entries.push(entry(crate::i18n::tr!("服务器"), crate::i18n::tr!("版本"), text(&row, "version")));
         }
-        entries.push(entry("服务器", "数据库文件", self.path.clone()));
+        entries.push(entry(crate::i18n::tr!("服务器"), crate::i18n::tr!("数据库文件"), self.path.clone()));
         if let Ok(row) = sqlx::query(
             "SELECT (SELECT * FROM pragma_page_count()) * (SELECT * FROM pragma_page_size()) AS size, \
              (SELECT * FROM pragma_page_count()) AS pages, \
@@ -403,21 +403,21 @@ impl DbAdapter for SqliteAdapter {
         .await
         {
             entries.push(entry(
-                "存储",
-                "文件大小",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("文件大小"),
                 human_bytes(int_opt(&row, "size").unwrap_or(0).max(0) as u64),
             ));
-            entries.push(entry("存储", "页数量", int_text(&row, "pages")));
-            entries.push(entry("存储", "页大小（字节）", int_text(&row, "page_size")));
-            entries.push(entry("存储", "空闲页数", int_text(&row, "freelist")));
+            entries.push(entry(crate::i18n::tr!("存储"), crate::i18n::tr!("页数量"), int_text(&row, "pages")));
+            entries.push(entry(crate::i18n::tr!("存储"), crate::i18n::tr!("页大小（字节）"), int_text(&row, "page_size")));
+            entries.push(entry(crate::i18n::tr!("存储"), crate::i18n::tr!("空闲页数"), int_text(&row, "freelist")));
         }
         Ok(entries)
     }
 
     async fn database_info(&self, database: &str) -> AppResult<Vec<InfoEntry>> {
         let mut entries = vec![
-            entry("数据库", "名称", database.to_string()),
-            entry("数据库", "数据库文件", self.path.clone()),
+            entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("名称"), database.to_string()),
+            entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("数据库文件"), self.path.clone()),
         ];
         if let Ok(row) = sqlx::query(
             "SELECT (SELECT * FROM pragma_page_count()) * (SELECT * FROM pragma_page_size()) AS size, \
@@ -427,11 +427,11 @@ impl DbAdapter for SqliteAdapter {
         .await
         {
             entries.push(entry(
-                "存储",
-                "文件大小",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("文件大小"),
                 human_bytes(int_opt(&row, "size").unwrap_or(0).max(0) as u64),
             ));
-            entries.push(entry("存储", "空闲页数", int_text(&row, "freelist")));
+            entries.push(entry(crate::i18n::tr!("存储"), crate::i18n::tr!("空闲页数"), int_text(&row, "freelist")));
         }
         if let Ok(row) = sqlx::query(
             "SELECT \
@@ -442,9 +442,9 @@ impl DbAdapter for SqliteAdapter {
         .fetch_one(&self.pool)
         .await
         {
-            entries.push(entry("对象", "表数量", int_text(&row, "tables")));
-            entries.push(entry("对象", "视图数量", int_text(&row, "views")));
-            entries.push(entry("对象", "索引数量", int_text(&row, "indexes")));
+            entries.push(entry(crate::i18n::tr!("对象"), crate::i18n::tr!("表数量"), int_text(&row, "tables")));
+            entries.push(entry(crate::i18n::tr!("对象"), crate::i18n::tr!("视图数量"), int_text(&row, "views")));
+            entries.push(entry(crate::i18n::tr!("对象"), crate::i18n::tr!("索引数量"), int_text(&row, "indexes")));
         }
         Ok(entries)
     }
@@ -522,8 +522,8 @@ impl DbAdapter for SqliteAdapter {
     }
 
     async fn sqlite_schema_edit(&self, database: &str, spec: &crate::services::ddl::DdlSpec, apply: bool) -> AppResult<Vec<String>> {
-        if apply && self.read_only { return Err(AppError::ReadOnly("只读连接不能修改表结构".into())); }
-        let table=schema_edit::target(spec).ok_or_else(||crate::services::column_edit::invalid("不支持的结构操作"))?;
+        if apply && self.read_only { return Err(AppError::ReadOnly(crate::i18n::tr!("只读连接不能修改表结构").into())); }
+        let table=schema_edit::target(spec).ok_or_else(||crate::services::column_edit::invalid(crate::i18n::tr!("不支持的结构操作")))?;
         let meta=self.introspect_table(database,None,table).await?;
         schema_edit::run(&self.path,&meta,spec,apply).await
     }
@@ -562,7 +562,7 @@ impl DbAdapter for SqliteAdapter {
     }
 
     async fn cancel(&self, _conn_id: u64) -> AppResult<()> {
-        Err(AppError::Message("SQLite 本地查询暂不支持取消".into()))
+        Err(AppError::Message(crate::i18n::tr!("SQLite 本地查询暂不支持取消").into()))
     }
 
     async fn fetch_full_value(&self, _database: &str, sql: &str) -> AppResult<Option<DbValue>> {

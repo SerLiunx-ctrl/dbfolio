@@ -143,7 +143,7 @@ impl<R: BufRead> Script<R> {
     }
     fn finish(&mut self) -> AppResult<Option<Item>> {
         if self.sql.len() > MAX_SQL {
-            return Err(invalid(format!("第 {} 行 SQL 超过 64 MiB", self.start)));
+            return Err(invalid(crate::i18n::fmt!("第 {} 行 SQL 超过 64 MiB", self.start)));
         }
         self.flush_word();
         self.end_word(None);
@@ -152,7 +152,7 @@ impl<R: BufRead> Script<R> {
             return Ok(None);
         }
         let sql = String::from_utf8(std::mem::take(&mut self.sql))
-            .map_err(|_| invalid("SQL 文件不是有效的所选编码"))?;
+            .map_err(|_| invalid(crate::i18n::tr!("SQL 文件不是有效的所选编码")))?;
         let block = self.block();
         self.head.clear();
         self.stack.clear();
@@ -167,7 +167,7 @@ impl<R: BufRead> Script<R> {
     pub fn next(&mut self) -> AppResult<Option<Item>> {
         loop {
             if self.sql.len() > MAX_SQL {
-                return Err(invalid(format!("第 {} 行 SQL 超过 64 MiB", self.start)));
+                return Err(invalid(crate::i18n::fmt!("第 {} 行 SQL 超过 64 MiB", self.start)));
             }
             if self.at == self.input.len() {
                 if self.eof {
@@ -183,20 +183,20 @@ impl<R: BufRead> Script<R> {
                     n -= 3;
                 }
                 if n > MAX_SQL {
-                    return Err(invalid("达梦 SQL 单行超过 64 MiB"));
+                    return Err(invalid(crate::i18n::tr!("达梦 SQL 单行超过 64 MiB")));
                 }
                 if n == 0 {
                     self.eof = true;
                     self.flush_word();
                     self.end_word(None);
                     if self.quote != 0 || self.comment != 0 {
-                        return Err(invalid(format!(
+                        return Err(invalid(crate::i18n::fmt!(
                             "第 {} 行开始的字符串或注释未闭合",
                             self.start
                         )));
                     }
                     if self.block() && !self.stack.is_empty() {
-                        return Err(invalid(format!("第 {} 行开始的程序块未闭合", self.start)));
+                        return Err(invalid(crate::i18n::fmt!("第 {} 行开始的程序块未闭合", self.start)));
                     }
                     return self.finish();
                 }
@@ -204,7 +204,7 @@ impl<R: BufRead> Script<R> {
                 self.line_comment = false;
                 if self.quote == 0 && self.comment == 0 {
                     let text = std::str::from_utf8(&self.input)
-                        .map_err(|_| invalid("SQL 文件编码无效"))?
+                        .map_err(|_| invalid(crate::i18n::tr!("SQL 文件编码无效")))?
                         .trim();
                     if text == "/" {
                         self.at = n;
@@ -212,7 +212,7 @@ impl<R: BufRead> Script<R> {
                             self.flush_word();
                             self.end_word(None);
                             if !self.stack.is_empty() {
-                                return Err(invalid(format!(
+                                return Err(invalid(crate::i18n::fmt!(
                                     "第 {} 行程序块尚未闭合，不能使用 / 结束",
                                     self.line
                                 )));
@@ -224,7 +224,7 @@ impl<R: BufRead> Script<R> {
                             self.sql.clear();
                             continue;
                         }
-                        return Err(invalid(format!(
+                        return Err(invalid(crate::i18n::fmt!(
                             "第 {} 行：/ 仅可结束程序块，不重复执行前一条 SQL",
                             self.line
                         )));
@@ -239,7 +239,7 @@ impl<R: BufRead> Script<R> {
                                 .is_some_and(|w| w.eq_ignore_ascii_case("AUTOCOMMIT"))
                         {
                             if self.ended {
-                                return Err(invalid("EXIT/QUIT 后仍有 SQL"));
+                                return Err(invalid(crate::i18n::tr!("EXIT/QUIT 后仍有 SQL")));
                             }
                             autocommit(plain)?;
                             self.at = n;
@@ -250,13 +250,13 @@ impl<R: BufRead> Script<R> {
                             })));
                         }
                         if let Some((message, stop)) = client(text)
-                            .map_err(|e| invalid(format!("第 {} 行：{e}", self.line)))?
+                            .map_err(|e| invalid(crate::i18n::fmt!("第 {} 行：{e}", self.line, e = e)))?
                         {
                             self.at = n;
                             self.sql.clear();
                             let first = text.split_whitespace().next().unwrap_or("").trim_end_matches(';');
                             if self.ended {
-                                return Err(invalid("EXIT/QUIT 后存在额外客户端指令"));
+                                return Err(invalid(crate::i18n::tr!("EXIT/QUIT 后存在额外客户端指令")));
                             }
                             if first.eq_ignore_ascii_case("EXIT")
                                 || first.eq_ignore_ascii_case("QUIT")
@@ -327,7 +327,7 @@ impl<R: BufRead> Script<R> {
             }
             if !b.is_ascii_whitespace() && !self.dirty {
                 if self.ended {
-                    return Err(invalid(format!(
+                    return Err(invalid(crate::i18n::fmt!(
                         "第 {} 行：EXIT/QUIT 后仍有 SQL，不会忽略后续内容",
                         self.line
                     )));
@@ -361,7 +361,7 @@ impl<R: BufRead> Script<R> {
             self.sql.push(b);
             self.at += 1;
             if self.sql.len() > MAX_SQL {
-                return Err(invalid(format!("第 {} 行 SQL 超过 64 MiB", self.start)));
+                return Err(invalid(crate::i18n::fmt!("第 {} 行 SQL 超过 64 MiB", self.start)));
             }
         }
     }
@@ -379,7 +379,7 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
     let first = upper.first().map(String::as_str).unwrap_or("");
     if first == "PROMPT" {
         return Ok(Some((
-            format!("PROMPT 输出：{}", text.get(6..).unwrap_or("").trim()),
+            crate::i18n::fmt!("PROMPT 输出：{}", text.get(6..).unwrap_or("").trim()),
             false,
         )));
     }
@@ -391,12 +391,12 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
             })
         {
             return Ok(Some((
-                "WHENEVER SQLERROR EXIT：遇错停止，未提交事务在连接结束时回滚".into(),
+                crate::i18n::tr!("WHENEVER SQLERROR EXIT：遇错停止，未提交事务在连接结束时回滚").into(),
                 true,
             )));
         }
         return Err(invalid(
-            "暂仅支持 WHENEVER SQLERROR EXIT [状态码] [ROLLBACK]",
+            crate::i18n::tr!("暂仅支持 WHENEVER SQLERROR EXIT [状态码] [ROLLBACK]"),
         ));
     }
     if first == "SET" {
@@ -421,12 +421,12 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
                     || matches!(key, "PAGESIZE" | "LINESIZE") && value.parse::<u32>().is_ok())
                 || key == "DEFINE" && value != "OFF"
             {
-                return Err(invalid(format!(
-                    "不支持客户端设置 {text}；DEFINE 仅支持 OFF，不执行变量替换"
+                return Err(invalid(crate::i18n::fmt!(
+                    "不支持客户端设置 {text}；DEFINE 仅支持 OFF，不执行变量替换", text = text
                 )));
             }
             return Ok(Some((
-                format!("已识别客户端设置 {} {}，不发送到服务器", words[1], words[2]),
+                crate::i18n::fmt!("已识别客户端设置 {} {}，不发送到服务器", words[1], words[2]),
                 false,
             )));
         }
@@ -435,9 +435,9 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
         if upper.iter().skip(1).all(|s| {
             s.parse::<i32>().is_ok() || matches!(s.as_str(), "SUCCESS" | "FAILURE" | "ROLLBACK")
         }) {
-            return Ok(Some(("脚本结束；未提交事务回滚，不隐式提交".into(), false)));
+            return Ok(Some((crate::i18n::tr!("脚本结束；未提交事务回滚，不隐式提交").into(), false)));
         }
-        return Err(invalid("EXIT/QUIT 不支持隐式 COMMIT，请显式提交事务"));
+        return Err(invalid(crate::i18n::tr!("EXIT/QUIT 不支持隐式 COMMIT，请显式提交事务")));
     }
     if first == "START"
         && upper
@@ -461,7 +461,7 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
         || text.starts_with('!')
     {
         return Err(invalid(
-            "不支持文件包含、外部命令、交互输入或切换连接等客户端操作",
+            crate::i18n::tr!("不支持文件包含、外部命令、交互输入或切换连接等客户端操作"),
         ));
     }
     Ok(None)
@@ -469,7 +469,7 @@ fn client(text: &str) -> AppResult<Option<(String, bool)>> {
 pub fn tokens(sql: &str) -> AppResult<Vec<Token>> {
     Ok(Tokenizer::new(&GenericDialect {}, sql)
         .tokenize()
-        .map_err(|e| invalid(format!("达梦脚本词法错误：{e}")))?
+        .map_err(|e| invalid(crate::i18n::fmt!("达梦脚本词法错误：{e}", e = e)))?
         .into_iter()
         .filter(|t| !matches!(t, Token::Whitespace(_)))
         .collect())
@@ -497,7 +497,7 @@ pub fn inspect(s: &Statement, current: &mut String) -> AppResult<()> {
                         |t| matches!(t,Token::Word(w)if w.value.eq_ignore_ascii_case("WORK")),
                     ))
     {
-        return Err(invalid(format!(
+        return Err(invalid(crate::i18n::fmt!(
             "第 {} 行：脚本暂仅支持完整 COMMIT/ROLLBACK，不支持保存点或其他事务后缀",
             s.line
         )));
@@ -529,9 +529,9 @@ pub fn inspect(s: &Statement, current: &mut String) -> AppResult<()> {
     ]
     .contains(&first.as_str())
     {
-        return Err(invalid(format!(
+        return Err(invalid(crate::i18n::fmt!(
             "第 {} 行：不支持 SQL/客户端指令 {first}",
-            s.line
+            s.line, first = first
         )));
     }
     if first == "SET"
@@ -542,7 +542,7 @@ pub fn inspect(s: &Statement, current: &mut String) -> AppResult<()> {
             Some(Token::Word(w)) if t.len() == 3 => *current = w.value.clone(),
             Some(Token::SingleQuotedString(w)) if t.len() == 3 => *current = w.clone(),
             _ => {
-                return Err(invalid(format!(
+                return Err(invalid(crate::i18n::fmt!(
                     "第 {} 行 SET SCHEMA 需要一个明确模式名",
                     s.line
                 )))
@@ -558,7 +558,7 @@ pub struct QueryPlan {
 }
 pub fn plan(sql: &str) -> AppResult<Option<QueryPlan>> {
     if sql.len() > 16 * 1024 * 1024 {
-        return Err(invalid("查询脚本超过16 MiB，请使用SQL文件导入"));
+        return Err(invalid(crate::i18n::tr!("查询脚本超过16 MiB，请使用SQL文件导入")));
     }
     let mut reader = Script::new(std::io::Cursor::new(sql.as_bytes()));
     let mut statements = vec![];
@@ -566,7 +566,7 @@ pub fn plan(sql: &str) -> AppResult<Option<QueryPlan>> {
     while let Some(item) = reader.next()? {
         match item {
             Item::Sql(s) => statements.push(s),
-            Item::Client { line, message, .. } => notices.push(format!("第 {line} 行：{message}")),
+            Item::Client { line, message, .. } => notices.push(crate::i18n::fmt!("第 {line} 行：{message}", line = line, message = message)),
         }
     }
     if statements.len() == 1
@@ -595,7 +595,7 @@ pub async fn run(
         } else {
             c.begin().await
         }
-        .map_err(|e| if on { AppError::WriteUncertain(format!("提交结果未确认：{e}")) } else { AppError::Database(e.to_string()) })?;
+        .map_err(|e| if on { AppError::WriteUncertain(crate::i18n::fmt!("提交结果未确认：{e}", e = e)) } else { AppError::Database(e.to_string()) })?;
         return Ok(QueryOutcome {
             affected: Some(0),
             ..Default::default()
@@ -638,7 +638,7 @@ pub async fn run(
     };
     tokio::pin!(future);
     loop {
-        tokio::select! {r=&mut future=>return r.map_err(|e|match e{dm_rust::Error::Server{..}=>AppError::Database(format!("达梦：{e}")),_=>AppError::WriteUncertain(format!("达梦连接中断或超时，结果待核对，不会自动重试：{e}"))}),_=tokio::time::sleep(std::time::Duration::from_millis(50))=>if ctx.is_cancelled(){return Err(if rows{AppError::Cancelled("查询已取消".into())}else{AppError::WriteUncertain("已停止等待当前语句；写入结果尚未确认，请核对服务器".into())});}}
+        tokio::select! {r=&mut future=>return r.map_err(|e|match e{dm_rust::Error::Server{..}=>AppError::Database(crate::i18n::fmt!("达梦：{e}", e = e)),_=>AppError::WriteUncertain(crate::i18n::fmt!("达梦连接中断或超时，结果待核对，不会自动重试：{e}", e = e))}),_=tokio::time::sleep(std::time::Duration::from_millis(50))=>if ctx.is_cancelled(){return Err(if rows{AppError::Cancelled(crate::i18n::tr!("查询已取消").into())}else{AppError::WriteUncertain(crate::i18n::tr!("已停止等待当前语句；写入结果尚未确认，请核对服务器").into())});}}
     }
 }
 
@@ -659,10 +659,10 @@ pub fn autocommit(sql: &str) -> AppResult<Option<bool>> {
             return match values[0].as_str() {
                 "ON" | "1" => Ok(Some(true)),
                 "OFF" | "0" => Ok(Some(false)),
-                _ => Err(invalid("AUTOCOMMIT 仅支持 ON/OFF 或 1/0")),
+                _ => Err(invalid(crate::i18n::tr!("AUTOCOMMIT 仅支持 ON/OFF 或 1/0"))),
             };
         }
-        return Err(invalid("AUTOCOMMIT 需要一个明确的 ON/OFF 值"));
+        return Err(invalid(crate::i18n::tr!("AUTOCOMMIT 需要一个明确的 ON/OFF 值")));
     }
     Ok(None)
 }
@@ -673,13 +673,13 @@ pub fn preflight(plan: &QueryPlan, database: &str, read_only: bool, force: bool)
         autocommit(&s.sql)?;
         if read_only {
             super::readonly::sql(crate::meta::Engine::Dameng, &s.sql)
-                .map_err(|e| invalid(format!("第 {} 行：{e}；整段未执行", s.line)))?;
+                .map_err(|e| invalid(crate::i18n::fmt!("第 {} 行：{e}；整段未执行", s.line, e = e)))?;
         }
         if !force {
             if let Some(reason) =
                 super::sql_risk::danger_reason(crate::meta::Engine::Dameng, &s.sql)
             {
-                return Err(AppError::Dangerous(format!("第 {} 行：{reason}", s.line)));
+                return Err(AppError::Dangerous(crate::i18n::fmt!("第 {} 行：{reason}", s.line, reason = reason)));
             }
         }
     }
@@ -698,7 +698,7 @@ pub async fn execute_query(
     let mut total = 0;
     for (index, s) in plan.statements.iter().enumerate() {
         if ctx.is_cancelled() {
-            return Err(AppError::Cancelled(format!(
+            return Err(AppError::Cancelled(crate::i18n::fmt!(
                 "已在第 {} 条前停止；已提交修改保留",
                 index + 1
             )));
@@ -718,20 +718,20 @@ pub async fn execute_query(
                     let _ = c.rollback().await;
                 }
                 return Err(match e {
-                    AppError::Cancelled(_) => AppError::Cancelled(format!(
+                    AppError::Cancelled(_) => AppError::Cancelled(crate::i18n::fmt!(
                         "第 {} 条（第 {} 行）已停止等待；此前已提交修改保留",
                         index + 1,
                         s.line
                     )),
-                    AppError::WriteUncertain(_) => AppError::WriteUncertain(format!(
+                    AppError::WriteUncertain(_) => AppError::WriteUncertain(crate::i18n::fmt!(
                         "第 {} 条（第 {} 行）结果待核对：{e}；此前已提交修改保留",
                         index + 1,
-                        s.line
+                        s.line, e = e
                     )),
-                    _ => AppError::Database(format!(
+                    _ => AppError::Database(crate::i18n::fmt!(
                         "第 {} 条（第 {} 行）失败：{e}；后续未执行，此前已提交修改保留",
                         index + 1,
-                        s.line
+                        s.line, e = e
                     )),
                 });
             }
@@ -739,7 +739,7 @@ pub async fn execute_query(
     }
     c.rollback()
         .await
-        .map_err(|e| AppError::WriteUncertain(format!("脚本事务收尾失败：{e}")))?;
+        .map_err(|e| AppError::WriteUncertain(crate::i18n::fmt!("脚本事务收尾失败：{e}", e = e)))?;
     let _ = c.close().await;
     if result.columns.is_empty() {
         result.affected = Some(total);

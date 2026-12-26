@@ -68,11 +68,11 @@ pub fn render(
     available: &[IndexChoice],
 ) -> AppResult<String> {
     if name.trim().is_empty() || name.contains('\0') {
-        return Err(AppError::InvalidInput("请填写有效的索引名".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请填写有效的索引名").into()));
     }
     if !available.contains(choice) {
         return Err(AppError::InvalidInput(
-            "当前字段没有所选的 pgvector 索引方法或操作符类，请重新打开索引窗口".into(),
+            crate::i18n::tr!("当前字段没有所选的 pgvector 索引方法或操作符类，请重新打开索引窗口").into(),
         ));
     }
     let (method, options) = match params {
@@ -82,7 +82,7 @@ pub fn render(
                 || *ef_construction < 2 * m
             {
                 return Err(AppError::InvalidInput(
-                    "HNSW 的 m 范围为 2–100，ef_construction 范围为 4–1000 且须至少为 m 的两倍"
+                    crate::i18n::tr!("HNSW 的 m 范围为 2–100，ef_construction 范围为 4–1000 且须至少为 m 的两倍")
                         .into(),
                 ));
             }
@@ -94,14 +94,14 @@ pub fn render(
         IndexParameters::Ivfflat { lists } => {
             if !(1..=32768).contains(lists) {
                 return Err(AppError::InvalidInput(
-                    "IVFFlat 的 lists 范围为 1–32768".into(),
+                    crate::i18n::tr!("IVFFlat 的 lists 范围为 1–32768").into(),
                 ));
             }
             ("ivfflat", format!("lists = {lists}"))
         }
     };
     if choice.method != method {
-        return Err(AppError::InvalidInput("参数与索引方法不匹配".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("参数与索引方法不匹配").into()));
     }
     Ok(format!(
         "CREATE INDEX {} ON {}.{} USING {method} ({} {}.{}) WITH ({options})",

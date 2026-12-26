@@ -47,7 +47,7 @@ impl SqlExportRequest {
             || (!self.all_tables && self.tables.is_empty() && self.object_kinds.is_empty())
         {
             return Err(AppError::InvalidInput(
-                "请选择数据库、数据表和输出路径".into(),
+                crate::i18n::tr!("请选择数据库、数据表和输出路径").into(),
             ));
         }
         if !["structure", "data", "both"].contains(&self.mode.as_str())
@@ -55,12 +55,12 @@ impl SqlExportRequest {
             || !(1024..=16 * 1024 * 1024).contains(&self.batch_bytes)
         {
             return Err(AppError::InvalidInput(
-                "导出模式或 INSERT 批次大小无效".into(),
+                crate::i18n::tr!("导出模式或 INSERT 批次大小无效").into(),
             ));
         }
         if self.mode == "data" && self.drop_tables {
             return Err(AppError::InvalidInput(
-                "仅数据导出不能包含 DROP TABLE".into(),
+                crate::i18n::tr!("仅数据导出不能包含 DROP TABLE").into(),
             ));
         }
         Ok(())
@@ -74,7 +74,7 @@ pub async fn export(state: &AppState, request: &SqlExportRequest) -> AppResult<S
         let parent = destination
             .parent()
             .filter(|p| p.is_dir())
-            .ok_or_else(|| AppError::InvalidInput("输出目录不存在".into()))?;
+            .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("输出目录不存在").into()))?;
         let staging = tempfile::tempdir_in(parent)?;
         let mut nested = request.clone();
         nested.compressed = false;

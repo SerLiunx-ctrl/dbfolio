@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {
   Button,
@@ -59,7 +60,7 @@ export function CreateDatabaseDialog({
     api
       .charsets(sessionId)
       .then(setCharsets)
-      .catch((error) => notify.error(error, "读取字符集失败"))
+      .catch((error) => notify.error(error, tr("读取字符集失败")))
       .finally(() => setLoadingCharsets(false));
   }, [open, engine, sessionId, notify]);
 
@@ -72,7 +73,7 @@ export function CreateDatabaseDialog({
     api
       .collations(sessionId, charset)
       .then(setCollations)
-      .catch((error) => notify.error(error, "读取排序规则失败"));
+      .catch((error) => notify.error(error, tr("读取排序规则失败")));
   }, [engine, sessionId, charset, notify]);
 
   const reset = () => {
@@ -91,18 +92,18 @@ export function CreateDatabaseDialog({
         engine === "mysql" ? charset || null : null,
         engine === "mysql" ? collation || null : null,
       );
-      notify.success(engine==="dameng"?"模式已创建":"数据库已创建", name.trim());
+      notify.success(engine==="dameng"?tr("模式已创建"):tr("数据库已创建"), name.trim());
       reset();
       onClose();
       onDone();
     } catch (error) {
-      notify.error(error, "创建数据库失败");
+      notify.error(error, tr("创建数据库失败"));
     } finally {
       setBusy(false);
     }
   };
 
-  const charsetLabel = charset || "服务器默认";
+  const charsetLabel = charset || tr("服务器默认");
 
   const optionTextStyle: React.CSSProperties = {
     display: "flex",
@@ -124,29 +125,27 @@ export function CreateDatabaseDialog({
     >
       <DialogSurface style={{ maxWidth: "520px" }}>
         <DialogBody>
-          <DialogTitle>{engine==="dameng"?"新建模式":"新建数据库"}</DialogTitle>
+          <DialogTitle>{engine==="dameng"?tr("新建模式"):tr("新建数据库")}</DialogTitle>
           <DialogContent>
-            <Field label={engine==="dameng"?"模式名称":"数据库名称"} required>
+            <Field label={engine==="dameng"?tr("模式名称"):tr("数据库名称")} required>
               <Input
                 value={name}
-                placeholder="例如 app_dev"
+                placeholder={tr("例如 app_dev")}
                 onChange={(_, data) => setName(data.value)}
               />
             </Field>
             {engine === "mysql" && (
               <>
-                <Field label="字符集">
+                <Field label={tr("字符集")}>
                   <Dropdown
                     style={{ width: "100%" }}
                     selectedOptions={[charset]}
-                    value={loadingCharsets ? "加载中…" : charsetLabel}
+                    value={loadingCharsets ? tr("加载中…") : charsetLabel}
                     disabled={loadingCharsets}
                     listbox={{ style: { maxWidth: "360px" } }}
                     onOptionSelect={(_, data) => setCharset(data.optionValue ?? "")}
                   >
-                    <Option value="" text="服务器默认">
-                      服务器默认
-                    </Option>
+                    <Option value="" text={tr("服务器默认")}>{tr("服务器默认")}</Option>
                     {charsets.map((item) => (
                       <Option
                         key={item.charset}
@@ -174,18 +173,16 @@ export function CreateDatabaseDialog({
                     ))}
                   </Dropdown>
                 </Field>
-                <Field label="排序规则">
+                <Field label={tr("排序规则")}>
                   <Dropdown
                     style={{ width: "100%" }}
                     selectedOptions={[collation]}
-                    value={collation || "默认（跟随字符集）"}
+                    value={collation || tr("默认（跟随字符集）")}
                     disabled={!charset || collations.length === 0}
                     listbox={{ style: { maxWidth: "360px" } }}
                     onOptionSelect={(_, data) => setCollation(data.optionValue ?? "")}
                   >
-                    <Option value="" text="默认（跟随字符集）">
-                      默认（跟随字符集）
-                    </Option>
+                    <Option value="" text={tr("默认（跟随字符集）")}>{tr("默认（跟随字符集）")}</Option>
                     {collations.map((item) => (
                       <Option key={item} value={item}>
                         {item}
@@ -197,8 +194,8 @@ export function CreateDatabaseDialog({
             )}
             <div className={styles.note}>
               {engine === "mysql"
-                ? "将执行 CREATE DATABASE；字符集与排序规则留空使用服务器默认。"
-                : "将执行 CREATE DATABASE（PostgreSQL 使用服务器默认编码与排序规则）。"}
+                ? tr("将执行 CREATE DATABASE；字符集与排序规则留空使用服务器默认。")
+                : tr("将执行 CREATE DATABASE（PostgreSQL 使用服务器默认编码与排序规则）。")}
             </div>
           </DialogContent>
           <DialogActions>
@@ -208,16 +205,12 @@ export function CreateDatabaseDialog({
                 reset();
                 onClose();
               }}
-            >
-              取消
-            </Button>
+            >{tr("取消")}</Button>
             <Button
               appearance="primary"
               disabled={readOnly || busy || !name.trim()}
               onClick={() => void handleCreate()}
-            >
-              创建
-            </Button>
+            >{tr("创建")}</Button>
           </DialogActions>
         </DialogBody>
       </DialogSurface>

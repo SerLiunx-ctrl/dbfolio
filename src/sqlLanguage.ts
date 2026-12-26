@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type * as Monaco from "monaco-editor";
 import { conf, language } from "monaco-editor/languages/definitions/sql/sql";
 
@@ -35,7 +36,7 @@ export function damengSqlLanguage(base = language): Monaco.languages.IMonarchLan
 const registered = new WeakSet<typeof Monaco>();
 export function ensureSqlLanguage(monaco: typeof Monaco, engine?: string) {
   if (engine !== undefined && engine !== "dameng" || registered.has(monaco)) return;
-  monaco.languages.register({ id: DAMENG_SQL_LANGUAGE, aliases: ["达梦 SQL", "Dameng SQL"] });
+  monaco.languages.register({ id: DAMENG_SQL_LANGUAGE, aliases: [tr("达梦 SQL"), "Dameng SQL"] });
   monaco.languages.setLanguageConfiguration(DAMENG_SQL_LANGUAGE, conf);
   monaco.languages.setMonarchTokensProvider(DAMENG_SQL_LANGUAGE, damengSqlLanguage());
   registered.add(monaco);

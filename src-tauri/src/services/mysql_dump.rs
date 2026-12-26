@@ -32,7 +32,7 @@ pub async fn collect(
         let definition =
             objects::definition(conn, &req.database, &object.kind, &object.name).await?;
         if super::mysql_script::nonstandard_quotes(&definition.sql_mode) {
-            return Err(AppError::InvalidInput(format!(
+            return Err(AppError::InvalidInput(crate::i18n::fmt!(
                 "对象 {} 使用 NO_BACKSLASH_ESCAPES / ANSI_QUOTES，当前 SQL 导入尚不支持，未发布导出文件",
                 object.name
             )));
@@ -70,7 +70,7 @@ pub async fn collect(
                 .map(|(i, _)| *i);
             let Some(i) = ready else {
                 return Err(AppError::InvalidInput(
-                    "视图存在循环或无法确定的相互依赖，未发布导出文件".into(),
+                    crate::i18n::tr!("视图存在循环或无法确定的相互依赖，未发布导出文件").into(),
                 ));
             };
             ordered.push(source.remove(i));
@@ -183,7 +183,7 @@ pub fn definition_sql(item: &DumpObject, req: &SqlExportRequest) -> AppResult<St
             .windows(2)
             .any(|w| w[0].eq_ignore_ascii_case("AS") && w[1] == req.database)
         {
-            return Err(AppError::InvalidInput(format!(
+            return Err(AppError::InvalidInput(crate::i18n::fmt!(
                 "对象 {} 使用与源库同名的别名，目标库映射存在歧义；请调整别名或保留原库名",
                 item.object.name
             )));
@@ -241,7 +241,7 @@ pub fn definition_sql(item: &DumpObject, req: &SqlExportRequest) -> AppResult<St
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b',')
         {
             return Err(AppError::InvalidInput(
-                "对象创建环境包含无法识别的模式/字符集".into(),
+                crate::i18n::tr!("对象创建环境包含无法识别的模式/字符集").into(),
             ));
         }
         out.push_str(&format!(

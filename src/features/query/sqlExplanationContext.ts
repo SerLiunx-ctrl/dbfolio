@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { Engine, TableMeta, TableRef } from "../../ipc/types";
 import { sqlTokens, type SqlToken } from "./sqlText";
 
@@ -20,7 +21,7 @@ function identifier(token: SqlToken | undefined, engine: Engine): string | undef
 
 export function explanationReferences(sql: string, engine: Engine): Reference[] {
   const tokens = sqlTokens(sql, engine).filter(token => token.kind !== "space" && token.kind !== "comment");
-  if (!tokens.length) throw Error("请选择要解释的 SQL 语句。");
+  if (!tokens.length) throw Error(tr("请选择要解释的 SQL 语句。"));
   const word = (i: number) => tokens[i]?.kind === "word" ? tokens[i].text.toUpperCase() : "";
   const symbol = (i: number, text: string) => tokens[i]?.kind === "symbol" && tokens[i].text === text;
   const ends = new Map<number, number>();
@@ -28,15 +29,15 @@ export function explanationReferences(sql: string, engine: Engine): Reference[] 
   for (let i = 0; i < tokens.length; i++) {
     if (symbol(i, "(")) {
       parens.push(i);
-      if (parens.length > 160) throw Error("SQL 嵌套过深，请分段解释。");
+      if (parens.length > 160) throw Error(tr("SQL 嵌套过深，请分段解释。"));
     }
     if (symbol(i, ")")) {
       const start = parens.pop();
-      if (start === undefined) throw Error("SQL 括号不完整，请重新选择语句。");
+      if (start === undefined) throw Error(tr("SQL 括号不完整，请重新选择语句。"));
       ends.set(start, i);
     }
   }
-  if (parens.length) throw Error("SQL 括号不完整，请重新选择语句。");
+  if (parens.length) throw Error(tr("SQL 括号不完整，请重新选择语句。"));
 
   const references = new Map<string, Reference>();
   const statementKinds = new Set(["SELECT", "UPDATE", "INSERT", "DELETE", "REPLACE", "MERGE", "VALUES", "TABLE"]);
@@ -45,7 +46,7 @@ export function explanationReferences(sql: string, engine: Engine): Reference[] 
   const cteKey = (name: string) => engine === "postgres" || engine === "dameng" ? name : name.toLowerCase();
 
   function scan(start: number, end: number, inherited: ReadonlySet<string>, depth: number, root = false) {
-    if (depth > 160) throw Error("SQL 嵌套过深，请分段解释。");
+    if (depth > 160) throw Error(tr("SQL 嵌套过深，请分段解释。"));
     const ctes = new Set(inherited);
     let first = start;
     if (word(first) === "WITH") {
@@ -56,11 +57,11 @@ export function explanationReferences(sql: string, engine: Engine): Reference[] 
       for (;;) {
         const name = identifier(tokens[first++], engine);
         if (symbol(first, "(")) first = ends.get(first)! + 1;
-        if (!name || word(first++) !== "AS") throw Error("无法识别公共表表达式，请检查 SQL。");
+        if (!name || word(first++) !== "AS") throw Error(tr("无法识别公共表表达式，请检查 SQL。"));
         if (word(first) === "NOT") first++;
         if (word(first) === "MATERIALIZED") first++;
         const close = ends.get(first);
-        if (close === undefined) throw Error("无法识别公共表表达式，请检查 SQL。");
+        if (close === undefined) throw Error(tr("无法识别公共表表达式，请检查 SQL。"));
         definitions.push({ name: cteKey(name), start: first + 1, end: close });
         first = close + 1;
         if (!symbol(first, ",")) break;
@@ -76,13 +77,13 @@ export function explanationReferences(sql: string, engine: Engine): Reference[] 
     const kind = word(first);
     const statement = statementKinds.has(kind) || root && symbol(first, "(");
     if (root && first < end && !statement && !symbol(first, "(")) {
-      throw Error("暂时无法完整识别此类 SQL 的表引用，请选中查询或数据操作语句。");
+      throw Error(tr("暂时无法完整识别此类 SQL 的表引用，请选中查询或数据操作语句。"));
     }
 
     const source = (at: number, writeTarget = false): number => {
       if (word(at) === "ONLY" || word(at) === "LATERAL") at++;
       if (symbol(at, "(")) {
-        if (writeTarget && word(at + 1) !== "SELECT") throw Error("无法识别写入目标，请使用限定表名。");
+        if (writeTarget && word(at + 1) !== "SELECT") throw Error(tr("无法识别写入目标，请使用限定表名。"));
         const close = ends.get(at)!;
         // 括号里的子查询另行扫描。SQL 同时允许将连接表表达式包在括号中。
         if (statementKinds.has(word(at + 1)) || word(at + 1) === "WITH") {
@@ -102,13 +103,13 @@ export function explanationReferences(sql: string, engine: Engine): Reference[] 
       const parts: string[] = [];
       for (;;) {
         const name = identifier(tokens[at], engine);
-        if (name === undefined) throw Error("无法识别 SQL 中的表名，请检查选区或使用限定表名。");
+        if (name === undefined) throw Error(tr("无法识别 SQL 中的表名，请检查选区或使用限定表名。"));
         parts.push(name);
         if (!symbol(at + 1, ".")) break;
         at += 2;
       }
       if (parts.length > 3 || (symbol(at + 1, "(") && !writeTarget)) {
-        throw Error("无法读取此表表达式的完整结构：" + parts.join("."));
+        throw Error(tr("无法读取此表表达式的完整结构：") + parts.join("."));
       }
       const [name, qualifier, catalog] = parts.reverse();
       if (writeTarget || qualifier || !ctes.has(cteKey(name))) {
@@ -171,7 +172,7 @@ export async function explanationContext(sql: string, engine: Engine, database: 
     const target = ["mysql", "dameng"].includes(engine) ? ref.qualifier ?? database : database;
     if (!target || (ref.catalog && (engine !== "postgres" || ref.catalog !== database)) ||
       (engine === "sqlite" && ref.qualifier && ref.qualifier.toLowerCase() !== "main")) {
-      throw Error("无法确定引用表所在的数据库：" + reference);
+      throw Error(tr("无法确定引用表所在的数据库：") + reference);
     }
     try {
       const list = lists.get(target) ?? await catalog.list(target);
@@ -182,17 +183,17 @@ export async function explanationContext(sql: string, engine: Engine, database: 
         (engine !== "postgres" || !ref.qualifier || table.schema === ref.qualifier));
       const table = candidates.length === 1 ? candidates[0] : undefined;
       if (!table) {
-        throw Error(candidates.length ? "匹配到多个对象，请用库名或模式名限定" : "未找到对象，或当前账号无法读取");
+        throw Error(candidates.length ? tr("匹配到多个对象，请用库名或模式名限定") : tr("未找到对象，或当前账号无法读取"));
       }
       const key = JSON.stringify([target, table.schema, table.name]);
       if (loaded.has(key)) continue;
       const meta = await catalog.detail(target, table.name, table.schema);
-      if (!meta.columns.length) throw Error("字段定义为空");
+      if (!meta.columns.length) throw Error(tr("字段定义为空"));
       loaded.add(key);
       tables.push({ database: target, meta });
     } catch (error) {
       const detail = (error as { message?: string })?.message ?? String(error);
-      throw Error("无法读取 " + reference + " 的完整结构：" + detail);
+      throw Error(tr("无法读取 ") + reference + tr(" 的完整结构：") + detail);
     }
   }
   return tables.map(({ database, meta }) => ({

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {api} from '../../ipc';
 import './query-ai.css';
@@ -11,7 +12,7 @@ export function SqlSplit({open,storageKey,children}:{open:boolean;storageKey:str
  const save=(value:number)=>{adjusted.current=true;void api.settingsSet(storageKey,String(value)).catch(()=>{});};
  return <div ref={host} className={open?'dw-sql-split dw-sql-split-open':'dw-sql-split'} style={open?(narrow?{gridTemplateRows:`minmax(0,${ratio}fr) 7px minmax(0,${100-ratio}fr)`}:{gridTemplateColumns:`minmax(0,${ratio}fr) 7px minmax(0,${100-ratio}fr)`}):undefined}>
   {children[0]}
-  {open&&<div role="separator" tabIndex={0} className="dw-sql-column-resizer" aria-label="调整 SQL 与智能生成比例" aria-orientation={narrow?'horizontal':'vertical'} aria-valuenow={Math.round(ratio)} aria-valuemin={25} aria-valuemax={75} title="拖动调整两侧比例，双击恢复"
+  {open&&<div role="separator" tabIndex={0} className="dw-sql-column-resizer" aria-label={tr("调整 SQL 与智能生成比例")} aria-orientation={narrow?'horizontal':'vertical'} aria-valuenow={Math.round(ratio)} aria-valuemin={25} aria-valuemax={75} title={tr("拖动调整两侧比例，双击恢复")}
    onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();adjusted.current=true;e.currentTarget.setPointerCapture(e.pointerId);const rect=host.current!.getBoundingClientRect();drag.current={position:narrow?e.clientY:e.clientX,ratio,size:narrow?rect.height:rect.width};}}
    onPointerMove={e=>{const start=drag.current;if(start)setRatio(clamp(start.ratio+((narrow?e.clientY:e.clientX)-start.position)/start.size*100));}}
    onPointerUp={e=>{if(drag.current){drag.current=null;save(ratio);e.currentTarget.releasePointerCapture(e.pointerId);}}}

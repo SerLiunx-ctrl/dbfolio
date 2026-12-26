@@ -1,5 +1,6 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),ts=require('typescript');
-const code=ts.transpileModule(fs.readFileSync('src/features/er/model.ts','utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,exp={};new Function('exports',code)(exp);const m=exp;
+const assert = require('node:assert/strict');
+const { load } = require('./load-ts.cjs');
+const m = load('src/features/er/model.ts');
 const col=name=>({name,rawType:'bigint',nullable:false,canonical:{kind:'int'},autoIncrement:false,unsigned:false});
 const t=(db,schema,name)=>({key:m.tableKey(db,schema,name),database:db,schema,name,meta:{name,schema,columns:['a','b','parent'].map(col),primaryKey:['a','b'],indexes:[],foreignKeys:[]}});
 const a=t('db','app','same'),b=t('db','audit','same'),c=t('elsewhere','app','same');assert.equal(new Set([a.key,b.key,c.key]).size,3);

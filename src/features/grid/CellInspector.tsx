@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Spinner } from '@fluentui/react-components';
 import { ValueEditor } from './ValueEditor';
@@ -27,7 +28,7 @@ export function CellInspector({target,onInvalid}:{target:InspectorTarget|null;on
   // 同一单元格的输入由本地缓冲持有；切换、刷新和废弃通过 id 重建。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[target?.id]);
-  if(!target)return <div className="dw-grid-inspector-content">选中单元格查看详情。</div>;
+  if(!target)return <div className="dw-grid-inspector-content">{tr("选中单元格查看详情。")}</div>;
   const editable=target.editable&&!loading&&!loadError&&!isReadOnlyValue(value);
   const update=(nextText:string,nextNull:boolean)=>{
     if(!editable)return;
@@ -37,10 +38,10 @@ export function CellInspector({target,onInvalid}:{target:InspectorTarget|null;on
       target.change?.(next);setModified(JSON.stringify(next)!==JSON.stringify(baseline.current));staged.current=next;setValue(next);setError(null);invalid.current?.(null);
     }catch(e){const message=e instanceof Error?e.message:String(e);setError(message);invalid.current?.(message);}
   };
-  return <div className="dw-grid-inspector-content"><div className="dw-inspector-meta"><strong>{target.name}</strong><span>{target.rawType}</span><span className="dw-inspector-status" role="status" title={editable?'修改进入待提交，点击表格工具栏提交后生效':'当前单元格只读'}>{loading?'读取中':error?'输入错误':!editable?'只读':modified?'已修改 · 待提交':'可编辑'}</span>
+  return <div className="dw-grid-inspector-content"><div className="dw-inspector-meta"><strong>{target.name}</strong><span>{target.rawType}</span><span className="dw-inspector-status" role="status" title={editable?tr("修改进入待提交，点击表格工具栏提交后生效"):tr("当前单元格只读")}>{loading?tr("读取中"):error?tr("输入错误"):!editable?tr("只读"):modified?tr("已修改 · 待提交"):tr("可编辑")}</span>
     <Checkbox size="medium" label="NULL" checked={nullValue} disabled={!editable} onChange={(_,d)=>update(text,d.checked===true)}/>
-    {error&&!loadError&&<Button size="small" onClick={()=>{setText(String(staged.current[1]??''));setNull(staged.current[0]==='null');setError(null);invalid.current?.(null);}}>废弃无效输入</Button>}
-  </div>{error&&<div role="alert" className="dw-inspector-error">{error}</div>}{loading?<Spinner size="tiny" label="读取完整值…"/>:<ValueEditor language={(target.column?target.column.canonical?.kind==='json':value[0]==='json'||/^jsonb?$/i.test(target.rawType))?'json':'text'} text={text} onChange={v=>update(v,nullValue)} binary={value[0]==='bytes'} allowImage={value[0]==='text'} readOnly={!editable||nullValue}/>}
-    {isReadOnlyValue(value)&&<small>当前为截断或扩展类型预览，只读显示；表数据页可在有可靠主键时读取完整值。</small>}
+    {error&&!loadError&&<Button size="small" onClick={()=>{setText(String(staged.current[1]??''));setNull(staged.current[0]==='null');setError(null);invalid.current?.(null);}}>{tr("废弃无效输入")}</Button>}
+  </div>{error&&<div role="alert" className="dw-inspector-error">{error}</div>}{loading?<Spinner size="tiny" label={tr("读取完整值…")}/>:<ValueEditor language={(target.column?target.column.canonical?.kind==='json':value[0]==='json'||/^jsonb?$/i.test(target.rawType))?'json':'text'} text={text} onChange={v=>update(v,nullValue)} binary={value[0]==='bytes'} allowImage={value[0]==='text'} readOnly={!editable||nullValue}/>}
+    {isReadOnlyValue(value)&&<small>{tr("当前为截断或扩展类型预览，只读显示；表数据页可在有可靠主键时读取完整值。")}</small>}
   </div>;
 }

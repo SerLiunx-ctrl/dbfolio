@@ -1,3 +1,33 @@
+const locale = document.documentElement.lang;
+const messages = locale === 'en' ? {
+  dark: 'Switch to dark theme', light: 'Switch to light theme',
+  pause: 'Pause slideshow', play: 'Play slideshow',
+  selected: (n, total) => `${n} of ${total} selected`,
+  noChanges: 'No changes selected',
+  totalAmount: 'Total value', totalCount: 'Orders',
+  amount: share => `Completed orders account for ${share} of total value, slightly more than their share of orders.`,
+  count: (n, share) => `${n} orders are complete, or ${share} of all orders.`,
+} : {
+  dark: '切换到深色主题', light: '切换到浅色主题',
+  pause: '暂停自动演示', play: '播放自动演示',
+  selected: (n, total) => `已选 ${n} / ${total}`,
+  noChanges: '未选择改动',
+  totalAmount: '订单总额', totalCount: '订单总数',
+  amount: share => `已完成订单占总金额的 ${share}，略高于笔数占比。`,
+  count: (n, share) => `已完成 ${n} 笔，占全部订单的 ${share}。`,
+};
+
+const languageLink = document.querySelector('#language');
+const alternate = new URL(languageLink.href);
+alternate.search = location.search;
+alternate.searchParams.set('lang', languageLink.hreflang);
+function syncLanguageLink() {
+  alternate.hash = location.hash;
+  languageLink.href = alternate.href;
+}
+syncLanguageLink();
+window.addEventListener('hashchange', syncLanguageLink);
+
 const menu = document.querySelector('#menu');
 const nav = document.querySelector('#nav');
 function showMenu(open) {
@@ -57,7 +87,7 @@ images.forEach(image => { image.dataset.dark = image.getAttribute('src'); });
 function setTheme(light) {
   document.documentElement.classList.toggle('light', light);
   document.querySelector('meta[name="theme-color"]').content = light ? '#f8fafe' : '#0c1017';
-  theme.title = light ? '切换到深色主题' : '切换到浅色主题';
+  theme.title = light ? messages.dark : messages.light;
   theme.setAttribute('aria-label', theme.title);
   images.forEach(image => {
     const source = light ? image.dataset.light : image.dataset.dark;
@@ -91,7 +121,7 @@ let hovering = false;
 
 function syncPlayback() {
   playback.toggleAttribute('data-playing', playing);
-  playback.title = playing ? '暂停自动演示' : '播放自动演示';
+  playback.title = playing ? messages.pause : messages.play;
   playback.setAttribute('aria-label', playback.title);
   if (!progress.animate || !playing || !visible || document.hidden || dialog.open || hovering) {
     timer?.pause();
@@ -225,10 +255,10 @@ const changes = [
 ];
 function showMigration() {
   const selected = changes.filter((_, i) => choices[i].checked);
-  example.querySelector('.sql-bar span').textContent = '已选 ' + selected.length + ' / ' + changes.length;
+  example.querySelector('.sql-bar span').textContent = messages.selected(selected.length, changes.length);
   example.querySelector('pre code').innerHTML = selected.length
     ? '<b>ALTER TABLE</b> orders\n  <b>ADD</b> ' + selected.join(',\n  <b>ADD</b> ') + ';'
-    : '-- 未选择改动';
+    : '-- ' + messages.noChanges;
 }
 example.addEventListener('change', () => {
   showMigration();
@@ -249,11 +279,11 @@ function renderReport(metric) {
   const values = rows.map(row => Number(row.dataset[metric]));
   const total = values.reduce((sum, value) => sum + value, 0);
   const byAmount = metric === 'amount';
-  const name = byAmount ? '金额' : '笔数';
+  const name = metrics[byAmount ? 0 : 1].textContent;
   metrics.forEach((button, index) => button.setAttribute('aria-pressed', String(index === (byAmount ? 0 : 1))));
   report.querySelector('thead th:nth-child(2)').textContent = name;
-  report.querySelector('.donut strong').textContent = total.toLocaleString('zh-CN');
-  report.querySelector('.donut span').textContent = byAmount ? '订单总额' : '订单总数';
+  report.querySelector('.donut strong').textContent = total.toLocaleString(locale);
+  report.querySelector('.donut span').textContent = byAmount ? messages.totalAmount : messages.totalCount;
   let offset = 0;
   rows.forEach((row, i) => {
     const share = values[i] / total;
@@ -261,12 +291,11 @@ function renderReport(metric) {
     slices[i].style.strokeDasharray = (length - 1.4) + ' ' + circumference;
     slices[i].style.strokeDashoffset = -offset;
     offset += length;
-    row.cells[1].textContent = values[i].toLocaleString('zh-CN');
+    row.cells[1].textContent = values[i].toLocaleString(locale);
     row.cells[2].textContent = (share * 100).toFixed(1) + '%';
   });
-  report.querySelector('p').textContent = byAmount
-    ? '已完成订单占总金额的 ' + rows[0].cells[2].textContent + '，略高于笔数占比。'
-    : '已完成 ' + values[0] + ' 笔，占全部订单的 ' + rows[0].cells[2].textContent + '。';
+  const share = rows[0].cells[2].textContent;
+  report.querySelector('p').textContent = byAmount ? messages.amount(share) : messages.count(values[0], share);
 }
 metrics[0].addEventListener('click', () => renderReport('amount'));
 metrics[1].addEventListener('click', () => renderReport('count'));

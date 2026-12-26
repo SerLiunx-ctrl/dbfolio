@@ -59,13 +59,13 @@ fn validate_database(database: &str) -> AppResult<()> {
         || database.chars().any(char::is_control)
         || database.contains(['.', '/', '\\'])
     {
-        return Err(invalid("请选择有效的 MySQL 数据库"));
+        return Err(invalid(crate::i18n::tr!("请选择有效的 MySQL 数据库")));
     }
     if matches!(
         database.to_ascii_lowercase().as_str(),
         "mysql" | "information_schema" | "performance_schema" | "sys" | "ndbinfo"
     ) {
-        return Err(invalid("请选择业务数据库，系统数据库不支持设计导入"));
+        return Err(invalid(crate::i18n::tr!("请选择业务数据库，系统数据库不支持设计导入")));
     }
     Ok(())
 }
@@ -75,7 +75,7 @@ pub async fn import(state: &AppState, session_id: &str, database: &str) -> AppRe
     let _session = state.session_lock(session_id).await;
     let session = state.local.get_session(session_id).await?;
     if session.engine != Engine::Mysql {
-        return Err(invalid("现有结构导入目前仅支持 MySQL"));
+        return Err(invalid(crate::i18n::tr!("现有结构导入目前仅支持 MySQL")));
     }
     database_access::check(session.allowed_databases.as_deref(), database)?;
     let connected = state.connected(session_id).await?;
@@ -85,7 +85,7 @@ pub async fn import(state: &AppState, session_id: &str, database: &str) -> AppRe
         read_baseline(&mut conn, session_id, database).await
     })
     .await
-    .map_err(|_| AppError::Connection("读取 MySQL 结构超时，请重试".into()))?
+    .map_err(|_| AppError::Connection(crate::i18n::tr!("读取 MySQL 结构超时，请重试").into()))?
 }
 
 async fn inventory(conn: &mut MySqlConnection, database: &str) -> AppResult<Vec<TableSource>> {
@@ -103,7 +103,7 @@ async fn inventory(conn: &mut MySqlConnection, database: &str) -> AppResult<Vec<
     .fetch_all(&mut *conn)
     .await?;
     if rows.len() > 512 {
-        return Err(invalid("数据库可见对象过多，最多支持 512 个可见对象"));
+        return Err(invalid(crate::i18n::tr!("数据库可见对象过多，最多支持 512 个可见对象")));
     }
     rows.iter()
         .map(|row| {
@@ -164,12 +164,12 @@ fn import_column(
     let data_type = match parsed {
         Ok(ty) => ty.to_string(),
         Err(_) => {
-            restrictions.push(format!("字段「{name}」包含未表示的 MySQL 类型属性"));
+            restrictions.push(crate::i18n::fmt!("字段「{name}」包含未表示的 MySQL 类型属性", name = name));
             data_type
         }
     };
     if collation.is_some() && collation != table.collation {
-        restrictions.push(format!("字段「{name}」使用独立字符集或排序规则"));
+        restrictions.push(crate::i18n::fmt!("字段「{name}」使用独立字符集或排序规则", name = name));
     }
     let default_timestamp = column_edit::current_timestamp(Engine::Mysql, &data_type).ok();
     let timestamp_matches = |value: &str| {
@@ -185,14 +185,14 @@ fn import_column(
         .strip_prefix("on update ")
         .filter(|value| timestamp_matches(value));
     if !(extra.is_empty() || auto_increment || extra == "default_generated" || on_update.is_some()) {
-        restrictions.push(format!("字段「{name}」包含生成列、不可见属性或未表示的扩展定义"));
+        restrictions.push(crate::i18n::fmt!("字段「{name}」包含生成列、不可见属性或未表示的扩展定义", name = name));
     }
     let nullable = row.try_get::<String, _>("IS_NULLABLE")? == "YES";
     let (default_mode, default_value) = match raw_default {
         Some(value) if timestamp_matches(&value) => ("timestamp", String::new()),
         Some(value) => {
             if extra.contains("default_generated") || mariadb || value.chars().any(char::is_control) {
-                restrictions.push(format!("字段「{name}」使用表达式默认值或未表示的默认值格式"));
+                restrictions.push(crate::i18n::fmt!("字段「{name}」使用表达式默认值或未表示的默认值格式", name = name));
             }
             ("literal", value)
         }
@@ -223,13 +223,13 @@ async fn read_tables(
 ) -> AppResult<(TableDraft, Vec<String>)> {
     let mut restrictions = Vec::new();
     if source.engine.as_deref() != Some("InnoDB") {
-        restrictions.push("表使用非 InnoDB 存储引擎".into());
+        restrictions.push(crate::i18n::tr!("表使用非 InnoDB 存储引擎").into());
     }
     if !source.create_options.is_empty() {
-        restrictions.push("表使用分区或未表示的高级表选项".into());
+        restrictions.push(crate::i18n::tr!("表使用分区或未表示的高级表选项").into());
     }
     if source.name.trim() != source.name || source.name.chars().any(char::is_control) || source.name.contains(['.', '/', '\\']) {
-        restrictions.push("表名包含现有设计无法生成 DDL 的字符".into());
+        restrictions.push(crate::i18n::tr!("表名包含现有设计无法生成 DDL 的字符").into());
     }
     let name = &source.name;
     let rows = sqlx::query(
@@ -246,7 +246,7 @@ async fn read_tables(
     .fetch_all(&mut *conn)
     .await?;
     if rows.is_empty() || rows.len() > COLUMN_LIMIT {
-        return Err(invalid(format!("表「{name}」须有可读取的字段，每表最多 128 个字段")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」须有可读取的字段，每表最多 128 个字段", name = name)));
     }
     let mut columns = rows.iter()
         .map(|row| import_column(row, source, mariadb, &mut restrictions))
@@ -260,7 +260,7 @@ async fn read_tables(
         .fetch_all(&mut *conn)
         .await?;
     if rows.len() > 1056 {
-        return Err(invalid(format!("表「{name}」索引定义过多")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」索引定义过多", name = name)));
     }
     let mut primary = Vec::new();
     let mut indexes = BTreeMap::new();
@@ -276,18 +276,18 @@ async fn read_tables(
             || row.try_get::<String, _>("DW_IGNORED")? != "NO"
             || row.try_get_unchecked::<Option<String>, _>("DW_EXPRESSION")?.is_some()
         {
-            restrictions.push(format!("索引「{index}」包含表达式、前缀、可见性或其他高级属性"));
+            restrictions.push(crate::i18n::fmt!("索引「{index}」包含表达式、前缀、可见性或其他高级属性", index = index));
         }
         let Some(column) = column else {
-            restrictions.push(format!("索引「{index}」使用未表示的表达式字段"));
+            restrictions.push(crate::i18n::fmt!("索引「{index}」使用未表示的表达式字段", index = index));
             continue;
         };
         if !columns.iter().any(|item| item.name == column) {
-            return Err(invalid(format!("表「{name}」的索引字段元数据变动，请重新导入")));
+            return Err(invalid(crate::i18n::fmt!("表「{name}」的索引字段元数据变动，请重新导入", name = name)));
         }
         if index == "PRIMARY" {
             if desc {
-                restrictions.push("主键包含降序字段".into());
+                restrictions.push(crate::i18n::tr!("主键包含降序字段").into());
             }
             primary.push(column);
         } else {
@@ -296,13 +296,13 @@ async fn read_tables(
         }
     }
     if indexes.len() > KEY_LIMIT {
-        return Err(invalid(format!("表「{name}」最多支持 32 个索引")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」最多支持 32 个索引", name = name)));
     }
     for column in &mut columns {
         column.primary_key = primary.contains(&column.name);
     }
     if !columns.iter().filter(|column| column.primary_key).map(|column| &column.name).eq(&primary) {
-        restrictions.push("复合主键顺序与字段顺序不同".into());
+        restrictions.push(crate::i18n::tr!("复合主键顺序与字段顺序不同").into());
     }
 
     let rows = sqlx::query(
@@ -324,7 +324,7 @@ async fn read_tables(
     .fetch_all(&mut *conn)
     .await?;
     if rows.len() > 1024 {
-        return Err(invalid(format!("表「{name}」外键定义过多")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」外键定义过多", name = name)));
     }
     let mut foreign_keys = BTreeMap::new();
     for row in &rows {
@@ -332,11 +332,11 @@ async fn read_tables(
         let ref_database: String = row.try_get("REFERENCED_TABLE_SCHEMA")?;
         let ref_table: String = row.try_get("REFERENCED_TABLE_NAME")?;
         if ref_database != database || !visible_tables.iter().any(|candidate| candidate.name == ref_table) {
-            restrictions.push(format!("外键「{key}」引用导入范围以外的表"));
+            restrictions.push(crate::i18n::fmt!("外键「{key}」引用导入范围以外的表", key = key));
         }
         let column: String = row.try_get("COLUMN_NAME")?;
         if !columns.iter().any(|item| item.name == column) {
-            return Err(invalid(format!("表「{name}」的外键字段元数据变动，请重新导入")));
+            return Err(invalid(crate::i18n::fmt!("表「{name}」的外键字段元数据变动，请重新导入", name = name)));
         }
         let definition = DraftForeignKey {
             name: key.clone(),
@@ -352,7 +352,7 @@ async fn read_tables(
         entry.ref_columns.push(row.try_get("REFERENCED_COLUMN_NAME")?);
     }
     if foreign_keys.len() > KEY_LIMIT {
-        return Err(invalid(format!("表「{name}」最多支持 32 个外键")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」最多支持 32 个外键", name = name)));
     }
 
     let checks = sqlx::query_scalar::<_, String>(
@@ -368,7 +368,7 @@ async fn read_tables(
     .fetch_all(&mut *conn)
     .await?;
     if !checks.is_empty() {
-        restrictions.push("表包含当前草案不表示的 CHECK 约束".into());
+        restrictions.push(crate::i18n::tr!("表包含当前草案不表示的 CHECK 约束").into());
     }
     let native_ddl: String = sqlx::query(&format!(
         "SHOW CREATE TABLE {}.{}",
@@ -380,7 +380,7 @@ async fn read_tables(
     .try_get_unchecked(1)?;
     let definitions = mysql_column_definitions(&native_ddl);
     if definitions.len() != columns.len() || columns.iter().any(|column| !definitions.contains_key(&column.name)) {
-        return Err(invalid(format!("表「{name}」的可见字段与原生定义不一致，请检查权限或重新导入")));
+        return Err(invalid(crate::i18n::fmt!("表「{name}」的可见字段与原生定义不一致，请检查权限或重新导入", name = name)));
     }
     restrictions.sort_unstable();
     restrictions.dedup();
@@ -411,7 +411,7 @@ pub(super) async fn read_baseline(
     let sources = inventory(conn, database).await?;
     let selected: Vec<_> = sources.iter().filter(|source| source.kind == "BASE TABLE").collect();
     if selected.is_empty() || selected.len() > TABLE_LIMIT {
-        return Err(invalid("请选择包含可见基础表的数据库，单份方案最多导入 32 张表"));
+        return Err(invalid(crate::i18n::tr!("请选择包含可见基础表的数据库，单份方案最多导入 32 张表")));
     }
     let reserved_names: Vec<_> = sources.iter()
         .filter(|source| source.kind != "BASE TABLE")
@@ -419,7 +419,7 @@ pub(super) async fn read_baseline(
         .collect();
     let casefold: std::collections::HashSet<_> = sources.iter().map(|source| source.name.to_lowercase()).collect();
     if casefold.len() != sources.len() {
-        return Err(invalid("数据库包含名称仅大小写不同的对象，当前无法安全生成结构迁移"));
+        return Err(invalid(crate::i18n::tr!("数据库包含名称仅大小写不同的对象，当前无法安全生成结构迁移")));
     }
     let server: String = sqlx::query_scalar("SELECT VERSION()").fetch_one(&mut *conn).await?;
     let mariadb = server.to_ascii_lowercase().contains("mariadb");
@@ -428,7 +428,7 @@ pub(super) async fn read_baseline(
     let mut tables = Vec::with_capacity(selected.len());
     for (position, source) in selected.iter().enumerate() {
         tasks::checkpoint()?;
-        tasks::progress(position as u64, Some(selected.len() as u64), format!("正在读取表「{}」", source.name));
+        tasks::progress(position as u64, Some(selected.len() as u64), crate::i18n::fmt!("正在读取表「{}」", source.name));
         let (table, restrictions) = read_tables(conn, database, source, &index_sql, mariadb, &selected).await?;
         if !restrictions.is_empty() {
             protected_tables.insert(source.name.clone(), restrictions);
@@ -436,20 +436,20 @@ pub(super) async fn read_baseline(
         tables.push(table);
     }
     if sources != inventory(conn, database).await? {
-        return Err(invalid("读取期间数据库对象发生变化，请重新导入"));
+        return Err(invalid(crate::i18n::tr!("读取期间数据库对象发生变化，请重新导入")));
     }
     tasks::checkpoint()?;
-    tasks::progress(tables.len() as u64, Some(tables.len() as u64), "表结构读取完成");
+    tasks::progress(tables.len() as u64, Some(tables.len() as u64), crate::i18n::tr!("表结构读取完成"));
     let design = DesignPlan { engine: Engine::Mysql, database: database.to_owned(), tables, assumptions: vec![], questions: vec![] };
     if serde_json::to_vec(&design)?.len() > PLAN_LIMIT {
-        return Err(invalid("导入的表结构超过 256 KiB"));
+        return Err(invalid(crate::i18n::tr!("导入的表结构超过 256 KiB")));
     }
     let mut warnings = Vec::new();
     if !reserved_names.is_empty() {
-        warnings.push(format!("{} 个视图或其他非基础表对象未纳入设计，其名称已保留", reserved_names.len()));
+        warnings.push(crate::i18n::fmt!("{} 个视图或其他非基础表对象未纳入设计，其名称已保留", reserved_names.len()));
     }
     if !protected_tables.is_empty() {
-        warnings.push(format!("{} 张表包含草案不能完整表达的原生定义，修改这些表需手动审阅", protected_tables.len()));
+        warnings.push(crate::i18n::fmt!("{} 张表包含草案不能完整表达的原生定义，修改这些表需手动审阅", protected_tables.len()));
     }
     Ok(ImportBaseline { session_id: session_id.to_owned(), design, protected_tables, reserved_names, warnings })
 }

@@ -1,7 +1,8 @@
-const fs=require('node:fs'),ts=require('typescript'),assert=require('node:assert/strict');
-const mod={exports:{}},api={};
-new Function('require','module','exports',ts.transpileModule(fs.readFileSync('src/stores/useDockStore.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(name=>name==='../ipc'?{api}:name==='./useLocalUndo'?{rememberUndo:()=>{}}:require(name),mod,mod.exports);
-const {normalizeDock,moveDock,dockTarget,DEFAULT_DOCK,useDockStore:store}=mod.exports;
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-ts.cjs');
+const api = {};
+const load = createLoader({ '../ipc': { api }, './useLocalUndo': { rememberUndo: () => {} } });
+const { normalizeDock, moveDock, dockTarget, DEFAULT_DOCK, useDockStore: store } = load('src/stores/useDockStore.ts');
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 (async()=>{
  assert.deepEqual(normalizeDock(null),DEFAULT_DOCK);assert.deepEqual(normalizeDock({sessions:'bad',first:'bad'}),DEFAULT_DOCK);

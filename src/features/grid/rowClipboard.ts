@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { api } from "../../ipc";
 import type { DbValue } from "../../ipc/types";
 
@@ -37,29 +38,29 @@ function clone<T>(value: T): T {
   try {
     return structuredClone(value);
   } catch {
-    throw Error("复制数据包含无法保存的值，请刷新后重试");
+    throw Error(tr("复制数据包含无法保存的值，请刷新后重试"));
   }
 }
 
 function cellText(value: DbValue, row: number, column: number): string {
   if (!Array.isArray(value) || value.length !== 2) {
-    throw Error(`第 ${row + 1} 行第 ${column + 1} 列的数据无效，无法完整复制`);
+    throw Error(tr("第 {0} 行第 {1} 列的数据无效，无法完整复制", row + 1, column + 1));
   }
   const [tag, raw] = value;
   if (tag === "trunc" || tag === "readonly") {
-    throw Error(`第 ${row + 1} 行第 ${column + 1} 列包含截断或只读扩展值，请获取完整数据后再复制`);
+    throw Error(tr("第 {0} 行第 {1} 列包含截断或只读扩展值，请获取完整数据后再复制", row + 1, column + 1));
   }
   if (tag === "null") return "";
   if (raw === null || raw === undefined || typeof raw === "function" || typeof raw === "symbol") {
-    throw Error(`第 ${row + 1} 行第 ${column + 1} 列的值无效，无法完整复制`);
+    throw Error(tr("第 {0} 行第 {1} 列的值无效，无法完整复制", row + 1, column + 1));
   }
   if (typeof raw === "number" && !Number.isFinite(raw)) {
-    throw Error(`第 ${row + 1} 行第 ${column + 1} 列包含非有限数值，无法完整复制`);
+    throw Error(tr("第 {0} 行第 {1} 列包含非有限数值，无法完整复制", row + 1, column + 1));
   }
   if (tag === "bytes" && (Array.isArray(raw) || raw instanceof Uint8Array)) {
     const bytes = Array.from(raw as ArrayLike<number>);
     if (bytes.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 255)) {
-      throw Error(`第 ${row + 1} 行第 ${column + 1} 列的二进制数据无效，无法完整复制`);
+      throw Error(tr("第 {0} 行第 {1} 列的二进制数据无效，无法完整复制", row + 1, column + 1));
     }
     return "0x" + bytes.map(byte => byte.toString(16).padStart(2, "0")).join("");
   }
@@ -69,7 +70,7 @@ function cellText(value: DbValue, row: number, column: number): string {
       if (text === undefined) throw Error();
       return text;
     } catch {
-      throw Error(`第 ${row + 1} 行第 ${column + 1} 列无法转换为剪贴板文本`);
+      throw Error(tr("第 {0} 行第 {1} 列无法转换为剪贴板文本", row + 1, column + 1));
     }
   }
   return Object.is(raw, -0) ? "-0" : String(raw);
@@ -83,11 +84,11 @@ function tsvField(text: string): string {
 export async function writeRowClipboard(columns: ClipboardColumn[], rows: DbValue[][]): Promise<number> {
   if (rows.length === 0) return 0;
   if (!columns.length || columns.some(column => typeof column.name !== "string" || typeof column.rawType !== "string")) {
-    throw Error("复制列信息无效，请选择需要复制的列后重试");
+    throw Error(tr("复制列信息无效，请选择需要复制的列后重试"));
   }
   const text = rows.map((row, rowIndex) => {
     if (row.length !== columns.length) {
-      throw Error(`第 ${rowIndex + 1} 行的列数与复制列不一致，无法完整复制`);
+      throw Error(tr("第 {0} 行的列数与复制列不一致，无法完整复制", rowIndex + 1));
     }
     return row.map((value, columnIndex) => tsvField(cellText(value, rowIndex, columnIndex))).join("\t");
   }).join("\r\n");
@@ -171,7 +172,7 @@ export function parseClipboardTsv(text: string): string[][] {
     }
     const separator = char === "\t" || char === "\r" || char === "\n";
     if (closedQuote && !separator) {
-      throw Error(`剪贴板 TSV 格式无效：第 ${rows.length + 1} 行第 ${row.length + 1} 列的结束引号后存在其他内容`);
+      throw Error(tr("剪贴板 TSV 格式无效：第 {0} 行第 {1} 列的结束引号后存在其他内容", rows.length + 1, row.length + 1));
     }
     if (char === "\t") {
       finishField();
@@ -193,7 +194,7 @@ export function parseClipboardTsv(text: string): string[][] {
     }
   }
   if (quoted) {
-    throw Error(`剪贴板 TSV 格式无效：第 ${rows.length + 1} 行第 ${row.length + 1} 列的引号未闭合`);
+    throw Error(tr("剪贴板 TSV 格式无效：第 {0} 行第 {1} 列的引号未闭合", rows.length + 1, row.length + 1));
   }
   if (!endedRecord) {
     finishField();

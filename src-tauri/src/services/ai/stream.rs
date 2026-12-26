@@ -25,7 +25,7 @@ impl Decoder {
         while let Some(end) = self.pending.iter().position(|b| *b == b'\n') {
             let line: Vec<u8> = self.pending.drain(..=end).collect();
             let line = std::str::from_utf8(&line)
-                .map_err(|_| invalid("AI 流式响应包含无效 UTF-8"))?
+                .map_err(|_| invalid(crate::i18n::tr!("AI 流式响应包含无效 UTF-8")))?
                 .trim_end_matches(['\r', '\n']);
             if line.is_empty() {
                 self.event(output)?;
@@ -35,7 +35,7 @@ impl Decoder {
                     self.truncated = true;
                     self.diagnostic = value.chars().take(32768).collect();
                     return Err(invalid(
-                        "AI 单个流事件超过 2 MiB，已停止接收；可查看已收到的 AI 响应",
+                        crate::i18n::tr!("AI 单个流事件超过 2 MiB，已停止接收；可查看已收到的 AI 响应"),
                     ));
                 }
                 self.data
@@ -46,7 +46,7 @@ impl Decoder {
             self.truncated = true;
             self.diagnostic = String::from_utf8_lossy(&self.pending[..32768]).into_owned();
             return Err(invalid(
-                "AI 单行流事件超过 2 MiB，已停止接收；可查看已收到的 AI 响应",
+                crate::i18n::tr!("AI 单行流事件超过 2 MiB，已停止接收；可查看已收到的 AI 响应"),
             ));
         }
         Ok(())
@@ -58,7 +58,7 @@ impl Decoder {
         let text = std::mem::take(&mut self.data).join("\n");
         self.data_bytes = 0;
         if self.done {
-            return Err(invalid("AI 流结束后仍收到内容，结果未采用"));
+            return Err(invalid(crate::i18n::tr!("AI 流结束后仍收到内容，结果未采用")));
         }
         if text == "[DONE]" {
             self.done = true;
@@ -66,12 +66,12 @@ impl Decoder {
         }
         let event: Value = serde_json::from_str(&text).map_err(|_| {
             self.diagnostic = text.chars().take(32768).collect();
-            invalid("AI 流式事件不是合法 JSON，结果未采用")
+            invalid(crate::i18n::tr!("AI 流式事件不是合法 JSON，结果未采用"))
         })?;
         if event.get("error").is_some() {
             self.diagnostic = text.chars().take(32768).collect();
             return Err(invalid(
-                "AI 服务在生成途中返回错误，已保留收到的内容；请检查模型、额度或服务日志",
+                crate::i18n::tr!("AI 服务在生成途中返回错误，已保留收到的内容；请检查模型、额度或服务日志"),
             ));
         }
         if !event["usage"].is_null() {
@@ -87,14 +87,14 @@ impl Decoder {
                     .chars()
                     .take(32768)
                     .collect();
-                return Err(invalid("模型拒绝了本次请求"));
+                return Err(invalid(crate::i18n::tr!("模型拒绝了本次请求")));
             }
             if let Some(delta) = choice["delta"]["content"]
                 .as_str()
                 .filter(|s| !s.is_empty())
             {
                 if self.finish.is_some() {
-                    return Err(invalid("AI 结束标记后仍返回内容，结果未采用"));
+                    return Err(invalid(crate::i18n::tr!("AI 结束标记后仍返回内容，结果未采用")));
                 }
                 let mut length = (super::CONTENT_LIMIT - self.content.len()).min(delta.len());
                 while !delta.is_char_boundary(length) {
@@ -104,7 +104,7 @@ impl Decoder {
                 output(&delta[..length]);
                 if length < delta.len() {
                     self.truncated = true;
-                    return Err(invalid("AI 正文超过 2 MiB（不含流式协议开销），已停止接收；请查看已收到的响应，并缩短单条内容或减少模型输出上限"));
+                    return Err(invalid(crate::i18n::tr!("AI 正文超过 2 MiB（不含流式协议开销），已停止接收；请查看已收到的响应，并缩短单条内容或减少模型输出上限")));
                 }
             }
             if let Some(reason) = choice["finish_reason"].as_str() {
@@ -119,7 +119,7 @@ impl Decoder {
         let reason = self
             .finish
             .as_ref()
-            .ok_or_else(|| invalid("AI 流式连接提前结束，未收到完成标记；已保留内容但不会写入"))?;
+            .ok_or_else(|| invalid(crate::i18n::tr!("AI 流式连接提前结束，未收到完成标记；已保留内容但不会写入")))?;
         Ok(
             json!({"choices":[{"finish_reason":reason,"message":{"content":self.content}}],"usage":self.usage}),
         )

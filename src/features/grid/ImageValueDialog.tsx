@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Button, Dialog, DialogSurface, DialogBody, DialogTitle, DialogContent, DialogActions, Spinner } from '@fluentui/react-components';
 import { useEffect, useState } from 'react';
 import type { DbValue } from '../../ipc/types';
@@ -13,12 +14,12 @@ export function ImageValueDialog({target,onClose}:{target:ImageValueTarget;onClo
     target.loadValue(IMAGE_TEXT_LIMIT).then(result=>{
       if(!alive)return;
       if(result&&result[0]==='text')setValue(result);
-      else setHint('完整值超出图片预览范围或已不可用，显示当前文本预览。');
-    }).catch(()=>{if(alive)setHint('读取完整图片失败，显示当前文本预览。');}).finally(()=>{if(alive)setLoading(false);});
+      else setHint(tr("完整值超出图片预览范围或已不可用，显示当前文本预览。"));
+    }).catch(()=>{if(alive)setHint(tr("读取完整图片失败，显示当前文本预览。"));}).finally(()=>{if(alive)setLoading(false);});
     return()=>{alive=false;};
   },[target]);
   return <Dialog open onOpenChange={(_,d)=>{if(!d.open)onClose();}}><DialogSurface style={{width:'90vw',maxWidth:1100}}><DialogBody>
-    <DialogTitle>图片详情 · {target.name}</DialogTitle><DialogContent>{loading?<Spinner size="tiny" label="读取完整图片…"/>:<>{hint&&<p role="status">{hint}</p>}<ValueEditor text={String(value[1]??'')} readOnly allowImage={value[0]==='text'}/></>}</DialogContent>
-    <DialogActions><Button onClick={onClose}>关闭</Button></DialogActions>
+    <DialogTitle>{tr("图片详情 · ")}{target.name}</DialogTitle><DialogContent>{loading?<Spinner size="tiny" label={tr("读取完整图片…")}/>:<>{hint&&<p role="status">{hint}</p>}<ValueEditor text={String(value[1]??'')} readOnly allowImage={value[0]==='text'}/></>}</DialogContent>
+    <DialogActions><Button onClick={onClose}>{tr("关闭")}</Button></DialogActions>
   </DialogBody></DialogSurface></Dialog>;
 }

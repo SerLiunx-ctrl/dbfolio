@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useSessionReadOnly} from "../../stores/useSessionReadOnly";
 import {InfoHint} from '../../common/InfoHint';
 import {
@@ -23,12 +24,12 @@ import type { RedisEditOp, RedisFieldPair } from "../../ipc/types";
 import type { RedisTab } from "../../stores/useTabStore";
 
 const KIND_OPTIONS = [
-  { value: "string", label: "String（字符串）" },
-  { value: "list", label: "List（列表，尾部追加）" },
-  { value: "set", label: "Set（集合）" },
-  { value: "zset", label: "ZSet（有序集合）" },
-  { value: "hash", label: "Hash（哈希）" },
-  { value: "stream", label: "Stream（流）" },
+  { value: "string", label: tr("String（字符串）") },
+  { value: "list", label: tr("List（列表，尾部追加）") },
+  { value: "set", label: tr("Set（集合）") },
+  { value: "zset", label: tr("ZSet（有序集合）") },
+  { value: "hash", label: tr("Hash（哈希）") },
+  { value: "stream", label: tr("Stream（流）") },
 ];
 
 const useStyles = makeStyles({
@@ -105,7 +106,7 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
             } as RedisFieldPair;
           });
         if (fields.length === 0 || fields.some((item) => item === null)) {
-          notify.error(new Error("格式应为每行 field=value"), "字段格式不正确");
+          notify.error(new Error(tr("格式应为每行 field=value")), tr("字段格式不正确"));
           return null;
         }
         return { op: "streamAdd", fields: fields as RedisFieldPair[] };
@@ -130,13 +131,13 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
     setBusy(true);
     try {
       await api.redisEdit(tab.sessionId, databaseIndex, keyName.trim(), op, true);
-      notify.success("键已创建", keyName.trim());
+      notify.success(tr("键已创建"), keyName.trim());
       const created = keyName.trim();
       reset();
       onClose();
       onCreated(created);
     } catch (error) {
-      notify.error(error, "创建键失败");
+      notify.error(error, tr("创建键失败"));
     } finally {
       setBusy(false);
     }
@@ -151,17 +152,17 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
     >
       <DialogSurface style={{ maxWidth: "520px" }}>
         <DialogBody>
-          <DialogTitle>新建键</DialogTitle>
+          <DialogTitle>{tr("新建键")}</DialogTitle>
           <DialogContent>
-            <Field label="键名" required>
+            <Field label={tr("键名")} required>
               <Input
                 value={keyName}
-                placeholder="例如 user:1001:name"
+                placeholder={tr("例如 user:1001:name")}
                 onChange={(_, data) => setKeyName(data.value)}
               />
             </Field>
             <div className={styles.row}>
-              <Field label="类型" className={styles.grow}>
+              <Field label={tr("类型")} className={styles.grow}>
                 <Dropdown
                   selectedOptions={[kind]}
                   value={KIND_OPTIONS.find((option) => option.value === kind)?.label ?? kind}
@@ -178,19 +179,19 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
 
             {kind === "hash" ? (
               <div className={styles.row}>
-                <Field label="字段" required className={styles.grow}>
+                <Field label={tr("字段")} required className={styles.grow}>
                   <Input
                     value={hashField}
                     onChange={(_, data) => setHashField(data.value)}
                   />
                 </Field>
-                <Field label="值" className={styles.grow}>
+                <Field label={tr("值")} className={styles.grow}>
                   <Input value={value} onChange={(_, data) => setValue(data.value)} />
                 </Field>
               </div>
             ) : kind === "stream" ? (
               <div className={styles.row}>
-                <Field label="首个条目（每行 field=value）" className={styles.grow}>
+                <Field label={tr("首个条目（每行 field=value）")} className={styles.grow}>
                   <Textarea
                     resize="vertical"
                     rows={3}
@@ -205,12 +206,12 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
                 <Field
                   label={
                     kind === "string"
-                      ? "值"
+                      ? tr("值")
                       : kind === "list"
-                        ? "首个元素"
+                        ? tr("首个元素")
                         : kind === "set"
-                          ? "首个成员"
-                          : "成员"
+                          ? tr("首个成员")
+                          : tr("成员")
                   }
                   required={kind !== "string"}
                   className={styles.grow}
@@ -218,7 +219,7 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
                   <Input value={value} onChange={(_, data) => setValue(data.value)} />
                 </Field>
                 {kind === "zset" && (
-                  <Field label="分值" style={{ width: 110 }}>
+                  <Field label={tr("分值")} style={{ width: 110 }}>
                     <Input
                       value={zsetScore}
                       onChange={(_, data) => setZsetScore(data.value)}
@@ -227,21 +228,15 @@ export function RedisNewKeyDialog({ tab, open, onClose, onCreated }: Props) {
                 )}
               </div>
             )}
-            <InfoHint label="键创建说明">
-              创建时键必须不存在；类型在键创建后不可更改（Redis 语义）。
-            </InfoHint>
+            <InfoHint label={tr("键创建说明")}>{tr("创建时键必须不存在；类型在键创建后不可更改（Redis 语义）。")}</InfoHint>
           </DialogContent>
           <DialogActions>
-            <Button appearance="secondary" onClick={onClose}>
-              取消
-            </Button>
+            <Button appearance="secondary" onClick={onClose}>{tr("取消")}</Button>
             <Button
               appearance="primary"
               disabled={readOnly || busy || !canSubmit}
               onClick={() => void handleCreate()}
-            >
-              创建
-            </Button>
+            >{tr("创建")}</Button>
           </DialogActions>
         </DialogBody>
       </DialogSurface>

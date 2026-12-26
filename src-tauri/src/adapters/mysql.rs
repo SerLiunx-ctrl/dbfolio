@@ -257,7 +257,7 @@ pub(crate) fn decode_cell(row: &MySqlRow, idx: usize) -> DbValue {
     } else if type_name == "TIME" {
         return match row.try_get::<Option<MySqlTime>, _>(idx) {
             Ok(v) => v.map_or(DbValue::Null, |t| DbValue::Time(format_mysql_time(t))),
-            Err(error) => DbValue::ReadOnly(format!("MySQL TIME 解析失败：{error}")),
+            Err(error) => DbValue::ReadOnly(crate::i18n::fmt!("MySQL TIME 解析失败：{error}", error = error)),
         };
     } else if type_name == "TIMESTAMP" {
         // TIMESTAMP and DATETIME share a wire format. Decode the connection's
@@ -273,13 +273,13 @@ pub(crate) fn decode_cell(row: &MySqlRow, idx: usize) -> DbValue {
         // 保留服务器 JSON 文本，避免经 serde_json::Value/f64 再序列化改变大数值。
         return match row.try_get_unchecked::<Option<String>, _>(idx) {
             Ok(v) => v.map_or(DbValue::Null, preview_json),
-            Err(error) => DbValue::ReadOnly(format!("MySQL JSON 解析失败：{error}")),
+            Err(error) => DbValue::ReadOnly(crate::i18n::fmt!("MySQL JSON 解析失败：{error}", error = error)),
         };
     } else if type_name == "BIT" {
         // BIT 的协议字节是大端位值；部分服务端不设置 UNSIGNED 标识，绕过类型兼容检查。
         return match row.try_get_unchecked::<Option<u64>, _>(idx) {
             Ok(v) => v.map_or(DbValue::Null, DbValue::UInt),
-            Err(error) => DbValue::ReadOnly(format!("MySQL BIT 解析失败：{error}")),
+            Err(error) => DbValue::ReadOnly(crate::i18n::fmt!("MySQL BIT 解析失败：{error}", error = error)),
         };
     } else if type_name.contains("BLOB")
         || type_name.starts_with("BINARY")
@@ -308,7 +308,7 @@ pub(crate) fn decode_cell(row: &MySqlRow, idx: usize) -> DbValue {
     if row.try_get_raw(idx).is_ok_and(|raw| sqlx::ValueRef::is_null(&raw)) {
         DbValue::Null
     } else {
-        DbValue::ReadOnly(format!("MySQL {type_name} 类型暂不支持完整解析，请使用 SQL 查看或修改"))
+        DbValue::ReadOnly(crate::i18n::fmt!("MySQL {type_name} 类型暂不支持完整解析，请使用 SQL 查看或修改", type_name = type_name))
     }
 }
 
@@ -380,7 +380,7 @@ impl DbAdapter for MySqlAdapter {
     fn query_timeout_secs(&self)->u64 {self.params.network.query_timeout()}
     async fn mysql_connection(&self, database: &str, write: bool) -> AppResult<sqlx::MySqlConnection> {
         crate::services::database_access::check(self.params.allowed_databases.as_deref(), database)?;
-        if write && self.params.read_only { return Err(AppError::ReadOnly("当前会话为只读模式".into())); }
+        if write && self.params.read_only { return Err(AppError::ReadOnly(crate::i18n::tr!("当前会话为只读模式").into())); }
         let pool = connect_pool(&self.params, Some(database)).await?;
         let conn = pool.acquire().await?.detach();
         pool.close().await;
@@ -492,7 +492,7 @@ impl DbAdapter for MySqlAdapter {
         .bind(table)
         .fetch_optional(&pool)
         .await?
-        .ok_or_else(|| AppError::NotFound(format!("表不存在: {database}.{table}")))?;
+        .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("表不存在: {database}.{table}", database = database, table = table)))?;
 
         let kind = match text(&table_info, "TABLE_TYPE").as_str() {
             "VIEW" => TableKind::View,
@@ -554,9 +554,9 @@ impl DbAdapter for MySqlAdapter {
                     indexes.push(IndexMeta {
                         definition: None,
                         edit_unsupported_reason: if text(row,"DW_IGNORED").eq_ignore_ascii_case("YES") {
-                            Some("MariaDB IGNORED 索引请通过 SQL 管理，避免编辑时丢失忽略属性".into())
+                            Some(crate::i18n::tr!("MariaDB IGNORED 索引请通过 SQL 管理，避免编辑时丢失忽略属性").into())
                         } else if u32_opt(row,"SUB_PART").is_some() || !text(row,"INDEX_TYPE").eq_ignore_ascii_case("BTREE") || text_opt(row,"INDEX_COMMENT").is_some_and(|v|!v.is_empty()) {
-                            Some("此前缀、特殊方法或带注释索引请通过 SQL 管理，以完整保留属性".into())
+                            Some(crate::i18n::tr!("此前缀、特殊方法或带注释索引请通过 SQL 管理，以完整保留属性").into())
                         } else {None},
                         name: index_name.clone(),
                         columns: Vec::new(),
@@ -577,7 +577,7 @@ impl DbAdapter for MySqlAdapter {
 
         for index in &mut indexes {
             if index.edit_unsupported_reason.is_none() && index.columns.iter().any(|c|c.prefix_len.is_some()) {
-                index.edit_unsupported_reason=Some("前缀索引请通过 SQL 管理，以完整保留前缀长度".into());
+                index.edit_unsupported_reason=Some(crate::i18n::tr!("前缀索引请通过 SQL 管理，以完整保留前缀长度").into());
             }
         }
 
@@ -653,15 +653,15 @@ impl DbAdapter for MySqlAdapter {
         .fetch_one(&mut *connection)
         .await?;
         let mut entries: Vec<_> = [
-            ("服务器", "版本", "version"),
-            ("服务器", "版本说明", "comment"),
-            ("服务器", "主机名", "hostname"),
-            ("服务器", "端口", "port"),
-            ("服务器", "字符集", "charset"),
-            ("服务器", "排序规则", "collation"),
-            ("连接", "授权账号", "account_name"),
-            ("连接", "诊断连接 ID", "connection_id"),
-            ("连接", "当前数据库", "current_db"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("版本"), "version"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("版本说明"), "comment"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("主机名"), "hostname"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("端口"), "port"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("字符集"), "charset"),
+            (crate::i18n::tr!("服务器"), crate::i18n::tr!("排序规则"), "collation"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("授权账号"), "account_name"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("诊断连接 ID"), "connection_id"),
+            (crate::i18n::tr!("连接"), crate::i18n::tr!("当前数据库"), "current_db"),
         ]
         .into_iter()
         .filter_map(|(section, label, key)| {
@@ -683,26 +683,26 @@ impl DbAdapter for MySqlAdapter {
                     let key = text(row, "Variable_name");
                     let value = text(row, "Value");
                     let (label, value) = match key.as_str() {
-                        "Ssl_version" if value.is_empty() => ("TLS", "未启用".into()),
+                        "Ssl_version" if value.is_empty() => ("TLS", crate::i18n::tr!("未启用").into()),
                         "Ssl_version" => ("TLS", value),
-                        "Ssl_cipher" if !value.is_empty() => ("TLS 密码套件", value),
-                        "Bytes_received" if scoped => ("诊断连接接收字节", value),
-                        "Bytes_sent" if scoped => ("诊断连接发送字节", value),
+                        "Ssl_cipher" if !value.is_empty() => (crate::i18n::tr!("TLS 密码套件"), value),
+                        "Bytes_received" if scoped => (crate::i18n::tr!("诊断连接接收字节"), value),
+                        "Bytes_sent" if scoped => (crate::i18n::tr!("诊断连接发送字节"), value),
                         _ => continue,
                     };
-                    entries.push(entry("连接", label, value));
+                    entries.push(entry(crate::i18n::tr!("连接"), label, value));
                 }
             }
-            Err(_) => entries.push(entry("连接", "诊断连接状态", "当前账号或服务器无法读取连接状态".into())),
+            Err(_) => entries.push(entry(crate::i18n::tr!("连接"), crate::i18n::tr!("诊断连接状态"), crate::i18n::tr!("当前账号或服务器无法读取连接状态").into())),
         }
         if scoped {
-            entries.push(entry("运行状态", "实例指标", "此会话仅允许指定数据库，显示诊断连接自身的状态".into()));
+            entries.push(entry(crate::i18n::tr!("运行状态"), crate::i18n::tr!("实例指标"), crate::i18n::tr!("此会话仅允许指定数据库，显示诊断连接自身的状态").into()));
             return Ok(entries);
         }
 
         let max_connections = text(&row, "max_connections");
         if !max_connections.is_empty() {
-            entries.push(entry("连接", "最大连接数", max_connections));
+            entries.push(entry(crate::i18n::tr!("连接"), crate::i18n::tr!("最大连接数"), max_connections));
         }
         match sqlx::query(
             "SHOW GLOBAL STATUS WHERE Variable_name IN (\
@@ -716,27 +716,27 @@ impl DbAdapter for MySqlAdapter {
             Ok(rows) if !rows.is_empty() => {
                 for row in &rows {
                     let (section, label) = match text(row, "Variable_name").as_str() {
-                        "Threads_connected" => ("连接", "当前连接数"),
-                        "Threads_running" => ("连接", "运行线程数"),
-                        "Max_used_connections" => ("连接", "峰值连接数"),
-                        "Connections" => ("连接", "累计连接尝试"),
-                        "Aborted_connects" => ("连接", "失败的连接尝试"),
-                        "Aborted_clients" => ("连接", "异常断开数"),
-                        "Uptime" => ("运行状态", "运行时间（秒）"),
-                        "Queries" => ("性能", "累计查询数"),
-                        "Slow_queries" => ("性能", "累计慢查询数"),
-                        "Bytes_received" => ("性能", "累计接收字节"),
-                        "Bytes_sent" => ("性能", "累计发送字节"),
-                        "Created_tmp_disk_tables" => ("性能", "累计磁盘临时表"),
-                        "Innodb_buffer_pool_read_requests" => ("InnoDB", "缓冲池逻辑读请求"),
-                        "Innodb_buffer_pool_reads" => ("InnoDB", "缓冲池物理读请求"),
-                        "Innodb_buffer_pool_pages_dirty" => ("InnoDB", "缓冲池脏页数"),
+                        "Threads_connected" => (crate::i18n::tr!("连接"), crate::i18n::tr!("当前连接数")),
+                        "Threads_running" => (crate::i18n::tr!("连接"), crate::i18n::tr!("运行线程数")),
+                        "Max_used_connections" => (crate::i18n::tr!("连接"), crate::i18n::tr!("峰值连接数")),
+                        "Connections" => (crate::i18n::tr!("连接"), crate::i18n::tr!("累计连接尝试")),
+                        "Aborted_connects" => (crate::i18n::tr!("连接"), crate::i18n::tr!("失败的连接尝试")),
+                        "Aborted_clients" => (crate::i18n::tr!("连接"), crate::i18n::tr!("异常断开数")),
+                        "Uptime" => (crate::i18n::tr!("运行状态"), crate::i18n::tr!("运行时间（秒）")),
+                        "Queries" => (crate::i18n::tr!("性能"), crate::i18n::tr!("累计查询数")),
+                        "Slow_queries" => (crate::i18n::tr!("性能"), crate::i18n::tr!("累计慢查询数")),
+                        "Bytes_received" => (crate::i18n::tr!("性能"), crate::i18n::tr!("累计接收字节")),
+                        "Bytes_sent" => (crate::i18n::tr!("性能"), crate::i18n::tr!("累计发送字节")),
+                        "Created_tmp_disk_tables" => (crate::i18n::tr!("性能"), crate::i18n::tr!("累计磁盘临时表")),
+                        "Innodb_buffer_pool_read_requests" => ("InnoDB", crate::i18n::tr!("缓冲池逻辑读请求")),
+                        "Innodb_buffer_pool_reads" => ("InnoDB", crate::i18n::tr!("缓冲池物理读请求")),
+                        "Innodb_buffer_pool_pages_dirty" => ("InnoDB", crate::i18n::tr!("缓冲池脏页数")),
                         _ => continue,
                     };
                     entries.push(entry(section, label, text(row, "Value")));
                 }
             }
-            _ => entries.push(entry("运行状态", "实例指标", "当前账号或服务器无法读取实例状态".into())),
+            _ => entries.push(entry(crate::i18n::tr!("运行状态"), crate::i18n::tr!("实例指标"), crate::i18n::tr!("当前账号或服务器无法读取实例状态").into())),
         }
         Ok(entries)
     }
@@ -752,9 +752,9 @@ impl DbAdapter for MySqlAdapter {
         .fetch_optional(&pool)
         .await?
         {
-            entries.push(entry("数据库", "名称", database.to_string()));
-            entries.push(entry("数据库", "字符集", text(&row, "charset")));
-            entries.push(entry("数据库", "排序规则", text(&row, "collation")));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("名称"), database.to_string()));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("字符集"), text(&row, "charset")));
+            entries.push(entry(crate::i18n::tr!("数据库"), crate::i18n::tr!("排序规则"), text(&row, "collation")));
         }
         if let Ok(row) = sqlx::query(
             "SELECT COUNT(*) AS tables, COALESCE(SUM(TABLE_ROWS), 0) AS rows, \
@@ -766,23 +766,23 @@ impl DbAdapter for MySqlAdapter {
         .await
         {
             entries.push(entry(
-                "存储",
-                "表数量",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("表数量"),
                 u64_opt(&row, "tables").map(|v| v.to_string()).unwrap_or_default(),
             ));
             entries.push(entry(
-                "存储",
-                "估算行数",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("估算行数"),
                 u64_opt(&row, "rows").map(|v| v.to_string()).unwrap_or_default(),
             ));
             entries.push(entry(
-                "存储",
-                "数据大小",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("数据大小"),
                 human_bytes(u64_opt(&row, "data_length").unwrap_or(0)),
             ));
             entries.push(entry(
-                "存储",
-                "索引大小",
+                crate::i18n::tr!("存储"),
+                crate::i18n::tr!("索引大小"),
                 human_bytes(u64_opt(&row, "index_length").unwrap_or(0)),
             ));
         }
@@ -1042,9 +1042,9 @@ impl crate::services::manual_transaction::ManualTransaction for ManualTx {
         if !rows {
             let (db,table)=crate::services::manual_transaction::mysql_target(sql,&self.database)?;
             let engine:Option<String>=sqlx::query_scalar("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=? AND TABLE_NAME=?").bind(&db).bind(&table).fetch_optional(&mut *self.tx).await?.flatten();
-            if engine.as_deref()!=Some("InnoDB") {return Err(AppError::InvalidInput("手动事务仅支持修改 InnoDB 基表；目标可能为视图或非事务表".into()));}
+            if engine.as_deref()!=Some("InnoDB") {return Err(AppError::InvalidInput(crate::i18n::tr!("手动事务仅支持修改 InnoDB 基表；目标可能为视图或非事务表").into()));}
             let triggers:i64=sqlx::query_scalar("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA=? AND EVENT_OBJECT_TABLE=?").bind(&db).bind(&table).fetch_one(&mut *self.tx).await?;
-            if triggers>0{return Err(AppError::InvalidInput("该表存在触发器，可能间接修改非事务表；首版手动事务暂不支持修改此表".into()));}
+            if triggers>0{return Err(AppError::InvalidInput(crate::i18n::tr!("该表存在触发器，可能间接修改非事务表；首版手动事务暂不支持修改此表").into()));}
         }
         if rows {
             let described=(&mut *self.tx).describe(sql).await.map(|d|d.columns.iter().map(|c|ColumnInfo{name:c.name().into(),raw_type:sqlx::TypeInfo::name(c.type_info()).into()}).collect()).unwrap_or_default();

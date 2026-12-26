@@ -26,13 +26,13 @@ pub fn ident(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
 }
 fn err(error: impl std::fmt::Display) -> AppError {
-    AppError::Database(format!("达梦：{error}"))
+    AppError::Database(crate::i18n::fmt!("达梦：{error}", error = error))
 }
 fn write_err(error: dm_rust::Error) -> AppError {
     match error {
         dm_rust::Error::Server { .. } | dm_rust::Error::Batch(_) => err(error),
-        _ => AppError::WriteUncertain(format!(
-            "达梦写入连接中断，结果尚未确认，请刷新核对后再操作：{error}"
+        _ => AppError::WriteUncertain(crate::i18n::fmt!(
+            "达梦写入连接中断，结果尚未确认，请刷新核对后再操作：{error}", error = error
         )),
     }
 }
@@ -88,7 +88,7 @@ fn decode(value: &Value, preview: bool) -> DbValue {
         Value::DateTime(v) => DbValue::DateTime(v.to_string()),
         Value::IntervalYm(v) => DbValue::ReadOnly(v.to_string()),
         Value::IntervalDt(v) => DbValue::ReadOnly(v.to_string()),
-        Value::Lob(_) => DbValue::ReadOnly("未解码的达梦 LOB，请使用 SQL 转换后查看".into()),
+        Value::Lob(_) => DbValue::ReadOnly(crate::i18n::tr!("未解码的达梦 LOB，请使用 SQL 转换后查看").into()),
     }
 }
 fn parameter(value: &DbValue) -> AppResult<Value> {
@@ -104,7 +104,7 @@ fn parameter(value: &DbValue) -> AppResult<Value> {
         DbValue::Bytes(v) => v.clone().into(),
         DbValue::Date(v) => {
             let d = chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d")
-                .map_err(|_| AppError::InvalidInput("日期格式应为 YYYY-MM-DD".into()))?;
+                .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("日期格式应为 YYYY-MM-DD").into()))?;
             Value::Date(dm_rust::Date {
                 year: d.year(),
                 month: d.month() as u8,
@@ -113,7 +113,7 @@ fn parameter(value: &DbValue) -> AppResult<Value> {
         }
         DbValue::Time(v) => {
             let t = chrono::NaiveTime::parse_from_str(v, "%H:%M:%S%.f")
-                .map_err(|_| AppError::InvalidInput("时间格式应为 HH:mm:ss[.小数秒]".into()))?;
+                .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("时间格式应为 HH:mm:ss[.小数秒]").into()))?;
             Value::Time(dm_rust::Time {
                 hour: t.hour() as u8,
                 minute: t.minute() as u8,
@@ -127,7 +127,7 @@ fn parameter(value: &DbValue) -> AppResult<Value> {
             let t = chrono::NaiveDateTime::parse_from_str(&value, "%Y-%m-%d %H:%M:%S%.f").map_err(
                 |_| {
                     AppError::InvalidInput(
-                        "日期时间格式应为 YYYY-MM-DD HH:mm:ss[.小数秒]；时区类型请通过 SQL 修改"
+                        crate::i18n::tr!("日期时间格式应为 YYYY-MM-DD HH:mm:ss[.小数秒]；时区类型请通过 SQL 修改")
                             .into(),
                     )
                 },
@@ -150,7 +150,7 @@ fn parameter(value: &DbValue) -> AppResult<Value> {
         DbValue::Text(v) | DbValue::Json(v) | DbValue::Uuid(v) => Value::String(v.clone()),
         _ => {
             return Err(AppError::InvalidInput(
-                "截断、只读或非有限数值不能提交到达梦".into(),
+                crate::i18n::tr!("截断、只读或非有限数值不能提交到达梦").into(),
             ))
         }
     })
@@ -192,7 +192,7 @@ async fn parameters(connection: &mut Connection, item: &SqlParams) -> AppResult<
                     Some(DATETIME | DATETIME2) => Some(DbValue::DateTime(text.clone())),
                     Some(TIME_TZ | DATETIME_TZ | DATETIME2_TZ) => {
                         return Err(AppError::InvalidInput(
-                            "带时区字段请通过 SQL 导入或修改，避免丢失时区".into(),
+                            crate::i18n::tr!("带时区字段请通过 SQL 导入或修改，避免丢失时区").into(),
                         ))
                     }
                     _ => None,
@@ -257,7 +257,7 @@ impl DamengAdapter {
     pub async fn connect(params: &ConnectionParams) -> AppResult<Self> {
         if params.ssl_mode.is_some() {
             return Err(AppError::InvalidInput(
-                "达梦 TLS 按服务器协商，不使用 MySQL/PostgreSQL 的 SSL 模式；请清空此项后连接"
+                crate::i18n::tr!("达梦 TLS 按服务器协商，不使用 MySQL/PostgreSQL 的 SSL 模式；请清空此项后连接")
                     .into(),
             ));
         }
@@ -280,7 +280,7 @@ impl DamengAdapter {
         options.tls_server_name = params.network.server_name.clone();
         if params.network.client_cert.is_some() || params.network.client_key.is_some() {
             return Err(AppError::InvalidInput(
-                "达梦首版不支持客户端 TLS 证书认证".into(),
+                crate::i18n::tr!("达梦首版不支持客户端 TLS 证书认证").into(),
             ));
         }
         let pool = Pool::new(
@@ -294,8 +294,8 @@ impl DamengAdapter {
         let connection = pool
             .get()
             .await
-            .map_err(|e| AppError::Connection(format!("达梦连接失败：{e}")))?;
-        let version = format!("DM8 {}", connection.server_version().unwrap_or("未知版本"));
+            .map_err(|e| AppError::Connection(crate::i18n::fmt!("达梦连接失败：{e}", e = e)))?;
+        let version = format!("DM8 {}", connection.server_version().unwrap_or(crate::i18n::tr!("未知版本")));
         let schema = connection.current_schema().to_owned();
         drop(connection);
         Ok(Self {
@@ -310,7 +310,7 @@ impl DamengAdapter {
             .pool
             .get()
             .await
-            .map_err(|e| AppError::Connection(format!("达梦连接失败：{e}")))?;
+            .map_err(|e| AppError::Connection(crate::i18n::fmt!("达梦连接失败：{e}", e = e)))?;
         let schema = if schema.is_empty() {
             &self.schema
         } else {
@@ -366,7 +366,7 @@ impl DamengAdapter {
     fn writable(&self) -> AppResult<()> {
         if self.options.read_only {
             Err(AppError::ReadOnly(
-                "当前达梦会话为只读模式，已阻止写入".into(),
+                crate::i18n::tr!("当前达梦会话为只读模式，已阻止写入").into(),
             ))
         } else {
             Ok(())
@@ -381,12 +381,12 @@ async fn cancellable_query(
     // Cancellation closes this in-flight connection; no server session id is required.
     *ctx.conn_id.lock().await = Some(0);
     if ctx.is_cancelled() {
-        return Err(AppError::Cancelled("查询已取消".into()));
+        return Err(AppError::Cancelled(crate::i18n::tr!("查询已取消").into()));
     }
     let future = c.query(sql, &[]);
     tokio::pin!(future);
     loop {
-        tokio::select! { biased; _=tokio::time::sleep(Duration::from_millis(50))=>{if ctx.is_cancelled(){return Err(AppError::Cancelled("查询已取消".into()));}}, r=&mut future=>return r.map_err(err) }
+        tokio::select! { biased; _=tokio::time::sleep(Duration::from_millis(50))=>{if ctx.is_cancelled(){return Err(AppError::Cancelled(crate::i18n::tr!("查询已取消").into()));}}, r=&mut future=>return r.map_err(err) }
     }
 }
 
@@ -432,29 +432,29 @@ impl DbAdapter for DamengAdapter {
     ) -> AppResult<crate::meta::data_types::DataTypeCatalog> {
         use crate::meta::data_types::{option, DataTypeCatalog};
         let types = [
-            ("tinyint", "1 字节整数", "数值", "none", ""),
-            ("smallint", "2 字节整数", "数值", "none", ""),
-            ("int", "4 字节整数", "数值", "none", ""),
-            ("bigint", "8 字节整数", "数值", "none", ""),
+            ("tinyint", crate::i18n::tr!("1 字节整数"), crate::i18n::tr!("数值"), "none", ""),
+            ("smallint", crate::i18n::tr!("2 字节整数"), crate::i18n::tr!("数值"), "none", ""),
+            ("int", crate::i18n::tr!("4 字节整数"), crate::i18n::tr!("数值"), "none", ""),
+            ("bigint", crate::i18n::tr!("8 字节整数"), crate::i18n::tr!("数值"), "none", ""),
             (
                 "decimal",
-                "精确定点数，保留全部有效位",
-                "数值",
+                crate::i18n::tr!("精确定点数，保留全部有效位"),
+                crate::i18n::tr!("数值"),
                 "precision",
                 "18,2",
             ),
-            ("real", "单精度浮点数", "数值", "none", ""),
-            ("double", "双精度浮点数", "数值", "none", ""),
-            ("bit", "布尔值 0 / 1", "布尔", "none", ""),
-            ("varchar", "可变长度字符串", "文本", "length", "255"),
-            ("char", "固定长度字符串", "文本", "length", "1"),
-            ("clob", "大文本", "文本", "none", ""),
-            ("date", "日期", "时间", "none", ""),
-            ("time", "时间", "时间", "temporal", "6"),
-            ("timestamp", "日期时间", "时间", "temporal", "6"),
-            ("binary", "固定长度二进制", "二进制", "length", "16"),
-            ("varbinary", "可变长度二进制", "二进制", "length", "255"),
-            ("blob", "大二进制", "二进制", "none", ""),
+            ("real", crate::i18n::tr!("单精度浮点数"), crate::i18n::tr!("数值"), "none", ""),
+            ("double", crate::i18n::tr!("双精度浮点数"), crate::i18n::tr!("数值"), "none", ""),
+            ("bit", crate::i18n::tr!("布尔值 0 / 1"), crate::i18n::tr!("布尔"), "none", ""),
+            ("varchar", crate::i18n::tr!("可变长度字符串"), crate::i18n::tr!("文本"), "length", "255"),
+            ("char", crate::i18n::tr!("固定长度字符串"), crate::i18n::tr!("文本"), "length", "1"),
+            ("clob", crate::i18n::tr!("大文本"), crate::i18n::tr!("文本"), "none", ""),
+            ("date", crate::i18n::tr!("日期"), crate::i18n::tr!("时间"), "none", ""),
+            ("time", crate::i18n::tr!("时间"), crate::i18n::tr!("时间"), "temporal", "6"),
+            ("timestamp", crate::i18n::tr!("日期时间"), crate::i18n::tr!("时间"), "temporal", "6"),
+            ("binary", crate::i18n::tr!("固定长度二进制"), crate::i18n::tr!("二进制"), "length", "16"),
+            ("varbinary", crate::i18n::tr!("可变长度二进制"), crate::i18n::tr!("二进制"), "length", "255"),
+            ("blob", crate::i18n::tr!("大二进制"), crate::i18n::tr!("二进制"), "none", ""),
         ]
         .into_iter()
         .map(|(n, d, c, a, v)| option(n, d, c, a, v))
@@ -474,7 +474,7 @@ impl DbAdapter for DamengAdapter {
                 name,
                 charset: None,
                 collation: None,
-                comment: Some("达梦模式（Schema）".into()),
+                comment: Some(crate::i18n::tr!("达梦模式（Schema）").into()),
             })
             .collect())
     }
@@ -516,7 +516,7 @@ impl DbAdapter for DamengAdapter {
         let object = object
             .rows
             .first()
-            .ok_or_else(|| AppError::NotFound(format!("表或视图不存在：{owner}.{table}")))?;
+            .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("表或视图不存在：{owner}.{table}", owner = owner, table = table)))?;
         let view = field(object, "TABLE_TYPE").as_deref() == Some("VIEW");
         let rows=self.query(owner,"SELECT C.COLUMN_NAME,C.COLUMN_ID,C.DATA_TYPE,C.DATA_LENGTH,C.DATA_PRECISION,C.DATA_SCALE,C.NULLABLE,C.DATA_DEFAULT,M.COMMENT$ AS COMMENTS FROM ALL_TAB_COLUMNS C LEFT JOIN SYS.SYSCOLUMNCOMMENTS M ON M.SCHNAME=C.OWNER AND M.TVNAME=C.TABLE_NAME AND M.COLNAME=C.COLUMN_NAME WHERE C.OWNER=? AND C.TABLE_NAME=? ORDER BY C.COLUMN_ID",&args).await?;
         let identities=self.query(owner,"SELECT C.NAME FROM SYS.SYSCOLUMNS C JOIN SYS.SYSOBJECTS T ON C.ID=T.ID JOIN SYS.SYSOBJECTS S ON S.ID=T.SCHID WHERE S.NAME=? AND T.NAME=? AND (C.INFO2 & 1)=1",&args).await?;
@@ -585,7 +585,7 @@ impl DbAdapter for DamengAdapter {
                     ref_table: field(r, "REF_TABLE").unwrap_or_default(),
                     ref_columns: Vec::new(),
                     on_delete: field(r, "DELETE_RULE").unwrap_or_else(|| "NO ACTION".into()),
-                    on_update: field(r, "UPDATE_RULE").unwrap_or_else(|| "未知".into()),
+                    on_update: field(r, "UPDATE_RULE").unwrap_or_else(|| crate::i18n::tr!("未知").into()),
                 });
             fk.columns.push(col);
             fk.ref_columns
@@ -606,7 +606,7 @@ impl DbAdapter for DamengAdapter {
                 comment: None,
                 definition: None,
                 edit_unsupported_reason: if constraint {
-                    Some("约束关联索引请通过 SQL 管理，避免删除约束".into())
+                    Some(crate::i18n::tr!("约束关联索引请通过 SQL 管理，避免删除约束").into())
                 } else {
                     None
                 },
@@ -641,20 +641,20 @@ impl DbAdapter for DamengAdapter {
     async fn server_info(&self) -> AppResult<Vec<InfoEntry>> {
         let mut entries = vec![
             InfoEntry {
-                section: "服务器".into(),
-                key: "版本".into(),
+                section: crate::i18n::tr!("服务器").into(),
+                key: crate::i18n::tr!("版本").into(),
                 value: self.version.clone(),
             },
             InfoEntry {
-                section: "连接".into(),
-                key: "当前模式".into(),
+                section: crate::i18n::tr!("连接").into(),
+                key: crate::i18n::tr!("当前模式").into(),
                 value: self.schema.clone(),
             },
         ];
         let mut connection = self.connection("").await?;
         for (section, sql, fields) in [
-            ("服务器", "SELECT NAME, INSTANCE_NAME FROM V$INSTANCE", &[("NAME", "数据库名称"), ("INSTANCE_NAME", "实例名")][..]),
-            ("连接", "SELECT N_SESS, N_FREEING, N_WAIT FROM V$SESSION_SYS", &[("N_SESS", "当前会话数"), ("N_FREEING", "正在释放的会话数"), ("N_WAIT", "等待执行的任务数")][..]),
+            (crate::i18n::tr!("服务器"), "SELECT NAME, INSTANCE_NAME FROM V$INSTANCE", &[("NAME", crate::i18n::tr!("数据库名称")), ("INSTANCE_NAME", crate::i18n::tr!("实例名"))][..]),
+            (crate::i18n::tr!("连接"), "SELECT N_SESS, N_FREEING, N_WAIT FROM V$SESSION_SYS", &[("N_SESS", crate::i18n::tr!("当前会话数")), ("N_FREEING", crate::i18n::tr!("正在释放的会话数")), ("N_WAIT", crate::i18n::tr!("等待执行的任务数"))][..]),
         ] {
             match connection.query(sql, &[]).await {
                 Ok(result) if !result.rows.is_empty() => {
@@ -666,8 +666,8 @@ impl DbAdapter for DamengAdapter {
                 }
                 _ => entries.push(InfoEntry {
                     section: section.into(),
-                    key: "动态视图".into(),
-                    value: "当前账号或服务器无法读取动态视图".into(),
+                    key: crate::i18n::tr!("动态视图").into(),
+                    value: crate::i18n::tr!("当前账号或服务器无法读取动态视图").into(),
                 }),
             }
         }
@@ -677,13 +677,13 @@ impl DbAdapter for DamengAdapter {
     async fn database_info(&self, database: &str) -> AppResult<Vec<InfoEntry>> {
         Ok(vec![
             InfoEntry {
-                section: "模式".into(),
-                key: "名称".into(),
+                section: crate::i18n::tr!("模式").into(),
+                key: crate::i18n::tr!("名称").into(),
                 value: database.into(),
             },
             InfoEntry {
-                section: "模式".into(),
-                key: "对象数量".into(),
+                section: crate::i18n::tr!("模式").into(),
+                key: crate::i18n::tr!("对象数量").into(),
                 value: self.list_tables(database).await?.len().to_string(),
             },
         ])
@@ -729,9 +729,9 @@ impl DbAdapter for DamengAdapter {
         let mut c = self.connection(database).await?;
         for (i, s) in statements.iter().enumerate() {
             c.execute(s, &[]).await.map_err(|e| {
-                AppError::Database(format!(
+                AppError::Database(crate::i18n::fmt!(
                     "达梦第 {} 条语句失败：{e}。DDL 可能已隐式提交，请刷新核对已执行结果",
-                    i + 1
+                    i + 1, e = e
                 ))
             })?;
         }

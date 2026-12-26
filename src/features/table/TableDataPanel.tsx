@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {useEditFlusher} from '../../app/editFlush';
 import {ResultPagination, resultRowRange} from "../grid/ResultPagination";
 import {useSettingsStore} from "../../stores/useSettingsStore";
@@ -181,7 +182,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
         setElapsed(Math.round(performance.now() - started));
       } catch (error) {
         if (requestId === requestIdRef.current) {
-          notify.error(error, "加载数据失败");
+          notify.error(error, tr("加载数据失败"));
         }
       } finally {
         if (requestId === requestIdRef.current) {
@@ -235,7 +236,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
   const [partialSaved,setPartialSaved]=useState(false);
   const discardChanges=()=>{gridRef.current?.discard();setChanges([]);if(partialSaved){setPartialSaved(false);void load(offset);}};
   const commit = async (indexes?:number[]) => {
-    if(detailError)throw Error("请修正或废弃详情中的无效输入");
+    if(detailError)throw Error(tr("请修正或废弃详情中的无效输入"));
     const selected=indexes??changes.map((_,i)=>i);
     const submitted=selected.map(i=>changes[i]);
     const affected = await api.gridCommit(
@@ -245,8 +246,8 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
       tab.table,
       submitted,
     );
-    if (affected === 0) throw new Error("数据库未修改任何行，请刷新数据并检查目标行是否仍存在");
-    notify.success("修改已提交", `${affected} 行已更新`);
+    if (affected === 0) throw new Error(tr("数据库未修改任何行，请刷新数据并检查目标行是否仍存在"));
+    notify.success(tr("修改已提交"), tr("{0} 行已更新", affected));
     if(submitted.length<changes.length){
       gridRef.current?.acceptChanges(selected);
       setChanges(changes.filter((_,i)=>!selected.includes(i)));
@@ -260,16 +261,16 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
     await load(offset);
   };
 
-  usePendingEdit({ tabId: tab.id, sessionId: tab.sessionId, label: tab.database + "." + tab.table + "（表数据）",
+  usePendingEdit({ tabId: tab.id, sessionId: tab.sessionId, label: tab.database + "." + tab.table + tr("（表数据）"),
     save: () => commit(), discard: discardChanges,
-    preview: () => {if(detailError)throw Error("请修正或废弃详情中的无效输入");return api.gridPreviewChanges(tab.sessionId, tab.database, tab.schema ?? null, tab.table, changes);},
+    preview: () => {if(detailError)throw Error(tr("请修正或废弃详情中的无效输入"));return api.gridPreviewChanges(tab.sessionId, tab.database, tab.schema ?? null, tab.table, changes);},
   }, changes.length > 0 || detailError!==null);
   const copyCell = async () => {
     try {
       const count = await gridRef.current?.copyCell();
-      if (count) notify.success("已复制单元格");
+      if (count) notify.success(tr("已复制单元格"));
     } catch (error) {
-      notify.error(error, "复制失败");
+      notify.error(error, tr("复制失败"));
     }
   };
 
@@ -277,15 +278,15 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
     try {
       const count = await gridRef.current?.pasteFromClipboard();
       if (count) {
-        notify.success("已粘贴", `${count} 项已进入待提交；复制的行会追加为新行`);
+        notify.success(tr("已粘贴"), tr("{0} 项已进入待提交；复制的行会追加为新行", count));
       } else {
         notify.error(
-          new Error("剪贴板为空或目标不可编辑；可在空白处右键选择粘贴为新行"),
-          "无法粘贴",
+          new Error(tr("剪贴板为空或目标不可编辑；可在空白处右键选择粘贴为新行")),
+          tr("无法粘贴"),
         );
       }
     } catch (error) {
-      notify.error(error, "粘贴失败");
+      notify.error(error, tr("粘贴失败"));
     }
   };
 
@@ -294,7 +295,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
     nextConjunction: "and" | "or",
   ) => {
     if (changes.length > 0 || detailError) {
-      notify.error(new Error("请先提交或放弃当前单元格修改，再应用筛选"), "无法筛选");
+      notify.error(new Error(tr("请先提交或放弃当前单元格修改，再应用筛选")), tr("无法筛选"));
       return;
     }
     try {
@@ -308,13 +309,13 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
       setWhereClause(clause);
       setFilterOpen(false);
     } catch (error) {
-      notify.error(error, "生成筛选条件失败");
+      notify.error(error, tr("生成筛选条件失败"));
     }
   };
 
   const clearFilters = () => {
     if (changes.length > 0 || detailError) {
-      notify.error(new Error("请先提交或放弃当前单元格修改，再清空筛选"), "无法清空");
+      notify.error(new Error(tr("请先提交或放弃当前单元格修改，再清空筛选")), tr("无法清空"));
       return;
     }
     setFilters([]);
@@ -331,42 +332,34 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             icon={<DismissRegular />}
             disabled={changes.length === 0 && !detailError}
             onClick={discardChanges}
-          >
-            放弃修改
-          </Button>
+          >{tr("放弃修改")}</Button>
           <Button
             appearance="primary"
             size="small"
             icon={<CheckmarkRegular />}
             disabled={changes.length === 0 || Boolean(detailError)}
             onClick={() => setPreviewOpen(true)}
-          >
-            提交
-          </Button>
+          >{tr("提交")}</Button>
         </>
       )}>
         <Button
           size="small"
           icon={<ArrowClockwiseRegular />}
           onClick={async () => { if (await confirmEdits(e => e.tabId === tab.id)) await load(offset); }}
-        >
-          刷新数据
-        </Button>
+        >{tr("刷新数据")}</Button>
         {detail.kind === "table" && <><Button
           size="small"
           icon={<AddRegular />}
           disabled={!canInsert}
           onClick={() => gridRef.current?.addRow()}
-        >
-          添加行
-        </Button>
+        >{tr("添加行")}</Button>
         <Tooltip
           content={
             canEdit
-              ? "标记删除选中行；点击提交后才会写入数据库，提交前可撤销"
+              ? tr("标记删除选中行；点击提交后才会写入数据库，提交前可撤销")
               : readOnly
-                ? "只读会话不可编辑"
-                : "无主键表不可编辑"
+                ? tr("只读会话不可编辑")
+                : tr("无主键表不可编辑")
           }
           relationship="label"
         >
@@ -375,15 +368,11 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             icon={<DeleteRegular />}
             disabled={!canEdit || selected === 0}
             onClick={() => gridRef.current?.deleteSelected()}
-          >
-            删除行
-          </Button>
+          >{tr("删除行")}</Button>
         </Tooltip></>}
-        <Button size="small" icon={<CopyRegular />} title="复制当前单元格" onClick={() => void copyCell()}>
-          复制
-        </Button>
+        <Button size="small" icon={<CopyRegular />} title={tr("复制当前单元格")} onClick={() => void copyCell()}>{tr("复制")}</Button>
         {detail.kind === "table" && <Tooltip
-          content="复制的行追加为新行；外部文本从当前单元格开始覆盖。空白处右键可选择粘贴方式"
+          content={tr("复制的行追加为新行；外部文本从当前单元格开始覆盖。空白处右键可选择粘贴方式")}
           relationship="label"
         >
           <Button
@@ -391,9 +380,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             icon={<ClipboardPasteRegular />}
             disabled={!canInsert}
             onClick={() => void pasteClipboard()}
-          >
-            粘贴
-          </Button>
+          >{tr("粘贴")}</Button>
         </Tooltip>}
         <Popover
           open={filterOpen}
@@ -406,10 +393,8 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
               size="small"
               icon={<FilterRegular />}
               appearance={enabledFilterCount > 0 ? "primary" : "secondary"}
-              title={filters.length > 0 ? `已启用 ${enabledFilterCount} / 共 ${filters.length} 条条件` : "设置筛选条件"}
-            >
-              筛选
-              {filters.length > 0 ? ` ${enabledFilterCount}/${filters.length}` : ""}
+              title={filters.length > 0 ? tr("已启用 {0} / 共 {1} 条条件", enabledFilterCount, filters.length) : tr("设置筛选条件")}
+            >{tr("筛选")}{filters.length > 0 ? ` ${enabledFilterCount}/${filters.length}` : ""}
             </Button>
           </PopoverTrigger>
           <PopoverSurface style={{ maxWidth: "92vw", padding: "14px" }}>
@@ -432,43 +417,34 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
             appearance="subtle"
             icon={<DismissRegular />}
             onClick={clearFilters}
-          >
-            清除筛选
-          </Button>
+          >{tr("清除筛选")}</Button>
         )}
         {!readOnly && detail.kind === "table" && (
-          <Tooltip content="从 CSV 批量导入数据" relationship="label">
+          <Tooltip content={tr("从 CSV 批量导入数据")} relationship="label">
             <Button
               size="small"
               icon={<ArrowUploadRegular />}
               onClick={() => setImportOpen(true)}
-            >
-              导入
-            </Button>
+            >{tr("导入")}</Button>
           </Tooltip>
         )}
-        <Tooltip content="导出为 CSV / JSON / Excel（可导出全部数据）" relationship="label">
+        <Tooltip content={tr("导出为 CSV / JSON / Excel（可导出全部数据）")} relationship="label">
           <Button
             size="small"
             icon={<ArrowDownloadRegular />}
             disabled={rows.length === 0}
             onClick={() => setExportOpen(true)}
-          >
-            导出
-          </Button>
+          >{tr("导出")}</Button>
         </Tooltip>
         <div ref={setToolbarHost} className="dw-grid-toolbar-host"/>
-        {readOnly && <Tag size="small">只读</Tag>}
+        {readOnly && <Tag size="small">{tr("只读")}</Tag>}
         {detail.kind === "table" && detail.primaryKey.length === 0 && (
-          <Badge appearance="tint" color="warning" size="small">
-            无主键 · 现有行只读，可新增
-          </Badge>
+          <Badge appearance="tint" color="warning" size="small">{tr("无主键 · 现有行只读，可新增")}</Badge>
         )}
-        {partialSaved&&<span style={{fontSize:12}}>部分已提交；服务器生成值将在剩余修改处理后刷新</span>}
+        {partialSaved&&<span style={{fontSize:12}}>{tr("部分已提交；服务器生成值将在剩余修改处理后刷新")}</span>}
         {changes.length > 0 && (
           <Tag size="small" appearance="brand">
-            {changes.length} 项待提交
-          </Tag>
+            {changes.length}{tr(" 项待提交")}</Tag>
         )}
       </TableListToolbar>
 
@@ -476,7 +452,7 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
       <div className={`${styles.grid} dw-data-surface`} style={{minWidth:0}}>
         {loading && rows.length === 0 ? (
           <div className={styles.centered}>
-            <Spinner label="加载数据…" />
+            <Spinner label={tr("加载数据…")} />
           </div>
         ) : (active || changes.length > 0 || Boolean(detailError) || !gridSuspended) ? (
           <EditableDataGrid engine={engine} toolbarHost={toolbarHost}
@@ -507,8 +483,8 @@ export function TableDataPanel({ tab, active, detail, engine, readOnly, onChange
       <div className={`${styles.status} dw-data-footer dw-result-footer`}>
         <div className="dw-result-summary" role="status">
           <span>{resultRowRange(offset, rows.length)}</span>
-          {elapsed !== null && <span className="dw-result-time" title="从页面发起请求到收到结果，不含最终页面绘制">耗时 {elapsed} ms</span>}
-          {loading && <Spinner size="tiny" label="加载中…" />}
+          {elapsed !== null && <span className="dw-result-time" title={tr("从页面发起请求到收到结果，不含最终页面绘制")}>{tr("耗时 ")}{elapsed} ms</span>}
+          {loading && <Spinner size="tiny" label={tr("加载中…")} />}
         </div>
         <ResultCompareActions result={{columns:detail.columns.map(c=>({name:c.name,rawType:c.rawType})),rows,affected:null}} source={sourceName+" / "+tab.database+"."+(tab.schema?tab.schema+".":"")+tab.table} scope={resultRowRange(offset, rows.length)} disabled={loading||changes.length>0}/>
         <ResultPagination offset={offset} pageSize={pageSize} rowCount={rows.length} disabled={loading}

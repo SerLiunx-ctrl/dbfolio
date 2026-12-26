@@ -1,1 +1,11 @@
-<!doctype html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body style="margin:0"><div id="root"></div><script type="module" src="/tests/fixtures/query-script.tsx"></script></body></html>
+<!doctype html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body style="margin:0"><div id="root"></div>
+<script type="module">
+  import { configureLanguage } from "/src/i18n.ts";
+  const language = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "zh-CN";
+  document.documentElement.lang = language;
+  if (language === "zh-CN") await import("monaco-editor/nls/lang/zh-cn");
+  const catalog = language === "en" ? (await import("/src/i18n/en.ts")).default : {};
+  configureLanguage(language, language, catalog);
+  await import("./query-script.tsx");
+</script>
+</body></html>

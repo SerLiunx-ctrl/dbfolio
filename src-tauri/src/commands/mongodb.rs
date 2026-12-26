@@ -12,16 +12,16 @@ pub async fn mongo_inspect(state: State<'_, AppState>, session_id:String, databa
 }
 #[tauri::command]
 pub async fn mongo_create_index(state: State<'_, AppState>, session_id:String, database:String, collection:String, text:String, task_id:Option<String>)->AppResult<serde_json::Value> {
-    if state.local.get_session(&session_id).await?.read_only {return Err(AppError::ReadOnly("只读会话不能创建索引".into()));}
+    if state.local.get_session(&session_id).await?.read_only {return Err(AppError::ReadOnly(crate::i18n::tr!("只读会话不能创建索引").into()));}
     let a=adapter(&state,&session_id).await?;
     state.tasks.scope(task_id,async {
         crate::tasks::checkpoint()?;
-        tokio::time::timeout(Duration::from_secs(60),a.create_index(&database,&collection,&text)).await.map_err(|_|AppError::WriteUncertain("索引创建仍可能在服务器执行，请刷新索引列表核对".into()))?
+        tokio::time::timeout(Duration::from_secs(60),a.create_index(&database,&collection,&text)).await.map_err(|_|AppError::WriteUncertain(crate::i18n::tr!("索引创建仍可能在服务器执行，请刷新索引列表核对").into()))?
     }).await
 }
 #[tauri::command]
 pub async fn mongo_transfer(state: State<'_, AppState>, session_id:String, request:crate::adapters::mongodb::TransferRequest, task_id:Option<String>)->AppResult<serde_json::Value> {
-    if request.direction=="import" && state.local.get_session(&session_id).await?.read_only {return Err(AppError::ReadOnly("只读会话不能导入文档".into()));}
+    if request.direction=="import" && state.local.get_session(&session_id).await?.read_only {return Err(AppError::ReadOnly(crate::i18n::tr!("只读会话不能导入文档").into()));}
     let a=adapter(&state,&session_id).await?;
     state.tasks.scope(task_id,a.transfer(request)).await
 }
@@ -31,13 +31,13 @@ async fn adapter(state: &AppState, id: &str) -> AppResult<Arc<dyn DocumentAdapte
         .await?
         .mongo
         .clone()
-        .ok_or_else(|| AppError::InvalidInput("当前会话不是 MongoDB".into()))
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("当前会话不是 MongoDB").into()))
 }
 async fn read<T>(seconds:u64,work: impl Future<Output = AppResult<T>>) -> AppResult<T> {
     let work = tokio::time::timeout(Duration::from_secs(seconds), work);
     tokio::pin!(work);
     loop {
-        tokio::select! {result=&mut work=>return result.map_err(|_|AppError::Message("MongoDB 读取超时，请缩小查询范围".into()))?,_=tokio::time::sleep(Duration::from_millis(100))=>crate::tasks::checkpoint()?}
+        tokio::select! {result=&mut work=>return result.map_err(|_|AppError::Message(crate::i18n::tr!("MongoDB 读取超时，请缩小查询范围").into()))?,_=tokio::time::sleep(Duration::from_millis(100))=>crate::tasks::checkpoint()?}
     }
 }
 #[tauri::command]
@@ -113,7 +113,7 @@ pub async fn mongo_write(
 ) -> AppResult<String> {
     let record = state.local.get_session(&session_id).await?;
     if record.read_only {
-        return Err(AppError::ReadOnly("此会话为只读，不能修改文档".into()));
+        return Err(AppError::ReadOnly(crate::i18n::tr!("此会话为只读，不能修改文档").into()));
     }
     let a = adapter(&state, &session_id).await?;
     state
@@ -134,7 +134,7 @@ pub async fn mongo_write(
             .await
             .map_err(|_| {
                 AppError::WriteUncertain(
-                    "写入超时，结果待确认。请刷新查询核对，不要直接重复提交".into(),
+                    crate::i18n::tr!("写入超时，结果待确认。请刷新查询核对，不要直接重复提交").into(),
                 )
             })?
         })

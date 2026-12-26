@@ -39,7 +39,7 @@ pub(super) fn mysql_column_definitions(ddl: &str) -> HashMap<String, String> {
 }
 
 pub fn column_definition(raw: &str, name: &str) -> AppResult<String> {
-    let fail = |e: String| AppError::InvalidInput(format!("无法安全定位列定义：{e}"));
+    let fail = |e: String| AppError::InvalidInput(crate::i18n::fmt!("无法安全定位列定义：{e}", e = e));
     let tokens = Tokenizer::new(&MySqlDialect {}, raw).tokenize_with_location().map_err(|e| fail(e.to_string()))?;
     let offset = |line: u64, column: u64| -> usize {
         let start = raw.split_inclusive('\n').take(line.saturating_sub(1) as usize).map(str::len).sum::<usize>();
@@ -69,13 +69,13 @@ pub fn column_definition(raw: &str, name: &str) -> AppResult<String> {
             _ => {}
         }
     }
-    Err(fail(format!("未找到字段 {name}")))
+    Err(fail(crate::i18n::fmt!("未找到字段 {name}", name = name)))
 }
 
 /// CHECK 引用随字段改名更新，字符串、函数名和其他限定名保持不变。
 pub fn rename_check(expr:&sqlparser::ast::Expr, old:&str, new:&str)->AppResult<sqlparser::ast::Expr> {
     use sqlparser::parser::Parser;
-    let fail=|e:String|AppError::InvalidInput(format!("无法安全更新字段 CHECK 引用：{e}"));
+    let fail=|e:String|AppError::InvalidInput(crate::i18n::fmt!("无法安全更新字段 CHECK 引用：{e}", e = e));
     let mut text=expr.to_string();
     let tokens=Tokenizer::new(&MySqlDialect{},&text).tokenize_with_location().map_err(|e|fail(e.to_string()))?;
     let tokens=tokens.into_iter().filter(|t|!matches!(t.token,Token::Whitespace(_))).collect::<Vec<_>>();

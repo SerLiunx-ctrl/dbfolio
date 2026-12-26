@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { Engine, TableMeta } from "../../ipc/types";
 import { quoteIdent } from "../grid/value";
 
@@ -6,7 +7,7 @@ import { quoteIdent } from "../grid/value";
  * 其他引擎在缺少原始 DDL 时也可作为回退）。
  */
 export function generateDdl(engine: Engine, detail: TableMeta): string {
-  if(detail.kind==="view")return detail.rawDdl?.trim()||"-- 服务器未返回视图定义，无法仅根据结果列重建。";
+  if(detail.kind==="view")return detail.rawDdl?.trim()||tr("-- 服务器未返回视图定义，无法仅根据结果列重建。");
   const q = (name: string) => quoteIdent(engine, name);
   const schemaPrefix =
     (engine === "postgres" || engine === "dameng") && detail.schema ? `${q(detail.schema)}.` : "";

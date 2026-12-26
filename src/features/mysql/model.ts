@@ -1,7 +1,8 @@
+import { tr } from "../../i18n";
 import {trackedInvoke as invoke} from '../../ipc/taskInvoke';
 import type {QueryOutcome} from '../../ipc/types';
 export type ObjectKind='view'|'procedure'|'function'|'trigger'|'event';
-export const OBJECT_LABELS:Record<ObjectKind,string>={view:'视图',procedure:'存储过程',function:'函数',trigger:'触发器',event:'事件'};
+export const OBJECT_LABELS:Record<ObjectKind,string>={view:tr("视图"),procedure:tr("存储过程"),function:tr("函数"),trigger:tr("触发器"),event:tr("事件")};
 export interface MysqlObject {kind:ObjectKind;name:string;parent:string|null;detail:string}
 export interface Catalog {objects:MysqlObject[];scheduler:string;version:string}
 export interface Definition {sql:string;dependencies:string[];parameters:{name:string;mode:string;dataType:string}[];sqlMode:string;charset:string;collation:string}

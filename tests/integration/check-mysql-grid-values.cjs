@@ -25,9 +25,11 @@ const exposeTests = source => source.replace(/#\[test\]/g, '').replace(/\bmod (\
 const cases = ['meta::tests::generated_column_metadata_is_optional_and_preserves_false','meta::tests::auto_increment_metadata_preserves_exact_decimal_string','meta::tests::mysql_types','meta::tests::postgres_types','meta::tests::sqlite_types','adapters::mysql_value::tests::bit_accepts_exact_unsigned_values_and_legacy_binary','adapters::mysql_value::tests::bit_rejects_out_of_range_and_ambiguous_values','adapters::mysql_value::tests::year_uses_full_years_without_server_coercion','adapters::mysql_bit_write_tests::mysql_bit_parameters_are_numeric_in_every_write_position','adapters::mysql_bit_write_tests::mysql_bit_rejects_invalid_set_old_key_and_direct_values','adapters::mysql_bit_write_tests::mysql_json_parameters_use_json_comparison_without_changing_text','adapters::mysql::statistic_tests::mysql_time_preserves_intervals_and_microseconds','adapters::mysql::statistic_tests::generated_columns_do_not_include_expression_defaults','adapters::mysql::statistic_tests::decimal_statistics_support_scaled_and_large_integers','adapters::render_tests::values_are_not_placeholders','adapters::readonly_guard_tests::readonly_values_cannot_be_submitted'];
 const source = exposeTests(`#![allow(dead_code)]
 use serde::{Serialize,Deserialize};
+#[path=${rustPath("src-tauri/src/i18n.rs")}]mod i18n;
 mod error {#[derive(Debug)]pub enum AppError{InvalidInput(String),ReadOnly(String)}pub type AppResult<T>=Result<T,AppError>;}
 mod meta {${meta}}
 mod adapters {use super::*;use crate::error::{AppError,AppResult};use crate::meta::{Engine,value::DbValue};
+mod postgres {#[path=${rustPath("src-tauri/src/adapters/postgres_vector.rs")}]pub mod vector;}
 mod mysql_value {${read('src-tauri/src/adapters/mysql_value.rs')}}
 ${model}\n${outcomes}
 trait DbAdapter{fn engine(&self)->Engine;fn quote_ident(&self,name:&str)->String;fn placeholder(&self,index:usize)->String;fn null_safe_eq(&self,column:&str,placeholder:&str)->String;}

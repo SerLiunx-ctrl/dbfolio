@@ -1,17 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const ts = require('typescript');
-const cache = new Map();
-function load(name) {
-  if (cache.has(name)) return cache.get(name).exports;
-  const module = { exports: {} }; cache.set(name, module);
-  const source = fs.readFileSync(`src/features/query/${name}.ts`, 'utf8');
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-  new Function('module', 'exports', 'require', code)(module, module.exports, path => load(path.replace('./', '')));
-  return module.exports;
-}
-const { sqlTokens, currentStatement, namedParameters, fillParameters } = load('sqlText');
-const { damengStatementRanges } = load('damengStatement');
+const { load } = require('./load-ts.cjs');
+const { sqlTokens, currentStatement, namedParameters, fillParameters } = load('src/features/query/sqlText.ts');
+const { damengStatementRanges } = load('src/features/query/damengStatement.ts');
 const ranges = sql => damengStatementRanges(sql, sqlTokens(sql, 'dameng'));
 const selected = (sql, marker) => currentStatement(sql, sql.indexOf(marker), 'dameng');
 

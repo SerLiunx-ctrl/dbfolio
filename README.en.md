@@ -8,6 +8,8 @@
 
 DBFolio is a desktop database workbench for Windows and macOS. It manages connections, SQL, data and table structures, database comparison and synchronization, and result exploration and export.
 
+DBFolio supports English and Simplified Chinese. It follows your system language by default. Choose **File → Preferences → Appearance → Language** and reopen the app to apply the change. On macOS, open Preferences from the DBFolio menu. Visit the [English website](https://db.serliunx.com/en.html) or [Chinese website](https://db.serliunx.com/?lang=zh-CN).
+
 Built with **Tauri 2, React, TypeScript, and Rust**, it supports **MySQL, MariaDB, PostgreSQL, SQLite, Dameng DM8, Redis, MongoDB, Kafka, RabbitMQ, and RocketMQ** and is released under the **MIT License**.
 
 > DBFolio is under active development. The engines share interaction patterns, with different operations and levels of coverage. Read the [capabilities and limitations](#support) before writing, synchronizing, or exporting important data.
@@ -282,11 +284,11 @@ npm run app:portable     # Release portable edition only
 npm run app:build:fast   # Development portable folder/ZIP, without LTO
 ```
 
-Public versions start at `1.0.0-alpha`, followed by `1.0.0-alpha.1`, `1.0.0-alpha.2`, and so on. Release artifacts are stored under `release/<version>/`: an NSIS setup EXE, a complete portable directory, a portable ZIP, and separate setup/portable SHA-256 manifests. Development portable builds use a `portable-fast` suffix and their own manifest. The scripts currently target Windows x64 MSVC.
+The first stable Windows release is `1.0.0`. Release artifacts are stored under `release/<version>/`: an NSIS setup EXE, a complete portable directory, a portable ZIP, and separate setup/portable SHA-256 manifests. Development portable builds use a `portable-fast` suffix and their own manifest. The scripts currently target Windows x64 MSVC.
 
 **DBFolio is not distributed as a single-file EXE.** Frontend resources live in `web/` beside `DBFolio.exe`; keep the whole portable directory together. Startup verifies resource integrity and version consistency. The installer uses NSIS for the current user; the portable ZIP does not bundle WebView2.
 
-For a manual portable update, exit DBFolio and replace the application directory with a complete new version. User sessions and credentials live outside that directory. Signed online updates are available through Help → Check for updates and Preferences → Software updates, with stable/preview channels, optional automatic checks, proxy settings, skipped versions, and download progress in Task Center. Installed builds use NSIS; portable builds replace the complete EXE/web directory after exit and retain the old version and a local configuration snapshot. The first updater-enabled release needs a manual installation. The alpha.33 preview feed is public; select the preview channel. Public downloads, signatures, and resource preflight checks have passed for this release. The stable feed awaits the first stable release. Full cross-version and isolated installer upgrade verification are pending, so R06 is not marked complete. See the [release procedure](updates/README.md). Windows code signing is separate and is not configured.
+For a manual portable update, exit DBFolio and replace the application directory with a complete new version. User sessions and credentials live outside that directory. Signed online updates are available through Help → Check for updates and Preferences → Software updates, with stable/preview channels, optional automatic checks, proxy settings, skipped versions, and download progress in Task Center. Installed builds use NSIS; portable builds replace the complete EXE/web directory after exit and retain the old version and a local configuration snapshot. Stable builds default to the stable channel. Upgrades retain saved preferences. Choose Stable in update settings to receive only stable releases. When upgrading from the alpha.101 portable build, exit DBFolio, extract the complete ZIP into a new directory and launch it under the same Windows account. See the [release procedure](updates/README.md). Windows code signing is separate and is not configured.
 
 <a id="local-data"></a>
 ## Local data and privacy

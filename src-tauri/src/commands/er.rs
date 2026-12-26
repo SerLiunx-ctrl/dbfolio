@@ -35,32 +35,32 @@ fn write_export(path: &Path, bytes: &[u8]) -> AppResult<()> {
         || bytes.len() > 32 * 1024 * 1024
     {
         return Err(AppError::InvalidInput(
-            "请选择 SVG、PNG 或 MMD 绝对路径，文件不能超过 32 MiB".into(),
+            crate::i18n::tr!("请选择 SVG、PNG 或 MMD 绝对路径，文件不能超过 32 MiB").into(),
         ));
     }
     if ext == "png" {
         if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-            return Err(AppError::InvalidInput("PNG 格式无效".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("PNG 格式无效").into()));
         }
     } else {
         let text = std::str::from_utf8(bytes)
-            .map_err(|_| AppError::InvalidInput("关系图文本必须为 UTF-8".into()))?;
+            .map_err(|_| AppError::InvalidInput(crate::i18n::tr!("关系图文本必须为 UTF-8").into()))?;
         if (ext == "svg" && !text.trim_start().starts_with("<svg "))
             || (ext == "mmd" && !text.starts_with("flowchart LR\n"))
         {
-            return Err(AppError::InvalidInput("关系图格式与扩展名不一致".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("关系图格式与扩展名不一致").into()));
         }
     }
     let parent = path
         .parent()
-        .ok_or_else(|| AppError::InvalidInput("路径无效".into()))?;
+        .ok_or_else(|| AppError::InvalidInput(crate::i18n::tr!("路径无效").into()))?;
     let mut temp =
         tempfile::NamedTempFile::new_in(parent).map_err(|e| AppError::Message(e.to_string()))?;
     temp.write_all(bytes)
         .and_then(|_| temp.as_file().sync_all())
         .map_err(|e| AppError::Message(e.to_string()))?;
     temp.persist(path)
-        .map_err(|e| AppError::Message(format!("导出失败，原文件未修改：{e}")))?;
+        .map_err(|e| AppError::Message(crate::i18n::fmt!("导出失败，原文件未修改：{e}", e = e)))?;
     Ok(())
 }
 #[tauri::command]

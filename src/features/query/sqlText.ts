@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { currentDamengStatement } from "./damengStatement";
 
 export interface SqlToken { text: string; start: number; end: number; kind: "word" | "quoted" | "comment" | "space" | "symbol" }
@@ -41,7 +42,7 @@ export function namedParameters(sql: string, engine = "mysql") {
 }
 export function fillParameters(sql: string, literals: Record<string,string>, engine = "mysql") {
   let result=sql;
-  for(const p of namedParameters(sql, engine).reverse()){if(!Object.prototype.hasOwnProperty.call(literals,p.name))throw Error(`缺少参数 ${p.name}`);result=result.slice(0,p.start)+literals[p.name]+result.slice(p.end);}
+  for(const p of namedParameters(sql, engine).reverse()){if(!Object.prototype.hasOwnProperty.call(literals,p.name))throw Error(tr("缺少参数 {0}", p.name));result=result.slice(0,p.start)+literals[p.name]+result.slice(p.end);}
   return result;
 }
 export function tableReferences(sql: string, engine = "mysql") {

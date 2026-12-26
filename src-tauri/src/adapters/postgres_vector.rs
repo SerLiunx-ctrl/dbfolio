@@ -60,7 +60,7 @@ pub(crate) fn declaration(raw: &str) -> Option<&str> {
 }
 
 fn take<'a>(bytes: &mut &'a [u8], count: usize) -> WireResult<&'a [u8]> {
-    let (value, tail) = bytes.split_at_checked(count).ok_or("向量数据不完整")?;
+    let (value, tail) = bytes.split_at_checked(count).ok_or(crate::i18n::tr!("向量数据不完整"))?;
     *bytes = tail;
     Ok(value)
 }
@@ -71,7 +71,7 @@ fn input_i32(bytes: &mut &[u8]) -> WireResult<i32> {
 
 fn output_float(value: f32) -> WireResult<String> {
     if !value.is_finite() {
-        return Err("向量元素不是有限数值");
+        return Err(crate::i18n::tr!("向量元素不是有限数值"));
     }
     Ok(value.to_string())
 }
@@ -94,14 +94,14 @@ fn from_half(bits: u16) -> f32 {
 fn scalar(kind: VectorKind, mut bytes: &[u8]) -> WireResult<String> {
     if kind == VectorKind::Sparse {
         let dims = input_i32(&mut bytes)?;
-        let count = usize::try_from(input_i32(&mut bytes)?).map_err(|_| "稀疏向量非零项数无效")?;
+        let count = usize::try_from(input_i32(&mut bytes)?).map_err(|_| crate::i18n::tr!("稀疏向量非零项数无效"))?;
         if dims <= 0
             || count > dims as usize
             || input_i32(&mut bytes)? != 0
             || bytes.len() % 8 != 0
             || count != bytes.len() / 8
         {
-            return Err("稀疏向量头或长度无效");
+            return Err(crate::i18n::tr!("稀疏向量头或长度无效"));
         }
         let (mut indices, mut values) = bytes.split_at(count * 4);
         let mut items = Vec::with_capacity(count);
@@ -110,7 +110,7 @@ fn scalar(kind: VectorKind, mut bytes: &[u8]) -> WireResult<String> {
             let index = input_i32(&mut indices)?;
             let value = f32::from_bits(input_i32(&mut values)? as u32);
             if index <= prev || index >= dims || value == 0.0 {
-                return Err("稀疏向量索引或数值无效");
+                return Err(crate::i18n::tr!("稀疏向量索引或数值无效"));
             }
             prev = index;
             items.push(format!("{}:{}", index + 1, output_float(value)?));
@@ -121,7 +121,7 @@ fn scalar(kind: VectorKind, mut bytes: &[u8]) -> WireResult<String> {
     let dims = i16::from_be_bytes(take(&mut bytes, 2)?.try_into().unwrap());
     let stride = if kind == VectorKind::Dense { 4 } else { 2 };
     if dims <= 0 || take(&mut bytes, 2)? != [0, 0] || bytes.len() != dims as usize * stride {
-        return Err("向量维数、保留位或长度无效");
+        return Err(crate::i18n::tr!("向量维数、保留位或长度无效"));
     }
     let mut values = Vec::with_capacity(dims as usize);
     for part in bytes.chunks_exact(stride) {
@@ -155,7 +155,7 @@ fn array_items(
             if length == -1 {
                 output.push_str("NULL");
             } else {
-                let count = usize::try_from(length).map_err(|_| "数组元素长度无效")?;
+                let count = usize::try_from(length).map_err(|_| crate::i18n::tr!("数组元素长度无效"))?;
                 output.push('"');
                 output.push_str(&scalar(kind, take(bytes, count)?)?);
                 output.push('"');
@@ -171,13 +171,13 @@ fn array(kind: VectorKind, mut bytes: &[u8], element_oid: u32) -> WireResult<Str
     let flags = input_i32(&mut bytes)?;
     let oid = input_i32(&mut bytes)? as u32;
     if !(0..=6).contains(&rank) || !(0..=1).contains(&flags) || oid != element_oid {
-        return Err("向量数组头无效");
+        return Err(crate::i18n::tr!("向量数组头无效"));
     }
     if rank == 0 {
         return if bytes.is_empty() {
             Ok("{}".into())
         } else {
-            Err("空数组包含额外字节")
+            Err(crate::i18n::tr!("空数组包含额外字节"))
         };
     }
     let mut dimensions = Vec::new();
@@ -188,16 +188,16 @@ fn array(kind: VectorKind, mut bytes: &[u8], element_oid: u32) -> WireResult<Str
         let length = input_i32(&mut bytes)?;
         let lower = input_i32(&mut bytes)?;
         if length <= 0 {
-            return Err("数组维度无效");
+            return Err(crate::i18n::tr!("数组维度无效"));
         }
-        let upper = lower.checked_add(length - 1).ok_or("数组下标溢出")?;
-        count = count.checked_mul(length as usize).ok_or("数组大小溢出")?;
+        let upper = lower.checked_add(length - 1).ok_or(crate::i18n::tr!("数组下标溢出"))?;
+        count = count.checked_mul(length as usize).ok_or(crate::i18n::tr!("数组大小溢出"))?;
         dimensions.push(length as usize);
         custom_bounds |= lower != 1;
         bounds.push_str(&format!("[{lower}:{upper}]"));
     }
     if count > bytes.len() / 4 {
-        return Err("数组元素数量与长度不符");
+        return Err(crate::i18n::tr!("数组元素数量与长度不符"));
     }
     let mut output = if custom_bounds {
         bounds + "="
@@ -206,7 +206,7 @@ fn array(kind: VectorKind, mut bytes: &[u8], element_oid: u32) -> WireResult<Str
     };
     array_items(kind, &dimensions, &mut bytes, &mut output)?;
     if !bytes.is_empty() {
-        return Err("向量数组包含额外字节");
+        return Err(crate::i18n::tr!("向量数组包含额外字节"));
     }
     Ok(output)
 }
@@ -220,7 +220,7 @@ pub(super) fn decode(
     if !binary {
         return std::str::from_utf8(bytes)
             .map(str::to_owned)
-            .map_err(|_| "向量文本编码无效");
+            .map_err(|_| crate::i18n::tr!("向量文本编码无效"));
     }
     match array_oid {
         Some(oid) => array(kind, bytes, oid),

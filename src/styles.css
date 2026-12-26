@@ -419,13 +419,13 @@ pre,
 .dw-tab-overflow-item { display:flex;align-items:center;gap:16px;min-width:0;max-width:440px; }
 .dw-tab-overflow-item strong { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500; }
 .dw-tab-overflow-item small { color:var(--colorNeutralForeground3);max-width:130px;overflow:hidden;text-overflow:ellipsis; }
-.dw-schema-list[aria-label="索引信息"] { min-width:640px; }
-.dw-schema-list[aria-label="外键信息"] { min-width:850px; }
-.dw-schema-list[aria-label="索引信息"] :is(th,td):nth-child(2) { width:90px; }
-.dw-schema-list[aria-label="索引信息"] :is(th,td):nth-child(4) { width:100px; }
-.dw-schema-list[aria-label="索引信息"] :is(th,td):nth-child(1) { width:28%; }
-.dw-schema-list[aria-label="外键信息"] :is(th,td):nth-child(4),
-.dw-schema-list[aria-label="外键信息"] :is(th,td):nth-child(5) { width:125px; }
+.dw-schema-list[data-schema-kind="indexes"] { min-width:640px; }
+.dw-schema-list[data-schema-kind="foreignKeys"] { min-width:850px; }
+.dw-schema-list[data-schema-kind="indexes"] :is(th,td):nth-child(2) { width:90px; }
+.dw-schema-list[data-schema-kind="indexes"] :is(th,td):nth-child(4) { width:100px; }
+.dw-schema-list[data-schema-kind="indexes"] :is(th,td):nth-child(1) { width:28%; }
+.dw-schema-list[data-schema-kind="foreignKeys"] :is(th,td):nth-child(4),
+.dw-schema-list[data-schema-kind="foreignKeys"] :is(th,td):nth-child(5) { width:125px; }
 .dw-schema-list :is(th,td) { overflow-wrap:anywhere; }
 
 /* 单元格语义色独立于强调色，亮暗主题分别保证可读性。 */

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import {useRef} from 'react';
 import {useShortcut} from './shortcuts';
 import {confirmEdits,useEditGuard} from '../stores/useEditGuard';
@@ -12,7 +13,7 @@ export function SaveCommandBridge({tabId,enabled,onError}:{tabId:string|null;ena
    await flushEditors(tabId!);
    const matches=(e:import('../stores/useEditGuard').PendingEdit)=>e.tabId===tabId&&e.kind!=='transaction'&&e.shortcutSave!==false;
    const entries=Object.values(useEditGuard.getState().entries).filter(matches);
-   if(entries.some(e=>e.busy?.()))throw Error('当前编辑正在处理，请稍后保存');
+   if(entries.some(e=>e.busy?.()))throw Error(tr("当前编辑正在处理，请稍后保存"));
    if(entries.length&&entries.every(e=>e.local))for(const e of entries)await e.save();
    else if(entries.length)await confirmEdits(matches,'save');
   }catch(e){onError(e);}finally{lock.current=false;}})();

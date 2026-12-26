@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DBFolio is an open-source database workbench for Windows and Apple silicon Macs. Query data, design schemas with AI, explore ER diagrams and manage caches and queues.">
+  <meta name="theme-color" content="#0c1017">
+  <title>DBFolio · Desktop database workbench</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23368CFA' stroke-width='1.6'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://db.serliunx.com/en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://db.serliunx.com/index.html?lang=zh-CN">
+  <link rel="alternate" hreflang="en" href="https://db.serliunx.com/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://db.serliunx.com/">
+  <script src="language.js"></script>
+  <link rel="stylesheet" href="home.css">
+  <script src="home.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <symbol id="i-db" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.25" rx="8.25" ry="3"/><path d="M3.75 5.25v13.5c0 1.65 3.69 3 8.25 3s8.25-1.35 8.25-3V5.25M3.75 12c0 1.65 3.69 3 8.25 3s8.25-1.35 8.25-3"/></g></symbol>
+      <symbol id="i-github" stroke="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.25.77-.54v-2.11c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.64 1.23 3.28.94.1-.74.4-1.23.72-1.51-2.51-.29-5.15-1.26-5.15-5.6 0-1.24.44-2.25 1.16-3.04-.12-.29-.5-1.44.11-3 .95-.3 3.11 1.16 3.11 1.16a10.84 10.84 0 0 1 5.65 0s2.16-1.46 3.11-1.16c.61 1.56.23 2.71.11 3 .72.79 1.16 1.8 1.16 3.04 0 4.35-2.65 5.31-5.17 5.59.41.36.77 1.04.77 2.1v3.11c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-sun"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-moon"><path d="M21 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-arrow"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-external"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-menu"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-query"><path d="M7 7 2 12l5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-er"><path d="M3 3h7v6H3zM14 15h7v6h-7zM6 9v7q0 2 2 2h6M10 6h6q2 0 2 2v7"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-chart"><path d="M3 20V10h4v10zM10 20V4h4v16zM17 20v-7h4v7z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-ai"><path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 2v6M16 5h6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-key"><path d="M12 13a6 6 0 1 0-2-2l-8 8v3h4v-3h3v-3zM17 7h.1"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-doc"><path d="M9 3H7q-2 0-2 2v5l-2 2 2 2v5q0 2 2 2h2M15 3h2q2 0 2 2v5l2 2-2 2v5q0 2-2 2h-2"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-msg"><path d="M2 5h20v14H2zM2 6l10 7 10-7"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-expand"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-close"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-pause"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-play"><path d="M6 4v16l14-8z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-table"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-sync"><path d="M3 8h17l-5-5M21 16H4l5 5"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-shield"><path d="M12 2 3 6c0 8 3 13 9 16 6-3 9-8 9-16zM8 12l3 3 5-6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="i-file"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4"/></symbol>
+      <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10 3.4v8H2zm9.5-1.3L22 1.7v9.7H11.5zM2 12.8h8v7.9l-8-1.1zm9.5 0H22v9.6l-10.5-1.5z"/></symbol>
+      <symbol id="i-mac" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.1 1c.2 2.6-2.2 5.2-4.8 5 .1-2.5 2.1-4.8 4.8-5ZM20.8 8.2a5.5 5.5 0 0 0-3.2 5c0 2.2 1.3 4.1 3.8 5.1-1.1 2.5-2.9 5.2-5.1 5.2-1.4 0-2.2-1-4.1-1s-2.9 1-4.1 1c-2.5 0-6.1-5.3-6.1-10.5 0-4.2 2.5-6.9 5.9-6.9 1.6 0 3.3 1.1 4.3 1.1 1.1 0 2.8-1.2 4.7-1.2 1.7 0 3 .8 3.9 2.2Z"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>DBFolio</a>
+      <nav id="nav" aria-label="Main navigation">
+        <a href="#workspace">Preview</a>
+        <a href="#intelligence">AI schema design</a>
+        <a href="#analysis">Analytics</a>
+        <a href="#features">Features</a>
+        <a href="#engines">Engines</a>
+        <a href="https://github.com/SerLiunx-ctrl/dbfolio/blob/master/README.en.md#quick-start">Quick start <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+      </nav>
+      <div class="actions">
+        <a id="language" href="index.html?lang=zh-CN" lang="zh-CN" hreflang="zh-CN" aria-label="切换到简体中文">中文</a>
+        <button class="tool" id="theme" aria-label="Switch to light theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+        <a class="repo" href="https://github.com/SerLiunx-ctrl/dbfolio" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+        <a class="button primary" href="#download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+        <button class="tool" id="menu" aria-controls="nav" aria-expanded="false" aria-label="Navigation menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <span class="reading-progress" aria-hidden="true"></span>
+  </header>
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="intro">
+        <a class="update" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0"><span class="status"></span>Windows v1.0.0 <span class="version-link">Release notes</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <h1 id="headline">One workbench. <br><span>Ten engines.</span></h1>
+        <p>Write SQL, edit data and design schemas. Manage databases, caches and queues in one window.</p>
+        <div class="choices">
+          <a class="button windows" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows</a>
+          <a class="button mac" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>macOS preview</a>
+        </div>
+        <div class="meta">Windows x64 <i></i> Mac (Apple silicon) <i></i> MIT license</div>
+      </div>
+      <img class="map" alt="" src="assets/engine-map.svg" width="720" height="500" fetchpriority="high">
+    </section>
+
+    <section class="wrap preview" id="workspace" aria-label="Workbench preview">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Choose a workspace" id="captures">
+          <button role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg>SQL<span class="tab-line" aria-hidden="true"></span></button>
+          <button role="tab" id="tab-er" aria-controls="panel-er" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-er"/></svg>ERD</button>
+          <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>AI</button>
+          <button role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Analytics</button>
+          <button role="tab" id="tab-redis" aria-controls="panel-redis" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Redis</button>
+          <button role="tab" id="tab-mongo" aria-controls="panel-mongo" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>MongoDB</button>
+          <button role="tab" id="tab-queue" aria-controls="panel-queue" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>RabbitMQ</button>
+        </div>
+        <button class="tool" id="playback" aria-label="Play slideshow" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button class="tool" title="Enlarge screenshot" id="zoom" aria-label="Enlarge screenshot" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="screen-progress" aria-hidden="true"><span></span></div>
+      <div class="screens">
+        <figure role="tabpanel" id="panel-sql" aria-labelledby="tab-sql">
+          <a href="assets/en/demo/query.png" target="_blank" rel="noopener" aria-label="View the full SQL editor screenshot">
+            <img src="assets/en/demo/query.png" data-light="assets/en/demo-light/query.png" alt="Group orders by status to compare totals, counts and average order values." width="1440" height="860">
+            <span class="screen-highlight" aria-hidden="true"><span>Totals by status</span></span>
+          </a>
+          <figcaption>Group orders by status to compare totals, counts and average order values.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-er" aria-labelledby="tab-er" hidden>
+          <a href="assets/en/demo/er.png" target="_blank" rel="noopener" aria-label="View the full ER diagram">
+            <img src="assets/en/demo/er.png" data-light="assets/en/demo-light/er.png" alt="Follow foreign keys from customers to orders and products." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Order item foreign key</span></span>
+          </a>
+          <figcaption>Follow foreign keys from customers to orders and products.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
+          <a href="assets/en/demo/ai-workspace.png" target="_blank" rel="noopener" aria-label="View the full AI assistant screenshot">
+            <img src="assets/en/demo/ai-workspace.png" data-light="assets/en/demo-light/ai-workspace.png" alt="Describe the query you need, then review the SQL in the editor." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Review SQL</span></span>
+          </a>
+          <figcaption>Describe the query you need, then review the SQL in the editor.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
+          <a href="assets/en/demo/data-analysis.png" target="_blank" rel="noopener" aria-label="View the full analytics screenshot">
+            <img src="assets/en/demo/data-analysis.png" data-light="assets/en/demo-light/data-analysis.png" alt="See each status’s share of order value in a doughnut chart." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Breakdown</span></span>
+          </a>
+          <figcaption>See each status’s share of order value in a doughnut chart.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-redis" aria-labelledby="tab-redis" hidden>
+          <a href="assets/en/demo/redis-keys.png" target="_blank" rel="noopener" aria-label="View the full Redis screenshot">
+            <img src="assets/en/demo/redis-keys.png" data-light="assets/en/demo-light/redis-keys.png" alt="Find cached orders and check hash fields, values and expiration times." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Hash fields</span></span>
+          </a>
+          <figcaption>Find cached orders and check hash fields, values and expiration times.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-mongo" aria-labelledby="tab-mongo" hidden>
+          <a href="assets/en/demo/mongodb-documents.png" target="_blank" rel="noopener" aria-label="View the full MongoDB screenshot">
+            <img src="assets/en/demo/mongodb-documents.png" data-light="assets/en/demo-light/mongodb-documents.png" alt="Filter order events and expand JSON documents to inspect nested fields." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Event document</span></span>
+          </a>
+          <figcaption>Filter order events and expand JSON documents to inspect nested fields.</figcaption>
+        </figure>
+        <figure role="tabpanel" id="panel-queue" aria-labelledby="tab-queue" hidden>
+          <a href="assets/en/demo/rabbitmq-messages.png" target="_blank" rel="noopener" aria-label="View the full RabbitMQ screenshot">
+            <img src="assets/en/demo/rabbitmq-messages.png" data-light="assets/en/demo-light/rabbitmq-messages.png" alt="Sample message bodies and routing keys. Sampling requeues messages and may change their order." width="1440" height="860" fetchpriority="low">
+            <span class="screen-highlight" aria-hidden="true"><span>Message body</span></span>
+          </a>
+          <figcaption>Sample message bodies and routing keys. Sampling requeues messages and may change their order.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <dialog aria-label="Enlarged workspace screenshot">
+      <div><a target="_blank" rel="noopener">Open full image <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a><button class="tool" aria-label="Close preview" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="full-image" tabindex="0" role="region" aria-label="Full image, scroll to explore">
+        <img alt="">
+      </div>
+    </dialog>
+
+    <section class="wrap block design" id="intelligence" aria-labelledby="design-title">
+      <div id="ai">
+        <span class="label"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg> AI schema design</span>
+        <h2 id="design-title">Choose which changes <br>go into your schema</h2>
+        <p>Describe what you need or import an existing MySQL schema. Save the design and come back to edit columns, indexes and foreign keys.</p>
+        <p>Try adding delivery notes to the orders table. If the warehouse doesn’t record shipping times yet, skip that column and see how the migration SQL changes.</p>
+        <p class="note">Set up your AI service to use schema design on Windows. The current Mac preview does not include this feature.</p>
+      </div>
+      <div class="example">
+        <div class="example-head"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg> orders <span>Interactive MySQL example</span></div>
+        <fieldset>
+          <legend>Select changes to preview the migration SQL</legend>
+          <label><input type="checkbox" checked>Add delivery notes <code>delivery_note</code></label>
+          <label><input type="checkbox">Add shipping time <code>shipped_at</code></label>
+          <label><input type="checkbox" checked>Index order status <code>status</code></label>
+        </fieldset>
+        <div class="sql-bar">Migration SQL <span aria-live="polite"></span></div>
+        <pre><code></code></pre>
+      </div>
+    </section>
+
+    <section class="wrap block report" id="analysis" aria-labelledby="report-title">
+      <div class="report-text">
+        <span class="label"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> Analytics</span>
+        <h2 id="report-title">One set of orders, <br>two ways to read it</h2>
+        <p>The sample query returns 36 orders. Switch between value and count to see how the share of completed orders changes.</p>
+        <p>Create charts from SQL queries or MongoDB aggregations. Save your analysis and run it again with fresh data.</p>
+        <button class="link" data-shot="analysis" aria-haspopup="dialog">View the analytics workspace <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="report-view">
+        <div class="report-head">
+          <strong>Orders by status</strong>
+          <div role="group" aria-label="Choose a metric">
+            <button aria-pressed="true">Value</button>
+            <button aria-pressed="false">Count</button>
+          </div>
+        </div>
+        <div class="report-data">
+          <div class="donut">
+            <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50"/>
+              <circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50"/>
+            </svg>
+            <strong></strong><span></span>
+          </div>
+          <table aria-label="Values and percentages by order status">
+            <thead><tr><th>Status</th><th>Value</th><th>Share</th></tr></thead>
+            <tbody>
+              <tr data-count="21" data-amount="4232"><th scope="row">Completed</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="1064"><th scope="row">Processing</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="864"><th scope="row">Pending</th><td></td><td></td></tr>
+              <tr data-count="5" data-amount="828"><th scope="row">Refunded</th><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="wrap block" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Everyday database tasks</h2>
+      <div class="features">
+        <article><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><h3>Edit data</h3><p>Edit in the grid, review changes and SQL for each row, then select the rows to commit.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-er"/></svg><h3>Schemas and dictionaries</h3><p>Find columns in an ER diagram, document their meaning in a data dictionary and export it to Markdown, HTML or Excel.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><h3>Visualize results</h3><p>Chart query results and save your analysis. Open it later and run it again to see the latest data.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-sync"/></svg><h3>Sync databases</h3><p>Compare schema or data between databases on the same engine. Review the differences and the sync plan before applying changes.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><h3>Import and export</h3><p>Import CSV or TSV files and export results to Excel, CSV or JSON. Track progress in the task center.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg><h3>SQL queries</h3><p>Complete table and column names and run selected statements. For slow queries, check the execution plan to see which indexes are used.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><h3>Write SQL with AI</h3><p>Reference tables and columns with @ to generate a query, or select SQL to request improvements. Review the result before running it.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg><h3>Generate test data</h3><p>Use rules, templates or AI to create sample data. Preview a few rows, then write to a development database or export to a file.</p></article>
+        <article><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><h3>Manage sessions</h3><p>Organize connections by project and environment. Production sessions default to read-only. Connection settings stay on your device.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap block engines" id="engines" aria-labelledby="engines-title">
+      <div>
+        <h2 id="engines-title">Supported engines</h2>
+        <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/blob/master/README.en.md#support">Compare engine capabilities <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <dl>
+        <div><dt>Relational databases</dt><dd>MySQL　MariaDB　PostgreSQL　SQLite　Dameng DM8</dd></div>
+        <div><dt>Documents and keys</dt><dd>MongoDB　Redis</dd></div>
+        <div><dt>Message queues</dt><dd>Kafka　RabbitMQ　RocketMQ</dd></div>
+      </dl>
+      <div class="cases">
+        <h3>Why hasn’t the order status changed?</h3>
+        <div class="case-list">
+          <button data-shot="redis" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/en/demo/redis-keys.png" data-light="assets/en/demo-light/redis-keys.png" alt="" width="1440" height="860"></span>
+            <strong>Redis · Check the cache <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>Find the key by order ID. Compare the cached status with the database record and check the time to live.</span>
+          </button>
+          <button data-shot="mongo" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/en/demo/mongodb-documents.png" data-light="assets/en/demo-light/mongodb-documents.png" alt="" width="1440" height="860"></span>
+            <strong>MongoDB · Trace events <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>Filter order events, sort by time and inspect nested documents to find the last status change.</span>
+          </button>
+          <button data-shot="queue" aria-haspopup="dialog">
+            <span class="photo"><img loading="lazy" src="assets/en/demo/rabbitmq-messages.png" data-light="assets/en/demo-light/rabbitmq-messages.png" alt="" width="1440" height="860"></span>
+            <strong>RabbitMQ · Check the queue <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></strong>
+            <span>Check for a backlog in the fulfillment queue. Sample messages if needed. Sampling requeues them and may change their order.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <div class="wrap block">
+        <h2 id="download-title">Download DBFolio</h2>
+        <div class="platforms">
+          <article>
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows</h3>
+            <p>Windows 10 / 11 · x64</p>
+            <div class="buttons">
+              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>EXE installer</a>
+              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0/DBFolio_1.0.0_windows_x64_portable.zip">Portable ZIP</a>
+            </div>
+            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0">v1.0.0 release notes and checksums <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <p class="note">DBFolio follows your system language. Choose English or Simplified Chinese in Preferences → Appearance, then reopen the app.</p>
+          </article>
+          <article>
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg>macOS</h3>
+            <p>Apple silicon · arm64</p>
+            <div class="buttons">
+              <a class="button primary" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_setup.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>DMG installer</a>
+              <a class="button" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/download/v1.0.0-alpha.84/DBFolio_1.0.0-alpha.84_macos_arm64_app.zip">App ZIP</a>
+            </div>
+            <a class="link" href="https://github.com/SerLiunx-ctrl/dbfolio/releases/tag/v1.0.0-alpha.84">v1.0.0-alpha.84 release notes and checksums <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+            <p class="note">Apple has not notarized this Mac preview. macOS may block the app the first time you open it.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-db"/></svg>DBFolio</a>
+    <span>MIT license</span>
+    <a href="https://github.com/SerLiunx-ctrl/dbfolio/blob/master/README.en.md#quick-start">Quick start</a>
+    <a href="https://github.com/SerLiunx-ctrl/dbfolio">GitHub</a>
+  </footer>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {ViewColumnsPanel} from './ViewColumnsPanel';
 import { TableListToolbar } from "./TableListToolbar";
 import { SchemaListSurface } from "./SchemaListSurface";
@@ -191,8 +192,8 @@ function TableColumnsPanel({
   const caps = columnCapabilities(engine);
   const typeCatalog=useColumnTypeCatalog(tab.sessionId,tab.database,engine,detail);
   const flagSpec:DdlSpec={type:'columnFlags',schema:tab.schema,table:tab.table,changes:Object.entries(flags).map(([name,v])=>({name,...v,newName:v.newName?.trim()}))};
-  const saveFlags=async()=>{if(readOnly)throw Error('当前会话为只读模式');setFlagsBusy(true);try{await api.ddlApply(tab.sessionId,tab.database,flagSpec,true);setFlags({});onChanged();}finally{setFlagsBusy(false);}};
-  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:'列属性',save:saveFlags,discard:()=>setFlags({}),preview:()=>api.ddlPreview(tab.sessionId,tab.database,flagSpec),busy:()=>flagsBusy},dirtyFlags,tab.id+':column-flags');
+  const saveFlags=async()=>{if(readOnly)throw Error(tr("当前会话为只读模式"));setFlagsBusy(true);try{await api.ddlApply(tab.sessionId,tab.database,flagSpec,true);setFlags({});onChanged();}finally{setFlagsBusy(false);}};
+  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:tr("列属性"),save:saveFlags,discard:()=>setFlags({}),preview:()=>api.ddlPreview(tab.sessionId,tab.database,flagSpec),busy:()=>flagsBusy},dirtyFlags,tab.id+':column-flags');
 
   const [columnIndex,setColumnIndex]=useState<{initial?:IndexMeta;selectedColumns:string[]}|null>(null);
   const supportsMove = caps.reorder;
@@ -208,17 +209,17 @@ function TableColumnsPanel({
 
   const startAdd = (position: ColumnPosition) => setDraft({position,column:newColumn(engine),key:'none'});
   const addSpec=():DdlSpec=>{
-    if(!draft)throw Error('没有待添加的列');
-    if(!draft.column.name.trim())throw Error('字段名不能为空');
+    if(!draft)throw Error(tr("没有待添加的列"));
+    if(!draft.column.name.trim())throw Error(tr("字段名不能为空"));
     return {type:'addColumnDraft',schema:tab.schema,table:tab.table,column:{...draft.column,name:draft.column.name.trim()},key:draft.key,position:caps.insertPosition?draft.position:null};
   };
   const saveAdd=async()=>{
-    if(!canEdit)throw Error('当前表不可修改');
+    if(!canEdit)throw Error(tr("当前表不可修改"));
     setFlagsBusy(true);
     try{await api.ddlApply(tab.sessionId,tab.database,addSpec(),true);setDraft(null);onChanged();}
     finally{setFlagsBusy(false);}
   };
-  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:'新增列',save:saveAdd,discard:()=>setDraft(null),preview:()=>api.ddlPreview(tab.sessionId,tab.database,addSpec()),busy:()=>flagsBusy},!!draft,tab.id+':add-column');
+  usePendingEdit({tabId:tab.id,sessionId:tab.sessionId,label:tr("新增列"),save:saveAdd,discard:()=>setDraft(null),preview:()=>api.ddlPreview(tab.sessionId,tab.database,addSpec()),busy:()=>flagsBusy},!!draft,tab.id+':add-column');
 
   const moveColumn = async (column: ColumnMeta, direction: -1 | 1) => {
     const names = detail.columns.map((item) => item.name);
@@ -238,10 +239,10 @@ function TableColumnsPanel({
         column: column.name,
         position,
       });
-      notify.success("列顺序已调整", column.name);
+      notify.success(tr("列顺序已调整"), column.name);
       onChanged();
     } catch (error) {
-      notify.error(error, "调整列顺序失败");
+      notify.error(error, tr("调整列顺序失败"));
     }
   };
 
@@ -249,13 +250,13 @@ function TableColumnsPanel({
     if(!draft)return null;
     const c=draft.column;
     const meta:ColumnMeta={name:c.name,ordinal:addIndex+1,rawType:c.dataType,canonical:{kind:'unknown',raw:c.dataType},nullable:c.nullable,autoIncrement:c.autoIncrement,unsigned:c.unsigned,comment:c.comment};
-    return <InlineColumnRow key={c.id} column={meta} engine={engine} catalog={typeCatalog.catalog} creating adding initialActive="字段名" ariaPrefix="新增列"
+    return <InlineColumnRow key={c.id} column={meta} engine={engine} catalog={typeCatalog.catalog} creating adding initialActive={tr("字段名")} ariaPrefix={tr("新增列")}
       primary={c.primaryKey} singlePrimary={c.primaryKey} disabled={!canEdit||flagsBusy} deleteDisabled={flagsBusy}
       edit={{...c,newName:c.name}} onEdit={patch=>setDraft(old=>old?{...old,column:updateColumnDraft(old.column,patch)}:old)}
-      identityDisabledReason={engine==='sqlite'?'SQLite 追加列不能设置自动增长，需要重建表':engine==='mysql'&&detail.columns.some(c=>c.autoIncrement)?'此表已有自动增长字段':undefined}
-      keyText={{none:'无',primary:'主键',index:'索引',unique:'唯一'}[draft.key]} keyControl={<Select size="small" aria-label="新增列 键" value={draft.key} disabled={!canEdit||flagsBusy}
+      identityDisabledReason={engine==='sqlite'?tr("SQLite 追加列不能设置自动增长，需要重建表"):engine==='mysql'&&detail.columns.some(c=>c.autoIncrement)?tr("此表已有自动增长字段"):undefined}
+      keyText={{none:tr("无"),primary:tr("主键"),index:tr("索引"),unique:tr("唯一")}[draft.key]} keyControl={<Select size="small" aria-label={tr("新增列 键")} value={draft.key} disabled={!canEdit||flagsBusy}
         onChange={(_,d)=>setDraft(old=>old?{...old,key:d.value as AddDraft['key'],column:updateColumnDraft(old.column,{primaryKey:d.value==='primary'})}:old)}>
-        <option value="none">无</option><option value="primary" disabled={engine==='sqlite'||detail.primaryKey.length>0}>主键</option><option value="index">索引</option><option value="unique">唯一</option>
+        <option value="none">{tr("无")}</option><option value="primary" disabled={engine==='sqlite'||detail.primaryKey.length>0}>{tr("主键")}</option><option value="index">{tr("索引")}</option><option value="unique">{tr("唯一")}</option>
       </Select>}
       onDelete={()=>setDraft(null)} onContextMenu={e=>e.preventDefault()}/>;
   };
@@ -275,46 +276,46 @@ function TableColumnsPanel({
             <Button size="small" icon={<DismissRegular />} disabled={(!dirtyFlags && !draft) || flagsBusy} onClick={() => {
               setFlags({});
               setDraft(null);
-            }}>废弃</Button>
+            }}>{tr("废弃")}</Button>
             <Button size="small" appearance="primary" icon={<CheckmarkRegular />}
               disabled={flagsBusy || (!dirtyFlags && !draft) || (draft !== null && !draft.column.name.trim())}
-              onClick={() => setFlagsOpen(true)}>保存</Button>
+              onClick={() => setFlagsOpen(true)}>{tr("保存")}</Button>
             <Button size="small" icon={<DeleteRegular />} disabled={dirtyFlags || flagsBusy || draft !== null}
-              onClick={() => setDropTable(true)}>删除表</Button>
+              onClick={() => setDropTable(true)}>{tr("删除表")}</Button>
           </>
         }>
           <Button size="small" icon={<AddRegular />} disabled={draft !== null || dirtyFlags || flagsBusy}
-            onClick={() => startAdd({ first: false, after: detail.columns[detail.columns.length - 1]?.name ?? null })}>添加列</Button>
+            onClick={() => startAdd({ first: false, after: detail.columns[detail.columns.length - 1]?.name ?? null })}>{tr("添加列")}</Button>
           <Button size="small" icon={<ArrowClockwiseRegular />} disabled={typeCatalog.loading}
-            title={typeCatalog.error ?? `服务器类型：${typeCatalog.catalog?.serverVersion ?? "未读取"}`}
-            onClick={typeCatalog.refresh}>刷新类型</Button>
-          <span className={styles.addHint}>双击单元格编辑，保存后生效</span>
-          {typeCatalog.error && <span className={styles.addHint} title={typeCatalog.error}>类型未核验</span>}
+            title={typeCatalog.error ?? tr("服务器类型：{0}", typeCatalog.catalog?.serverVersion ?? tr("未读取"))}
+            onClick={typeCatalog.refresh}>{tr("刷新类型")}</Button>
+          <span className={styles.addHint}>{tr("双击单元格编辑，保存后生效")}</span>
+          {typeCatalog.error && <span className={styles.addHint} title={typeCatalog.error}>{tr("类型未核验")}</span>}
         </TableListToolbar>
       )}
       <SchemaListSurface ref={rootRef}>
-        {engine === "sqlite" && <InfoHint label="SQLite 类型说明">声明类型直接来自 SQLite 元数据；varchar(256) 等声明按类型亲和性处理，不自动限制文本长度。</InfoHint>}
-        <Table kind="structure" engine={engine} className={"dw-schema-list dw-inline-columns"+(engine!=="mysql"?" dw-inline-columns-standard":"")} size="extra-small" aria-label="列信息">
+        {engine === "sqlite" && <InfoHint label={tr("SQLite 类型说明")}>{tr("声明类型直接来自 SQLite 元数据；varchar(256) 等声明按类型亲和性处理，不自动限制文本长度。")}</InfoHint>}
+        <Table kind="structure" engine={engine} className={"dw-schema-list dw-inline-columns"+(engine!=="mysql"?" dw-inline-columns-standard":"")} size="extra-small" aria-label={tr("列信息")}>
           <TableHeader>
             <TableRow>
               <TableHeaderCell style={{ width: 36 }}>#</TableHeaderCell>
-              <TableHeaderCell>名称</TableHeaderCell>
-              <TableHeaderCell>{engine === "sqlite" ? "声明类型" : "类型"}</TableHeaderCell>
-              <TableHeaderCell>长度/集合</TableHeaderCell>
-              <TableHeaderCell style={{ width: 60 }}>可空</TableHeaderCell>
-              {caps.unsigned&&<TableHeaderCell style={{width:76}}>无符号</TableHeaderCell>}
-              <TableHeaderCell>默认值</TableHeaderCell>
-              <TableHeaderCell style={{width:76}}>自动增长</TableHeaderCell>{caps.onUpdate&&<TableHeaderCell>ON UPDATE</TableHeaderCell>}
-              <TableHeaderCell style={{width:76}}>键</TableHeaderCell>
-              <TableHeaderCell>注释</TableHeaderCell>
-              <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>
+              <TableHeaderCell>{tr("名称")}</TableHeaderCell>
+              <TableHeaderCell>{engine === "sqlite" ? tr("声明类型") : tr("类型")}</TableHeaderCell>
+              <TableHeaderCell>{tr("长度/集合")}</TableHeaderCell>
+              <TableHeaderCell style={{ width: 60 }}>{tr("可空")}</TableHeaderCell>
+              {caps.unsigned&&<TableHeaderCell style={{width:76}}>{tr("无符号")}</TableHeaderCell>}
+              <TableHeaderCell>{tr("默认值")}</TableHeaderCell>
+              <TableHeaderCell style={{width:76}}>{tr("自动增长")}</TableHeaderCell>{caps.onUpdate&&<TableHeaderCell>ON UPDATE</TableHeaderCell>}
+              <TableHeaderCell style={{width:76}}>{tr("键")}</TableHeaderCell>
+              <TableHeaderCell>{tr("注释")}</TableHeaderCell>
+              <TableHeaderCell className="dw-schema-actions">{tr("操作")}</TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>{rows}</TableBody>
         </Table>
       </SchemaListSurface>
 
-      <ConfirmSqlDialog open={flagsOpen} title={draft?"添加列":"保存列属性"} sessionId={tab.sessionId} tabId={tab.id} warning={engine==="sqlite"?"SQLite 修改类型、默认值或可空性时会在事务内重建表；保留原约束、索引和触发器，数据不兼容时整批回滚。":engine==="dameng"?"达梦 DDL 可能隐式提交；多条变更中途失败时，已执行部分可能保留，请刷新核对。":"类型或可空性变更可能因现有数据不兼容而失败，并可能重建或锁定表。"} loadPreview={()=>api.ddlPreview(tab.sessionId,tab.database,draft?addSpec():flagSpec)} onApply={draft?saveAdd:saveFlags} onClose={()=>setFlagsOpen(false)} onDone={()=>setFlagsOpen(false)}/>
+      <ConfirmSqlDialog open={flagsOpen} title={draft?tr("添加列"):tr("保存列属性")} sessionId={tab.sessionId} tabId={tab.id} warning={engine==="sqlite"?tr("SQLite 修改类型、默认值或可空性时会在事务内重建表；保留原约束、索引和触发器，数据不兼容时整批回滚。"):engine==="dameng"?tr("达梦 DDL 可能隐式提交；多条变更中途失败时，已执行部分可能保留，请刷新核对。"):tr("类型或可空性变更可能因现有数据不兼容而失败，并可能重建或锁定表。")} loadPreview={()=>api.ddlPreview(tab.sessionId,tab.database,draft?addSpec():flagSpec)} onApply={draft?saveAdd:saveFlags} onClose={()=>setFlagsOpen(false)} onDone={()=>setFlagsOpen(false)}/>
       {rowMenu && (
         <ContextMenuPortal>
           <div
@@ -327,7 +328,7 @@ function TableColumnsPanel({
           />
           <ContextMenuSurface className={`${styles.menu} dw-context-menu`} x={rowMenu.x} y={rowMenu.y}>
             <MenuList>
-              <MenuItem icon={<CopyRegular />} onClick={()=>{void navigator.clipboard.writeText(rowMenu.column.name).catch(error=>notify.error(error,'复制失败'));setRowMenu(null);}}>复制字段名</MenuItem>
+              <MenuItem icon={<CopyRegular />} onClick={()=>{void navigator.clipboard.writeText(rowMenu.column.name).catch(error=>notify.error(error,tr("复制失败")));setRowMenu(null);}}>{tr("复制字段名")}</MenuItem>
               {canEdit && (
                 <>
                   {caps.insertPosition ? <>
@@ -344,9 +345,7 @@ function TableColumnsPanel({
                       });
                       setRowMenu(null);
                     }}
-                  >
-                    在上方添加
-                  </MenuItem>
+                  >{tr("在上方添加")}</MenuItem>
                   <MenuItem
                     disabled={dirtyFlags||flagsBusy||!!draft}
                     icon={<AddRegular />}
@@ -354,10 +353,8 @@ function TableColumnsPanel({
                       startAdd({ first: false, after: rowMenu.column.name });
                       setRowMenu(null);
                     }}
-                  >
-                    在下方添加
-                  </MenuItem>
-                  </> : <MenuItem disabled={dirtyFlags||flagsBusy||!!draft} icon={<AddRegular />} onClick={()=>{startAdd({first:false,after:detail.columns[detail.columns.length-1]?.name??null});setRowMenu(null);}}>追加列</MenuItem>}
+                  >{tr("在下方添加")}</MenuItem>
+                  </> : <MenuItem disabled={dirtyFlags||flagsBusy||!!draft} icon={<AddRegular />} onClick={()=>{startAdd({first:false,after:detail.columns[detail.columns.length-1]?.name??null});setRowMenu(null);}}>{tr("追加列")}</MenuItem>}
                   <MenuDivider />
                   <MenuItem
                     icon={<ArrowUpRegular />}
@@ -365,14 +362,12 @@ function TableColumnsPanel({
                       dirtyFlags||flagsBusy||!!draft||!supportsMove ||
                       detail.columns.findIndex((item) => item.name === rowMenu.column.name) === 0
                     }
-                    title={supportsMove ? undefined : "该数据库不支持调整列顺序"}
+                    title={supportsMove ? undefined : tr("该数据库不支持调整列顺序")}
                     onClick={() => {
                       void moveColumn(rowMenu.column, -1);
                       setRowMenu(null);
                     }}
-                  >
-                    向上移动
-                  </MenuItem>
+                  >{tr("向上移动")}</MenuItem>
                   <MenuItem
                     icon={<ArrowDownRegular />}
                     disabled={
@@ -380,14 +375,12 @@ function TableColumnsPanel({
                       detail.columns.findIndex((item) => item.name === rowMenu.column.name) ===
                         detail.columns.length - 1
                     }
-                    title={supportsMove ? undefined : "该数据库不支持调整列顺序"}
+                    title={supportsMove ? undefined : tr("该数据库不支持调整列顺序")}
                     onClick={() => {
                       void moveColumn(rowMenu.column, 1);
                       setRowMenu(null);
                     }}
-                  >
-                    向下移动
-                  </MenuItem>
+                  >{tr("向下移动")}</MenuItem>
                   <MenuDivider />
                   <MenuItem
                     disabled={dirtyFlags||flagsBusy||!!draft}
@@ -396,16 +389,14 @@ function TableColumnsPanel({
                       setDropColumn(rowMenu.column);
                       setRowMenu(null);
                     }}
-                  >
-                    移除
-                  </MenuItem>
+                  >{tr("移除")}</MenuItem>
                   <MenuDivider />
-                  <MenuItem icon={<AddRegular />} disabled={dirtyFlags||flagsBusy||!!draft} onClick={()=>{setColumnIndex({selectedColumns:[rowMenu.column.name]});setRowMenu(null);}}>创建索引</MenuItem>
+                  <MenuItem icon={<AddRegular />} disabled={dirtyFlags||flagsBusy||!!draft} onClick={()=>{setColumnIndex({selectedColumns:[rowMenu.column.name]});setRowMenu(null);}}>{tr("创建索引")}</MenuItem>
                   <Menu>
-                    <MenuTrigger disableButtonEnhancement><MenuItem icon={<LinkRegular />} disabled={dirtyFlags||flagsBusy||!!draft}>加入索引</MenuItem></MenuTrigger>
+                    <MenuTrigger disableButtonEnhancement><MenuItem icon={<LinkRegular />} disabled={dirtyFlags||flagsBusy||!!draft}>{tr("加入索引")}</MenuItem></MenuTrigger>
                     <MenuPopover><MenuList>
                       {(detail.indexes??[]).filter(i=>!i.primary&&!i.editUnsupportedReason&&!i.comment&&(!i.method||i.method.toUpperCase()==='BTREE')&&i.columns.every(c=>!c.prefixLen&&detail.columns.some(v=>v.name===c.name))&&!i.columns.some(c=>c.name===rowMenu.column.name)).map(i=><MenuItem icon={<LinkRegular />} key={i.name} onClick={()=>{setColumnIndex({initial:i,selectedColumns:[...i.columns.map(c=>c.name),rowMenu.column.name]});setRowMenu(null);}}>{i.name}</MenuItem>)}
-                      <MenuItem icon={<InfoRegular />} disabled>仅支持未包含此列的普通或唯一 B-tree 索引</MenuItem>
+                      <MenuItem icon={<InfoRegular />} disabled>{tr("仅支持未包含此列的普通或唯一 B-tree 索引")}</MenuItem>
                     </MenuList></MenuPopover>
                   </Menu>
                 </>
@@ -419,9 +410,9 @@ function TableColumnsPanel({
       {dropColumn && (
         <ConfirmSqlDialog
           open
-          title={`删除列 · ${dropColumn.name}`}
+          title={tr("删除列 · {0}", dropColumn.name)}
           sessionId={tab.sessionId}
-          warning={`将删除列 ${dropColumn.name} 及其数据，且不可恢复。`}
+          warning={tr("将删除列 {0} 及其数据，且不可恢复。", dropColumn.name)}
           loadPreview={() =>
             api.ddlPreview(tab.sessionId, tab.database, {
               type: "dropColumn",
@@ -442,7 +433,7 @@ function TableColumnsPanel({
               },
               true,
             );
-            notify.success("列已删除", dropColumn.name);
+            notify.success(tr("列已删除"), dropColumn.name);
           }}
           onClose={() => setDropColumn(null)}
           onDone={onChanged}
@@ -452,9 +443,9 @@ function TableColumnsPanel({
       {dropTable && (
         <ConfirmSqlDialog
           open
-          title={`删除表 · ${tab.table}`}
+          title={tr("删除表 · {0}", tab.table)}
           sessionId={tab.sessionId}
-          warning={`将删除表 ${tab.table} 及其全部数据，且不可恢复。`}
+          warning={tr("将删除表 {0} 及其全部数据，且不可恢复。", tab.table)}
           loadPreview={() =>
             api.ddlPreview(tab.sessionId, tab.database, {
               type: "dropTable",
@@ -469,7 +460,7 @@ function TableColumnsPanel({
               { type: "dropTable", schema: tab.schema, table: tab.table },
               true,
             );
-            notify.success("表已删除", tab.table);
+            notify.success(tr("表已删除"), tab.table);
           }}
           onClose={() => setDropTable(false)}
           onDone={() => {
@@ -501,24 +492,22 @@ export function IndexesPanel({
   return (
     <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
       {detail.kind === "table" && <TableListToolbar className="dw-schema-toolbar">
-        <span title={readOnly ? "当前会话为只读模式" : undefined}>
-          <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setIndexDialog({})}>
-            新建索引
-          </Button>
+        <span title={readOnly ? tr("当前会话为只读模式") : undefined}>
+          <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setIndexDialog({})}>{tr("新建索引")}</Button>
         </span>
       </TableListToolbar>}
       <SchemaListSurface>
         {detail.indexes.length === 0 ? (
-          <div className={styles.empty}>无索引</div>
+          <div className={styles.empty}>{tr("无索引")}</div>
         ) : (
-          <Table kind="indexes" engine={engine} className="dw-schema-list" size="extra-small" aria-label="索引信息">
+          <Table kind="indexes" engine={engine} className="dw-schema-list" size="extra-small" aria-label={tr("索引信息")}>
             <TableHeader>
               <TableRow>
-                <TableHeaderCell>名称</TableHeaderCell>
-                <TableHeaderCell>类型</TableHeaderCell>
-                <TableHeaderCell>列</TableHeaderCell>
-                <TableHeaderCell>方法</TableHeaderCell>
-                {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
+                <TableHeaderCell>{tr("名称")}</TableHeaderCell>
+                <TableHeaderCell>{tr("类型")}</TableHeaderCell>
+                <TableHeaderCell>{tr("列")}</TableHeaderCell>
+                <TableHeaderCell>{tr("方法")}</TableHeaderCell>
+                {canEdit && <TableHeaderCell className="dw-schema-actions">{tr("操作")}</TableHeaderCell>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -526,12 +515,12 @@ export function IndexesPanel({
                 <TableRow key={index.name} onContextMenu={event => { event.preventDefault(); setIndexMenu({index, x: event.clientX, y: event.clientY}); }}>
                   <TableCell>
                     {index.definition
-                      ? <button type="button" className="dw-metadata-column-link" title="查看索引定义"
+                      ? <button type="button" className="dw-metadata-column-link" title={tr("查看索引定义")}
                           onClick={() => setIndexDefinition(index)}>{index.name}</button>
                       : <span className={styles.mono}>{index.name}</span>}
                   </TableCell>
                   <TableCell>
-                    <MetadataTag category="index" value={index.primary ? "主键" : index.unique ? "唯一" : "普通"} />
+                    <MetadataTag category="index" value={index.primary ? tr("主键") : index.unique ? tr("唯一") : tr("普通")} />
                   </TableCell>
                   <TableCell className="dw-index-columns">
                     <span className={styles.mono}>
@@ -552,7 +541,7 @@ export function IndexesPanel({
                             appearance="subtle"
                             size="small"
                             icon={<EditRegular />}
-                            aria-label="编辑索引"
+                            aria-label={tr("编辑索引")}
                             disabled={Boolean(index.editUnsupportedReason)}
                             title={index.editUnsupportedReason ?? undefined}
                             onClick={() => setIndexDialog({ initial: index })}
@@ -561,7 +550,7 @@ export function IndexesPanel({
                             appearance="subtle"
                             size="small"
                             icon={<DeleteRegular />}
-                            aria-label="删除索引"
+                            aria-label={tr("删除索引")}
                             onClick={() => setDropIndex(index)}
                           />
                         </span>
@@ -581,12 +570,12 @@ export function IndexesPanel({
           <MenuList>
             {indexMenu.index.definition && <MenuItem icon={<CodeRegular />} onClick={() => {
               setIndexDefinition(indexMenu.index); setIndexMenu(null);
-            }}>查看索引定义</MenuItem>}
-            <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.name).catch(error => notify.error(error, "复制失败")); setIndexMenu(null); }}>复制索引名称</MenuItem>
-            <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.columns.map(c => c.name).join(", ")).catch(error => notify.error(error, "复制失败")); setIndexMenu(null); }}>复制列名</MenuItem>
+            }}>{tr("查看索引定义")}</MenuItem>}
+            <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.name).catch(error => notify.error(error, tr("复制失败"))); setIndexMenu(null); }}>{tr("复制索引名称")}</MenuItem>
+            <MenuItem icon={<CopyRegular />} onClick={() => { void navigator.clipboard.writeText(indexMenu.index.columns.map(c => c.name).join(", ")).catch(error => notify.error(error, tr("复制失败"))); setIndexMenu(null); }}>{tr("复制列名")}</MenuItem>
             <MenuDivider />
-            <MenuItem icon={<EditRegular />} disabled={!canEdit || indexMenu.index.primary || Boolean(indexMenu.index.editUnsupportedReason)} title={indexMenu.index.editUnsupportedReason ?? undefined} onClick={() => { setIndexDialog({initial: indexMenu.index}); setIndexMenu(null); }}>编辑索引</MenuItem>
-            <MenuItem icon={<DeleteRegular />} disabled={!canEdit || indexMenu.index.primary} onClick={() => { setDropIndex(indexMenu.index); setIndexMenu(null); }}>删除索引</MenuItem>
+            <MenuItem icon={<EditRegular />} disabled={!canEdit || indexMenu.index.primary || Boolean(indexMenu.index.editUnsupportedReason)} title={indexMenu.index.editUnsupportedReason ?? undefined} onClick={() => { setIndexDialog({initial: indexMenu.index}); setIndexMenu(null); }}>{tr("编辑索引")}</MenuItem>
+            <MenuItem icon={<DeleteRegular />} disabled={!canEdit || indexMenu.index.primary} onClick={() => { setDropIndex(indexMenu.index); setIndexMenu(null); }}>{tr("删除索引")}</MenuItem>
           </MenuList>
         </ContextMenuSurface>
       </ContextMenuPortal>}
@@ -604,15 +593,15 @@ export function IndexesPanel({
         />
       )}
 
-      {indexDefinition?.definition && <ConfirmSqlDialog open informativeOnly title={`索引定义 · ${indexDefinition.name}`}
+      {indexDefinition?.definition && <ConfirmSqlDialog open informativeOnly title={tr("索引定义 · {0}", indexDefinition.name)}
         loadPreview={async () => [indexDefinition.definition!]} onApply={async () => {}} onDone={() => {}}
         onClose={() => setIndexDefinition(null)} />}
       {dropIndex && (
         <ConfirmSqlDialog
           open
-          title={`删除索引 · ${dropIndex.name}`}
+          title={tr("删除索引 · {0}", dropIndex.name)}
           sessionId={tab.sessionId}
-          description={`索引 ${dropIndex.name} 将被删除，不影响表数据。`}
+          description={tr("索引 {0} 将被删除，不影响表数据。", dropIndex.name)}
           loadPreview={() =>
             api.ddlPreview(tab.sessionId, tab.database, {
               type: "dropIndex",
@@ -628,7 +617,7 @@ export function IndexesPanel({
               table: tab.table,
               name: dropIndex.name,
             });
-            notify.success("索引已删除", dropIndex.name);
+            notify.success(tr("索引已删除"), dropIndex.name);
           }}
           onClose={() => setDropIndex(null)}
           onDone={onChanged}
@@ -652,9 +641,9 @@ export function ForeignKeysPanel({
   const [dropFk, setDropFk] = useState<ForeignKeyMeta | null>(null);
   const [fkMenu, setFkMenu] = useState<{ x: number; y: number; name?: string } | null>(null);
   const referenceColumns = useReferenceColumns(tab, detail);
-  const editDisabledReason = readOnly ? "当前会话为只读模式"
-    : engine === "sqlite" ? "SQLite 修改外键需要重建表"
-    : detail.kind !== "table" ? "视图不支持修改外键" : undefined;
+  const editDisabledReason = readOnly ? tr("当前会话为只读模式")
+    : engine === "sqlite" ? tr("SQLite 修改外键需要重建表")
+    : detail.kind !== "table" ? tr("视图不支持修改外键") : undefined;
   const canEdit = !editDisabledReason;
   const selectedForeignKey = detail.foreignKeys.find(fk => fk.name === fkMenu?.name);
 
@@ -674,27 +663,25 @@ export function ForeignKeysPanel({
     <div className={mergeClasses(styles.schemaPanel, "dw-schema-panel")}>
       <TableListToolbar className="dw-schema-toolbar">
         <span title={editDisabledReason}>
-          <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setFkDialog({})}>
-            添加外键
-          </Button>
+          <Button disabled={!canEdit} size="small" icon={<AddRegular />} onClick={() => setFkDialog({})}>{tr("添加外键")}</Button>
         </span>
         {!readOnly && detail.kind === "table" && engine === "sqlite" && (
-          <span className={styles.muted}>SQLite 不支持 ALTER 外键，需重建表</span>
+          <span className={styles.muted}>{tr("SQLite 不支持 ALTER 外键，需重建表")}</span>
         )}
       </TableListToolbar>
       <SchemaListSurface onContextMenu={showForeignKeyMenu}>
         {detail.foreignKeys.length === 0 ? (
-          <div className={styles.empty}>无外键</div>
+          <div className={styles.empty}>{tr("无外键")}</div>
         ) : (
-          <Table kind="foreignKeys" engine={engine} className="dw-schema-list" size="extra-small" aria-label="外键信息">
+          <Table kind="foreignKeys" engine={engine} className="dw-schema-list" size="extra-small" aria-label={tr("外键信息")}>
             <TableHeader>
               <TableRow>
-                <TableHeaderCell>名称</TableHeaderCell>
-                <TableHeaderCell>列</TableHeaderCell>
-                <TableHeaderCell>引用</TableHeaderCell>
-                <TableHeaderCell>删除规则</TableHeaderCell>
-                <TableHeaderCell>更新规则</TableHeaderCell>
-                {canEdit && <TableHeaderCell className="dw-schema-actions">操作</TableHeaderCell>}
+                <TableHeaderCell>{tr("名称")}</TableHeaderCell>
+                <TableHeaderCell>{tr("列")}</TableHeaderCell>
+                <TableHeaderCell>{tr("引用")}</TableHeaderCell>
+                <TableHeaderCell>{tr("删除规则")}</TableHeaderCell>
+                <TableHeaderCell>{tr("更新规则")}</TableHeaderCell>
+                {canEdit && <TableHeaderCell className="dw-schema-actions">{tr("操作")}</TableHeaderCell>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -708,7 +695,7 @@ export function ForeignKeysPanel({
                   </TableCell>
                   <TableCell>
                     <span className={styles.mono}>
-                      <button type="button" className="dw-metadata-column-link" aria-label={`打开引用表 ${fk.refTable} 的结构`} title={`打开引用表 ${fk.refTable} 的结构`} onClick={()=>navigateReference(fk,fk.refColumns[0]??"")}>{fk.refSchema ?? fk.refDatabase ? `${fk.refSchema ?? fk.refDatabase}.` : ""}{fk.refTable}</button>(<TypedColumns names={fk.refColumns} columns={referenceColumns(fk)} onColumnClick={name=>navigateReference(fk,name)} linkLabel={name=>`在引用表 ${fk.refTable} 的结构中定位字段 ${name}`}/>)
+                      <button type="button" className="dw-metadata-column-link" aria-label={tr("打开引用表 {0} 的结构", fk.refTable)} title={tr("打开引用表 {0} 的结构", fk.refTable)} onClick={()=>navigateReference(fk,fk.refColumns[0]??"")}>{fk.refSchema ?? fk.refDatabase ? `${fk.refSchema ?? fk.refDatabase}.` : ""}{fk.refTable}</button>(<TypedColumns names={fk.refColumns} columns={referenceColumns(fk)} onColumnClick={name=>navigateReference(fk,name)} linkLabel={name=>tr("在引用表 {0} 的结构中定位字段 {1}", fk.refTable, name)}/>)
                     </span>
                   </TableCell>
                   <TableCell><MetadataTag category="rule" value={fk.onDelete} /></TableCell>
@@ -720,14 +707,14 @@ export function ForeignKeysPanel({
                         appearance="subtle"
                         size="small"
                         icon={<EditRegular />}
-                        aria-label="编辑外键"
+                        aria-label={tr("编辑外键")}
                         onClick={() => setFkDialog({ initial: fk })}
                       />
                       <Button
                         appearance="subtle"
                         size="small"
                         icon={<DeleteRegular />}
-                        aria-label="删除外键"
+                        aria-label={tr("删除外键")}
                         onClick={() => setDropFk(fk)}
                       />
                       </span>
@@ -741,21 +728,15 @@ export function ForeignKeysPanel({
       </SchemaListSurface>
 
       {fkMenu && (
-        <ActionContextMenu x={fkMenu.x} y={fkMenu.y} label="外键右键菜单" onClose={() => setFkMenu(null)}>
-          <MenuItem icon={<AddRegular />} disabled={!canEdit} title={editDisabledReason} onClick={() => setFkDialog({})}>
-            添加外键
-          </MenuItem>
+        <ActionContextMenu x={fkMenu.x} y={fkMenu.y} label={tr("外键右键菜单")} onClose={() => setFkMenu(null)}>
+          <MenuItem icon={<AddRegular />} disabled={!canEdit} title={editDisabledReason} onClick={() => setFkDialog({})}>{tr("添加外键")}</MenuItem>
           {selectedForeignKey && (
             <>
               <MenuItem icon={<EditRegular />} disabled={!canEdit} title={editDisabledReason}
-                onClick={() => setFkDialog({ initial: selectedForeignKey })}>
-                编辑外键
-              </MenuItem>
+                onClick={() => setFkDialog({ initial: selectedForeignKey })}>{tr("编辑外键")}</MenuItem>
               <MenuDivider />
               <MenuItem icon={<DeleteRegular />} disabled={!canEdit} title={editDisabledReason}
-                onClick={() => setDropFk(selectedForeignKey)}>
-                删除外键
-              </MenuItem>
+                onClick={() => setDropFk(selectedForeignKey)}>{tr("删除外键")}</MenuItem>
             </>
           )}
         </ActionContextMenu>
@@ -778,9 +759,9 @@ export function ForeignKeysPanel({
       {dropFk && (
         <ConfirmSqlDialog
           open
-          title={`删除外键 · ${dropFk.name}`}
+          title={tr("删除外键 · {0}", dropFk.name)}
           sessionId={tab.sessionId}
-          description={`外键 ${dropFk.name} 将被删除，不删除数据。`}
+          description={tr("外键 {0} 将被删除，不删除数据。", dropFk.name)}
           loadPreview={() =>
             api.ddlPreview(tab.sessionId, tab.database, {
               type: "dropForeignKey",
@@ -796,7 +777,7 @@ export function ForeignKeysPanel({
               table: tab.table,
               name: dropFk.name,
             });
-            notify.success("外键已删除", dropFk.name);
+            notify.success(tr("外键已删除"), dropFk.name);
           }}
           onClose={() => setDropFk(null)}
           onDone={onChanged}
@@ -816,20 +797,20 @@ export function DdlPanel({ detail, engine, onOpenQuery }: { detail: TableMeta; e
       <div className={styles.toolbar}>
         <span className={styles.sectionTitle} style={{marginBottom:0}}><CodeRegular fontSize={16} />DDL</span>
         <span className={styles.spacer}/>
-        <Button size="small" icon={<CopyRegular/>} disabled={!ddl} onClick={()=>{if(ddl)void api.clipboardWriteText(ddl).then(()=>notify.success("DDL 已复制")).catch(e=>notify.error(e,"复制失败"));}}>复制 DDL</Button>
-        {onOpenQuery && <Button size="small" icon={<CodeRegular/>} disabled={!ddl} onClick={()=>{if(ddl)onOpenQuery(ddl);}}>在查询页打开</Button>}
+        <Button size="small" icon={<CopyRegular/>} disabled={!ddl} onClick={()=>{if(ddl)void api.clipboardWriteText(ddl).then(()=>notify.success(tr("DDL 已复制"))).catch(e=>notify.error(e,tr("复制失败")));}}>{tr("复制 DDL")}</Button>
+        {onOpenQuery && <Button size="small" icon={<CodeRegular/>} disabled={!ddl} onClick={()=>{if(ddl)onOpenQuery(ddl);}}>{tr("在查询页打开")}</Button>}
       </div>
       {!!warnings.length && <div role="alert" style={{fontSize:12,lineHeight:"18px",padding:"4px 8px",marginBottom:8,maxHeight:90,overflow:"auto",border:`1px solid ${tokens.colorPaletteDarkOrangeBorder2}`,borderRadius:4,color:tokens.colorPaletteDarkOrangeForeground1}}>
         {warnings.map((message,index)=><div key={index}>{message}</div>)}
       </div>}
       {ddl ? (
         <div className="dw-ddl-editor"><Editor language={sqlLanguage(engine)} theme={theme.name} beforeMount={m=>{ensureSqlLanguage(m,engine);theme.beforeMount(m);}}
-          value={ddl} options={{ ariaLabel: detail.kind==="view"?"视图 DDL（只读）":"表 DDL（只读）", readOnly: true, domReadOnly: true,
+          value={ddl} options={{ ariaLabel: detail.kind==="view"?tr("视图 DDL（只读）"):tr("表 DDL（只读）"), readOnly: true, domReadOnly: true,
             minimap: { enabled: false }, fontSize: 13, lineNumbers: "on", scrollBeyondLastLine: false,
             automaticLayout: true, wordWrap: "on", tabSize: 2 }} /></div>
       ) : (
         <div className={styles.empty}>
-          {engine === "dameng" ? "服务器未返回原生 DDL，已停用通用重建；可在「结构」页查看元数据。" : "服务器未返回视图定义，请确认查看定义的权限后刷新元数据；结果列信息可在「结构」页查看。"}
+          {engine === "dameng" ? tr("服务器未返回原生 DDL，已停用通用重建；可在「结构」页查看元数据。") : tr("服务器未返回视图定义，请确认查看定义的权限后刷新元数据；结果列信息可在「结构」页查看。")}
         </div>
       )}
     </div>

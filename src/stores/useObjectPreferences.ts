@@ -1,9 +1,10 @@
+import { tr } from "../i18n";
 import { create } from "zustand";
 import { api } from "../ipc";
 import { rememberUndo } from "./useLocalUndo";
 
 export type Environment = "none" | "development" | "testing" | "production";
-export const environmentLabels: Record<Environment, string> = { none: "未标记", development: "开发", testing: "测试", production: "生产" };
+export const environmentLabels: Record<Environment, string> = { none: tr("未标记"), development: tr("开发"), testing: tr("测试"), production: tr("生产") };
 export interface FavoriteObject {
   sessionId: string;
   database: string;
@@ -46,7 +47,7 @@ export const toggleFavorite = async (item: FavoriteObject) => {
   wasPresent=exists;
   return { ...state, favorites: exists ? state.favorites.filter(value => favoriteId(value) !== id) : [...state.favorites, item] };
  });
- rememberUndo((wasPresent?"取消收藏：":"收藏：")+item.name,()=>update(state=>{
+ rememberUndo((wasPresent?tr("取消收藏："):tr("收藏："))+item.name,()=>update(state=>{
    const rest=state.favorites.filter(v=>favoriteId(v)!==favoriteId(item));
    return {...state,favorites:wasPresent?[...rest,item]:rest};
  }));

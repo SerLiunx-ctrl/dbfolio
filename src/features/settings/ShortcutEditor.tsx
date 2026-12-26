@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, Input } from "@fluentui/react-components";
 import { ArrowResetRegular, DeleteRegular, SaveRegular } from "@fluentui/react-icons";
@@ -36,7 +37,7 @@ export function ShortcutEditor() {
     setError("");
     try {
       await state.save(draft);
-      setNotice("快捷键已保存并立即生效");
+      setNotice(tr("快捷键已保存并立即生效"));
     } catch (error) {
       setError(String((error as Error).message ?? error));
     } finally {
@@ -67,7 +68,7 @@ export function ShortcutEditor() {
       return;
     }
     if (!mac && metaKey) {
-      setError("Windows 键组合由系统保留，请使用 Ctrl / Alt / Shift");
+      setError(tr("Windows 键组合由系统保留，请使用 Ctrl / Alt / Shift"));
       return;
     }
     const next = eventShortcut(event.nativeEvent, platform);
@@ -81,31 +82,31 @@ export function ShortcutEditor() {
   return <div ref={root} className="dw-shortcuts">
     <div className="dw-shortcuts-actions">
       <Button size="small" appearance="primary" icon={<SaveRegular />}
-        disabled={!dirty || saving || !!errors.length || !state.loaded} onClick={() => void save()} title={saveKey}>保存</Button>
-      <Button size="small" disabled={!dirty || saving} onClick={() => { setDraft(state.bindings); setError(""); }}>废弃</Button>
+        disabled={!dirty || saving || !!errors.length || !state.loaded} onClick={() => void save()} title={saveKey}>{tr("保存")}</Button>
+      <Button size="small" disabled={!dirty || saving} onClick={() => { setDraft(state.bindings); setError(""); }}>{tr("废弃")}</Button>
       <Button size="small" icon={<ArrowResetRegular />} disabled={saving} onClick={() => {
         setDraft(defaultBindings(platform));
         setError("");
-        setNotice("已恢复默认草稿，保存后生效");
-      }}>恢复全部默认</Button>
+        setNotice(tr("已恢复默认草稿，保存后生效"));
+      }}>{tr("恢复全部默认")}</Button>
     </div>
     <small>{mac
-      ? "仅在 DBFolio 窗口中生效。使用 Command（⌘）或 Control（⌃）组合，系统和文本编辑保留的组合不可分配。"
-      : "全部为应用内快捷键，仅在 DBFolio 窗口中生效，不注册系统级全局热键。不支持 Windows 保留组合；系统或其它软件占用的按键可能无法收到。"}</small>
-    <small>点击按键栏后按下组合键。Delete 清空，Esc 取消录入。修改后保存生效。编辑器内复制、粘贴、文本撤销等原生按键保持不变。</small>
+      ? tr("仅在 DBFolio 窗口中生效。使用 Command（⌘）或 Control（⌃）组合，系统和文本编辑保留的组合不可分配。")
+      : tr("全部为应用内快捷键，仅在 DBFolio 窗口中生效，不注册系统级全局热键。不支持 Windows 保留组合；系统或其它软件占用的按键可能无法收到。")}</small>
+    <small>{tr("点击按键栏后按下组合键。Delete 清空，Esc 取消录入。修改后保存生效。编辑器内复制、粘贴、文本撤销等原生按键保持不变。")}</small>
     {error && <p role="alert">{error}</p>}
     {errors.map(message => <p role="alert" key={message}>{message}</p>)}
     {notice && <p role="status">{notice}</p>}
     <div className="dw-shortcuts-list">
       {SHORTCUTS.map(shortcut => <div className="dw-shortcut-row" key={shortcut.id}>
         <label htmlFor={"shortcut-" + shortcut.id}><strong>{shortcut.label}</strong><small>{shortcut.scope}</small></label>
-        <Input size="small" id={"shortcut-" + shortcut.id} aria-label={shortcut.label + "快捷键"} data-shortcut-recorder readOnly
-          value={recording === shortcut.id ? "请按组合键…" : displayShortcut(draft[shortcut.id], platform)}
+        <Input size="small" id={"shortcut-" + shortcut.id} aria-label={shortcut.label + tr("快捷键")} data-shortcut-recorder readOnly
+          value={recording === shortcut.id ? tr("请按组合键…") : displayShortcut(draft[shortcut.id], platform)}
           disabled={saving || !state.loaded} onFocus={() => setRecording(shortcut.id)} onBlur={() => setRecording(null)}
           onKeyDown={event => record(event, shortcut.id)} />
-        <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={"清空" + shortcut.label + "快捷键"} disabled={saving}
+        <Button size="small" appearance="subtle" icon={<DeleteRegular />} aria-label={tr("清空") + shortcut.label + tr("快捷键")} disabled={saving}
           onClick={() => setDraft(value => ({ ...value, [shortcut.id]: "" }))} />
-        <Button size="small" appearance="subtle" icon={<ArrowResetRegular />} aria-label={"恢复" + shortcut.label + "默认快捷键"} disabled={saving}
+        <Button size="small" appearance="subtle" icon={<ArrowResetRegular />} aria-label={tr("恢复") + shortcut.label + tr("默认快捷键")} disabled={saving}
           onClick={() => setDraft(value => ({ ...value, [shortcut.id]: defaultBinding(shortcut.key, platform) }))} />
       </div>)}
     </div>

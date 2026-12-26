@@ -215,7 +215,7 @@ pub fn preview_bytes(bytes: Vec<u8>) -> DbValue {
             .take(64)
             .map(|b| format!("{b:02x}"))
             .collect();
-        DbValue::Truncated(format!("0x{head}… ({} 字节)", bytes.len()))
+        DbValue::Truncated(crate::i18n::fmt!("0x{head}… ({} 字节)", bytes.len(), head = head))
     } else {
         DbValue::Bytes(bytes)
     }
@@ -227,7 +227,7 @@ pub fn hex_decode(text: &str) -> Result<Vec<u8>, String> {
         .or_else(|| text.strip_prefix("0X"))
         .unwrap_or(text);
     if trimmed.len() % 2 != 0 {
-        return Err("十六进制长度必须为偶数".into());
+        return Err(crate::i18n::tr!("十六进制长度必须为偶数").into());
     }
     (0..trimmed.len())
         .step_by(2)

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import type {SqlExportDraft,SqlExportResult} from "../features/transfer/sqlExportModel";
 import { activeSessionTasks, cancelTask } from "../stores/useTaskStore";
 import { trackedInvoke as invoke } from "./taskInvoke";
@@ -166,8 +167,8 @@ export const api = {
   queryCancel: async (sessionId: string, tabId?: string) => {
     const tasks = activeSessionTasks(sessionId).filter(t => t.kind === "查询" && (!tabId || t.tabId === tabId));
     if (tasks.length === 1) return cancelTask(tasks[0].id);
-    if (tasks.length > 1) throw new Error("存在多个查询，请在对应查询页停止执行");
-    throw new Error("当前没有正在执行的查询");
+    if (tasks.length > 1) throw new Error(tr("存在多个查询，请在对应查询页停止执行"));
+    throw new Error(tr("当前没有正在执行的查询"));
   },
   queryHistorySearch: (filters: { sessionId?: string; database?: string; text: string; from?: string; to?: string; success?: boolean; offset: number }) => invoke<HistoryEntry[]>("query_history_search", filters),
   queryParameterLiterals: (sessionId: string, values: Record<string,DbValue>) => invoke<Record<string,string>>("query_parameter_literals", {sessionId,values}),

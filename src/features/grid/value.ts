@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { CanonicalType, ColumnMeta, DbValue } from "../../ipc/types";
 import { numericValue } from "./numericValue";
 
@@ -94,7 +95,7 @@ export function parseCell(column: ColumnMeta, text: string): DbValue {
 }
 
 export function binaryValue(text: string): DbValue {
-  if (!/^0x(?:[\da-f]{2})*$/i.test(text)) throw Error("二进制值须为 0x 开头的完整十六进制字节");
+  if (!/^0x(?:[\da-f]{2})*$/i.test(text)) throw Error(tr("二进制值须为 0x 开头的完整十六进制字节"));
   return ["bytes", text];
 }
 

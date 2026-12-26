@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {create} from 'zustand';
 import {invoke} from '@tauri-apps/api/core';
 import {trackedInvoke} from '../../ipc/taskInvoke';
@@ -21,7 +22,7 @@ export function loadUpdateStatus(){
   return loading;
 }
 export async function saveUpdatePreferences(value:UpdatePreferences){
-  if(useUpdateStore.getState().busy)throw Error('更新操作正在进行');
+  if(useUpdateStore.getState().busy)throw Error(tr("更新操作正在进行"));
   await invoke('updater_preferences',{value});await loadUpdateStatus();
   useUpdateStore.setState({available:null,error:'',message:''});
 }
@@ -32,14 +33,14 @@ export async function checkUpdate(automatic=false){
     if(!useUpdateStore.getState().status)await loadUpdateStatus();
     if(useUpdateStore.getState().status?.supported===false)return;
     const available=await invoke<AvailableUpdate|null>('updater_check');await loadUpdateStatus();
-    useUpdateStore.setState({available,message:available?'':'当前没有可用的新版本',notice:automatic?!!available&&!available.skipped:false});
+    useUpdateStore.setState({available,message:available?'':tr("当前没有可用的新版本"),notice:automatic?!!available&&!available.skipped:false});
   }catch(error){useUpdateStore.setState({error:errorText(error)});}
   finally{useUpdateStore.setState({busy:null});}
 }
 export async function downloadUpdate(){
   if(useUpdateStore.getState().busy)return;
   useUpdateStore.setState({busy:'download',error:'',message:''});
-  try{await trackedInvoke('updater_download');await loadUpdateStatus();useUpdateStore.setState({message:'下载完成，重启即可更新。'});}
+  try{await trackedInvoke('updater_download');await loadUpdateStatus();useUpdateStore.setState({message:tr("下载完成，重启即可更新。")});}
   catch(error){useUpdateStore.setState({error:errorText(error)});}
   finally{useUpdateStore.setState({busy:null});}
 }
@@ -47,7 +48,7 @@ export async function installUpdate(){
   if(useUpdateStore.getState().busy)return;
   useUpdateStore.setState({busy:'prepare',error:''});
   try{
-    const idle=()=>{if(useTaskStore.getState().tasks.some(isTaskActive))throw Error('请先等待运行中的查询和后台任务结束，再安装更新。');};
+    const idle=()=>{if(useTaskStore.getState().tasks.some(isTaskActive))throw Error(tr("请先等待运行中的查询和后台任务结束，再安装更新。"));};
     idle();if(!await confirmEdits())return;
     useUpdateStore.setState({busy:'install'});
     await flushWorkspace();await flushWindowState();await flushLayoutPresets();await flushDockLayout();await flushExplorerTreeState();idle();

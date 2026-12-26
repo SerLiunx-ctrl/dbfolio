@@ -6,10 +6,23 @@ const sql = "WITH article_tags AS (SELECT * FROM tags) SELECT p.title, t.title F
 async function run() {
   const browser = await chromium.launch({ channel: process.env.DBFOLIO_TEST_BROWSER || 'msedge', headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1260, height: 870 } });
+    for (const language of ['zh-CN', 'en']) {
+      await checkExplanation(browser, language);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+async function checkExplanation(browser, language) {
+  const t = (zh, en) => language === 'en' ? en : zh;
+  const explain = t('AI 解释 SQL', 'Explain SQL with AI');
+  const send = t('发送并解释', 'Send and explain');
+  const page = await browser.newPage({ viewport: { width: 1260, height: 870 } });
+  try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(base + '/tests/fixtures/query-script.html');
+    await page.goto(base + '/tests/fixtures/query-script.html' + t('', '?lang=en'));
     await page.waitForFunction(() => window.monaco?.editor.getEditors().some(editor => editor.getModel()));
     await page.evaluate(text => {
       window.explainFixture = true;
@@ -20,26 +33,37 @@ async function run() {
     }, sql);
     const firstLine = page.locator('.view-line').first();
     await firstLine.click({ button: 'right', position: { x: 30, y: 6 } });
-    const item = page.getByRole('menuitem', { name: 'AI 解释 SQL', exact: true });
+    const item = page.getByRole('menuitem', { name: explain, exact: true });
     await item.waitFor();
-    const important = ['执行当前语句', '格式化 SQL（选中优先）', 'AI 解释 SQL', '保存 SQL 文件', '打开查询历史中心', '剪切', '复制', '粘贴', '命令面板'];
-    for (const label of important) {
+    const checkIcon = async label => {
       const icon = await page.locator('[role=menuitem]').filter({ has: page.locator('.action-label[aria-label=' + JSON.stringify(label) + ']') }).evaluate(el => {
         const style = getComputedStyle(el, '::before');
         return [style.content, style.fontFamily];
       });
-      assert(!['none', 'normal', '""'].includes(icon[0]) && icon[1].includes('codicon'), label + ' 没有图标');
-    }
+      assert(/[\uE000-\uF8FF]/.test(icon[0]) && icon[1].includes('codicon'), label + ' 没有图标');
+    };
+    for (const label of [
+      t('执行当前语句', 'Run current statement'),
+      t('格式化 SQL（选中优先）', 'Format SQL (selection first)'),
+      explain,
+      t('保存 SQL 文件', 'Save SQL file'),
+      t('打开查询历史中心', 'Open query history'),
+      t('更改所有匹配项', 'Change All Occurrences'),
+      t('剪切', 'Cut'), t('复制', 'Copy'), t('粘贴', 'Paste'),
+      t('命令面板', 'Command Palette'),
+    ]) await checkIcon(label);
+    // Monaco delays its mouse-up handler by 100 ms after opening a menu.
+    await page.waitForTimeout(150);
     await item.click();
-    const dialog = page.getByRole('dialog', { name: 'AI 解释 SQL', exact: true });
-    await dialog.getByText('模拟模型服务 · query-explain · 2 个引用对象').waitFor();
+    const dialog = page.getByRole('dialog', { name: explain, exact: true });
+    await dialog.getByText('模拟模型服务 · query-explain · 2' + t(' 个引用对象', ' referenced objects')).waitFor();
     assert.equal(await page.evaluate(() => window.calls.filter(call => call.command === 'query_ai').length), 0);
-    await dialog.getByText('表结构与完整字段（2 个对象）').click();
+    await dialog.getByText(t('表结构与完整字段（2 个对象）', 'Schemas and all columns (2 objects)')).click();
     await dialog.getByText(/完整字段备注/).waitFor();
-    await dialog.getByRole('button', { name: '发送并解释', exact: true }).click();
+    await dialog.getByRole('button', { name: send, exact: true }).click();
     await dialog.getByText('查询每篇文章的标题和标签。').waitFor();
     await dialog.getByText('标签与文章多对多关系需要确认').waitFor();
-    assert.equal(await dialog.getByRole('button', { name: /替换|执行/ }).count(), 0);
+    assert.equal(await dialog.getByRole('button', { name: t(/替换|执行/, /Replace|Run|Execute/) }).count(), 0);
     const actual = await page.evaluate(() => ({
       request: window.calls.find(call => call.command === 'query_ai').args.request,
       model: window.monaco.editor.getEditors()[0].getModel().getValue(),
@@ -54,7 +78,7 @@ async function run() {
     assert.equal(actual.request.context[0].columns[1].comment, '完整字段备注');
     assert.deepEqual(actual.request.context[0].primaryKey, ['id']);
     assert(!JSON.stringify(actual.request.context).includes('DO NOT SEND'));
-    await dialog.getByRole('button', { name: '关闭' }).click();
+    await dialog.getByRole('button', { name: t('关闭', 'Close') }).click();
     await dialog.waitFor({state:'hidden'});
 
     await page.evaluate(() => {
@@ -65,17 +89,19 @@ async function run() {
     });
     await page.keyboard.press('Shift+F10');
     await item.waitFor();
-    assert.equal(await page.getByRole('menuitem', {name:'执行选中 SQL', exact:true}).count(), 1);
+    await checkIcon(t('执行选中 SQL', 'Run selected SQL'));
+    await checkIcon(t('AI 格式化 SQL', 'Format SQL with AI'));
+    await checkIcon(t('AI 优化 SQL', 'Optimize SQL with AI'));
     // Monaco delays its mouse-up handler by 100 ms after opening a menu.
     await page.waitForTimeout(150);
     await item.click();
-    await dialog.getByRole('alert').filter({hasText:/无法读取 tags 的完整结构/}).waitFor();
-    assert(await dialog.getByRole('button', {name:'发送并解释'}).isDisabled());
+    await dialog.getByRole('alert').filter({hasText: t('无法读取 tags 的完整结构', 'Cannot read the full schema of tags')}).waitFor();
+    assert(await dialog.getByRole('button', {name: send}).isDisabled());
     assert.equal(await page.evaluate(() => window.calls.filter(call => call.command === 'query_ai').length), 1);
     assert.deepEqual(errors, []);
-    console.log('PASS 右键图标、光标与选区、CTE 解析、完整字段预览、确认发送和元数据错误');
+    console.log(language, 'PASS 右键图标、光标与选区、CTE 解析、完整字段预览、确认发送和元数据错误');
   } finally {
-    await browser.close();
+    await page.close();
   }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

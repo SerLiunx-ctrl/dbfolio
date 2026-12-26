@@ -59,14 +59,14 @@ fn fail(text: &str) -> AppError {
 }
 fn identifier(name: &str) -> AppResult<()> {
     if name.trim().is_empty() || name.contains('\0') {
-        Err(fail("名称不能为空或包含空字符"))
+        Err(fail(crate::i18n::tr!("名称不能为空或包含空字符")))
     } else {
         Ok(())
     }
 }
 fn word(s: &str) -> AppResult<&str> {
     if s.is_empty() || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
-        Err(fail("表选项包含无效字符"))
+        Err(fail(crate::i18n::tr!("表选项包含无效字符")))
     } else {
         Ok(s)
     }
@@ -114,16 +114,16 @@ pub fn render_column(
             || (engine == Engine::Postgres
                 && !matches!(ty.as_str(), "smallint" | "int" | "integer" | "bigint")))
     {
-        return Err(fail("自动增长需要整数类型"));
+        return Err(fail(crate::i18n::tr!("自动增长需要整数类型")));
     }
     if c.auto_increment
         && engine == Engine::Sqlite
         && (ty != "integer" || !c.primary_key || primary_count != 1)
     {
-        return Err(fail("SQLite 自动增长需要单列 INTEGER 主键"));
+        return Err(fail(crate::i18n::tr!("SQLite 自动增长需要单列 INTEGER 主键")));
     }
     if c.auto_increment && engine == Engine::Mysql && !auto_indexed {
-        return Err(fail("MySQL 自动增长列必须位于主键或索引的首列"));
+        return Err(fail(crate::i18n::tr!("MySQL 自动增长列必须位于主键或索引的首列")));
     }
     let mut text = format!("{} {}", q(&c.name), c.data_type);
     if c.unsigned {
@@ -143,7 +143,7 @@ pub fn render_column(
                     | "real"
             )
         {
-            return Err(fail("无符号仅适用于 MySQL 数值类型"));
+            return Err(fail(crate::i18n::tr!("无符号仅适用于 MySQL 数值类型")));
         }
         text.push_str(" UNSIGNED");
     }
@@ -152,7 +152,7 @@ pub fn render_column(
     }
     if c.auto_increment {
         if !matches!(c.default_mode.as_str(), "" | "none") {
-            return Err(fail("自动增长列不能设置默认值"));
+            return Err(fail(crate::i18n::tr!("自动增长列不能设置默认值")));
         }
         text.push_str(match engine {
             Engine::Mysql => " AUTO_INCREMENT",
@@ -169,7 +169,7 @@ pub fn render_column(
                 " DEFAULT {}",
                 super::column_edit::current_timestamp(engine, &c.data_type)?
             )),
-            _ => return Err(fail("默认值模式无效或不可空字段使用了 NULL")),
+            _ => return Err(fail(crate::i18n::tr!("默认值模式无效或不可空字段使用了 NULL"))),
         }
     }
     if !c.on_update.is_empty() {
@@ -177,7 +177,7 @@ pub fn render_column(
             || c.on_update != "CURRENT_TIMESTAMP"
             || !(ty.starts_with("timestamp") || ty.starts_with("datetime"))
         {
-            return Err(fail("ON UPDATE 仅支持 MySQL 时间戳/日期时间字段"));
+            return Err(fail(crate::i18n::tr!("ON UPDATE 仅支持 MySQL 时间戳/日期时间字段")));
         }
         text.push_str(&format!(
             " ON UPDATE {}",
@@ -193,7 +193,7 @@ pub fn render_column(
                 q(&c.name),
                 literal(&c.comment)
             )),
-            _ => return Err(fail("SQLite 不支持字段注释")),
+            _ => return Err(fail(crate::i18n::tr!("SQLite 不支持字段注释"))),
         }
     }
     Ok((text, trailing))
@@ -211,11 +211,11 @@ pub(super) fn render_statements(
     defer_foreign_keys: bool,
 ) -> AppResult<(Vec<String>, Vec<String>)> {
     if !matches!(engine, Engine::Mysql | Engine::Postgres | Engine::Sqlite | Engine::Dameng) {
-        return Err(fail("仅关系型数据库支持建表"));
+        return Err(fail(crate::i18n::tr!("仅关系型数据库支持建表")));
     }
     identifier(&d.table)?;
     if d.columns.is_empty() {
-        return Err(fail("至少添加一个字段"));
+        return Err(fail(crate::i18n::tr!("至少添加一个字段")));
     }
     let q = |s: &str| {
         if engine == Engine::Mysql {
@@ -253,10 +253,10 @@ pub(super) fn render_statements(
             });
     identifier(schema)?;
     if engine == Engine::Mysql && schema != database {
-        return Err(fail("新表必须属于当前数据库"));
+        return Err(fail(crate::i18n::tr!("新表必须属于当前数据库")));
     }
     if engine == Engine::Sqlite && schema != "main" {
-        return Err(fail("SQLite 新表仅支持 main"));
+        return Err(fail(crate::i18n::tr!("SQLite 新表仅支持 main")));
     }
     let target = format!("{}.{}", q(schema), q(&d.table));
     let mut names = std::collections::HashSet::new();
@@ -268,7 +268,7 @@ pub(super) fn render_statements(
         } else {
             c.name.to_lowercase()
         }) {
-            return Err(fail("字段名重复"));
+            return Err(fail(crate::i18n::tr!("字段名重复")));
         }
     }
     let pk = d
@@ -278,7 +278,7 @@ pub(super) fn render_statements(
         .collect::<Vec<_>>();
     let sqlite_auto = engine == Engine::Sqlite && d.columns.iter().any(|c| c.auto_increment);
     if engine != Engine::Postgres && d.columns.iter().filter(|c| c.auto_increment).count() > 1 {
-        return Err(fail("此数据库只能有一个自动增长字段"));
+        return Err(fail(crate::i18n::tr!("此数据库只能有一个自动增长字段")));
     }
     let mut defs = Vec::new();
     let mut trailing = Vec::new();
@@ -304,7 +304,7 @@ pub(super) fn render_statements(
                 .iter()
                 .any(|s| !d.columns.iter().any(|c| &c.name == s) || !seen.insert(s))
         {
-            return Err(fail("索引/外键必须选择有效且不重复的字段"));
+            return Err(fail(crate::i18n::tr!("索引/外键必须选择有效且不重复的字段")));
         }
         Ok(())
     };
@@ -312,7 +312,7 @@ pub(super) fn render_statements(
     for i in &d.indexes {
         identifier(&i.name)?;
         if engine != Engine::Postgres && i.name.eq_ignore_ascii_case("PRIMARY") || !index_names.insert(if engine == Engine::Postgres {i.name.clone()} else {i.name.to_lowercase()}) {
-            return Err(fail("索引名重复或使用了 PRIMARY 保留名"));
+            return Err(fail(crate::i18n::tr!("索引名重复或使用了 PRIMARY 保留名")));
         }
         check_columns(&i.columns.iter().map(|c| c.name.clone()).collect::<Vec<_>>())?;
         let cols = i
@@ -352,17 +352,17 @@ pub(super) fn render_statements(
         identifier(&f.name)?;
         identifier(&f.ref_table)?;
         if !fk_names.insert(if engine == Engine::Postgres {f.name.clone()} else {f.name.to_lowercase()}) {
-            return Err(fail("外键名重复"));
+            return Err(fail(crate::i18n::tr!("外键名重复")));
         }
         check_columns(&f.columns)?;
         if f.columns.len() != f.ref_columns.len() {
-            return Err(fail("外键两端字段数量不一致"));
+            return Err(fail(crate::i18n::tr!("外键两端字段数量不一致")));
         }
         let mut refs = std::collections::HashSet::new();
         for c in &f.ref_columns {
             identifier(c)?;
             if !refs.insert(c) {
-                return Err(fail("引用字段重复"));
+                return Err(fail(crate::i18n::tr!("引用字段重复")));
             }
         }
         for action in [&f.on_delete, &f.on_update] {
@@ -376,14 +376,14 @@ pub(super) fn render_statements(
             .contains(&action.as_str())
                 || engine == Engine::Mysql && action == "SET DEFAULT"
             {
-                return Err(fail("外键规则不受支持"));
+                return Err(fail(crate::i18n::tr!("外键规则不受支持")));
             }
             if action == "SET NULL"
                 && d.columns.iter().any(|c| {
                     f.columns.contains(&c.name) && (!c.nullable || c.primary_key || c.auto_increment)
                 })
             {
-                return Err(fail("SET NULL 需要可空的本地字段"));
+                return Err(fail(crate::i18n::tr!("SET NULL 需要可空的本地字段")));
             }
         }
         let ref_schema = f
@@ -393,7 +393,7 @@ pub(super) fn render_statements(
             .unwrap_or(schema);
         identifier(ref_schema)?;
         if engine == Engine::Sqlite && ref_schema != schema {
-            return Err(fail("SQLite 不支持跨库外键"));
+            return Err(fail(crate::i18n::tr!("SQLite 不支持跨库外键")));
         }
         if f.ref_table == d.table && ref_schema == schema {
             check_columns(&f.ref_columns)?;
@@ -434,12 +434,12 @@ pub(super) fn render_statements(
             .is_some_and(|e| e.eq_ignore_ascii_case("InnoDB"))
     {
         return Err(fail(
-            "包含外键的新表请明确选择 InnoDB 引擎，避免外键被存储引擎忽略",
+            crate::i18n::tr!("包含外键的新表请明确选择 InnoDB 引擎，避免外键被存储引擎忽略"),
         ));
     }
     let mut sql = format!("CREATE TABLE {} (\n  {}\n)", target, defs.join(",\n  "));
     if o.name.is_some() {
-        return Err(fail("建表选项不支持重命名"));
+        return Err(fail(crate::i18n::tr!("建表选项不支持重命名")));
     }
     if engine != Engine::Mysql
         && (o.engine.is_some()
@@ -448,7 +448,7 @@ pub(super) fn render_statements(
             || o.row_format.is_some()
             || o.auto_increment.is_some())
     {
-        return Err(fail("当前引擎不支持 MySQL 表选项"));
+        return Err(fail(crate::i18n::tr!("当前引擎不支持 MySQL 表选项")));
     }
     if let Some(comment) = &o.comment {
         if engine == Engine::Mysql {
@@ -460,7 +460,7 @@ pub(super) fn render_statements(
                 literal(comment)
             ));
         } else if !comment.is_empty() {
-            return Err(fail("SQLite 不支持表注释"));
+            return Err(fail(crate::i18n::tr!("SQLite 不支持表注释")));
         }
     }
     for (key, value) in [
@@ -483,16 +483,16 @@ pub(super) fn render_statements(
         ]
         .contains(&v.as_str())
         {
-            return Err(fail("记录行格式无效"));
+            return Err(fail(crate::i18n::tr!("记录行格式无效")));
         }
         sql.push_str(&format!(" ROW_FORMAT={v}"));
     }
     if let Some(v) = &o.auto_increment {
         let n = v
             .parse::<u64>()
-            .map_err(|_| fail("自增起始值必须是正整数"))?;
+            .map_err(|_| fail(crate::i18n::tr!("自增起始值必须是正整数")))?;
         if n == 0 || !d.columns.iter().any(|c| c.auto_increment) {
-            return Err(fail("自增起始值必须为正整数且存在自动增长列"));
+            return Err(fail(crate::i18n::tr!("自增起始值必须为正整数且存在自动增长列")));
         }
         sql.push_str(&format!(" AUTO_INCREMENT={n}"));
     }

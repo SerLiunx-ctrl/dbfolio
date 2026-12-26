@@ -93,7 +93,7 @@ pub fn app_data_dir() -> PathBuf {
 pub(super) fn row_to_session(row: &SqliteRow) -> AppResult<SessionRecord> {
     let engine_raw: String = row.try_get("engine")?;
     let engine = Engine::parse(&engine_raw)
-        .ok_or_else(|| AppError::Internal(format!("未知引擎类型: {engine_raw}")))?;
+        .ok_or_else(|| AppError::Internal(crate::i18n::fmt!("未知引擎类型: {engine_raw}", engine_raw = engine_raw)))?;
 
     Ok(SessionRecord {
         id: row.try_get("id")?,
@@ -246,7 +246,7 @@ impl LocalStore {
             .bind(id)
             .fetch_optional(&self.pool)
             .await?
-            .ok_or_else(|| AppError::NotFound(format!("会话不存在: {id}")))?;
+            .ok_or_else(|| AppError::NotFound(crate::i18n::fmt!("会话不存在: {id}", id = id)))?;
         row_to_session(&row)
     }
 
@@ -326,7 +326,7 @@ impl LocalStore {
         .rows_affected();
 
         if affected == 0 {
-            return Err(AppError::NotFound(format!("会话不存在: {id}")));
+            return Err(AppError::NotFound(crate::i18n::fmt!("会话不存在: {id}", id = id)));
         }
 
         match input.password.as_deref() {
@@ -346,7 +346,7 @@ impl LocalStore {
             .await?
             .rows_affected();
         if affected == 0 {
-            return Err(AppError::NotFound(format!("会话不存在: {id}")));
+            return Err(AppError::NotFound(crate::i18n::fmt!("会话不存在: {id}", id = id)));
         }
         let _ = crate::store::secrets::delete_password(id);
         for suffix in ["ssh-password","ssh-key-passphrase"] {let _=crate::store::secrets::delete_password(&format!("{id}:{suffix}"));}
@@ -363,7 +363,7 @@ impl LocalStore {
             .await?
             .rows_affected();
         if affected == 0 {
-            return Err(AppError::NotFound(format!("会话不存在: {id}")));
+            return Err(AppError::NotFound(crate::i18n::fmt!("会话不存在: {id}", id = id)));
         }
         Ok(())
     }
@@ -376,10 +376,10 @@ impl LocalStore {
         const FOLDERS_KEY: &str = "session_folders";
         let keys: std::collections::HashSet<_> = keys.iter().map(String::as_str).collect();
         if keys.is_empty() || keys.iter().any(|key| key.trim().is_empty()) {
-            return Err(AppError::InvalidInput("请选择要删除的文件夹".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("请选择要删除的文件夹").into()));
         }
         if destination.is_some_and(|group| group.trim().is_empty() || keys.contains(group)) {
-            return Err(AppError::InvalidInput("移入位置必须在删除范围之外".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("移入位置必须在删除范围之外").into()));
         }
 
         let mut tx = self.pool.begin().await?;
@@ -429,7 +429,7 @@ impl LocalStore {
                 from.trim().is_empty() || to.trim().is_empty() || changes.contains_key(to)
             })
         {
-            return Err(AppError::InvalidInput("无效的文件夹重命名范围".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("无效的文件夹重命名范围").into()));
         }
 
         let mut tx = self.pool.begin().await?;
@@ -453,10 +453,10 @@ impl LocalStore {
         .await?;
         let known = folders.iter().chain(assigned.iter());
         if known.clone().any(|folder| destinations.contains(folder)) {
-            return Err(AppError::InvalidInput("目标文件夹已存在".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("目标文件夹已存在").into()));
         }
         if !known.clone().any(|folder| changes.contains_key(folder)) {
-            return Err(AppError::NotFound("原文件夹不存在".into()));
+            return Err(AppError::NotFound(crate::i18n::tr!("原文件夹不存在").into()));
         }
 
         let now = Utc::now().to_rfc3339();
@@ -870,18 +870,18 @@ pub(super) fn validate_input(input: &SessionInput) -> AppResult<()> {
     input.network.validate(input.engine,input.host.as_deref())?;
     crate::services::database_access::validate(input.engine, input.allowed_databases.as_deref(), input.database.as_deref())?;
     if input.name.trim().is_empty() {
-        return Err(AppError::InvalidInput("会话名称不能为空".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("会话名称不能为空").into()));
     }
     if input.engine == Engine::Mongodb { crate::adapters::mongodb::validate_address(input.host.as_deref().unwrap_or(""))?; }
     match input.engine {
         Engine::Sqlite => {
             if clean(&input.file_path).is_none() {
-                return Err(AppError::InvalidInput("请选择 SQLite 数据库文件".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("请选择 SQLite 数据库文件").into()));
             }
         }
         _ => {
             if clean(&input.host).is_none() {
-                return Err(AppError::InvalidInput("主机地址不能为空".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("主机地址不能为空").into()));
             }
         }
     }
@@ -891,7 +891,7 @@ pub(super) fn validate_input(input: &SessionInput) -> AppResult<()> {
 impl SessionInput {
     pub(crate) fn validate_port(&self) -> AppResult<()> {
         if self.engine != Engine::Sqlite && self.port == Some(0) {
-            return Err(AppError::InvalidInput("端口必须是 1 到 65535 之间的整数，或留空使用默认端口".into()));
+            return Err(AppError::InvalidInput(crate::i18n::tr!("端口必须是 1 到 65535 之间的整数，或留空使用默认端口").into()));
         }
         Ok(())
     }
@@ -941,7 +941,7 @@ impl LocalStore {
     }
 
     pub async fn set_history_limit(&self, limit: u32) -> AppResult<()> {
-        if limit > 100000 { return Err(AppError::InvalidInput("保留上限不能超过 100000 条".into())); }
+        if limit > 100000 { return Err(AppError::InvalidInput(crate::i18n::tr!("保留上限不能超过 100000 条").into())); }
         self.set_setting("history_limit_per_session", &limit.to_string()).await
     }
 
@@ -968,7 +968,7 @@ impl LocalStore {
     pub async fn clear_query_history(&self, older_than_days: Option<u32>) -> AppResult<u64> {
         if let Some(days) = older_than_days {
             if ![7, 30, 90, 180, 365].contains(&days) {
-                return Err(AppError::InvalidInput("不支持的清理时间范围".into()));
+                return Err(AppError::InvalidInput(crate::i18n::tr!("不支持的清理时间范围").into()));
             }
             let cutoff = (Utc::now() - chrono::Duration::days(days as i64)).to_rfc3339();
             Ok(sqlx::query("DELETE FROM query_history WHERE julianday(executed_at) < julianday(?)")

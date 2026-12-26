@@ -26,9 +26,9 @@ fn offer_webview_recovery(window: tauri::WebviewWindow) {
         use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
         let reload = window
             .dialog()
-            .message("界面渲染进程已退出。重新加载可能丢失未提交的数据修改；已执行的数据库操作不会自动重做。若有手动事务或后台任务，请先核对其状态。是否重新加载界面？")
-            .title("DBFolio 界面异常")
-            .buttons(MessageDialogButtons::OkCancelCustom("重新加载".into(), "暂不处理".into()))
+            .message(crate::i18n::tr!("界面渲染进程已退出。重新加载可能丢失未提交的数据修改；已执行的数据库操作不会自动重做。若有手动事务或后台任务，请先核对其状态。是否重新加载界面？"))
+            .title(crate::i18n::tr!("DBFolio 界面异常"))
+            .buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::tr!("重新加载").into(), crate::i18n::tr!("暂不处理").into()))
             .blocking_show();
         if reload {
             if let Err(error) = window.reload() {

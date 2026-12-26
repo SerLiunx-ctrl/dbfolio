@@ -1,3 +1,4 @@
+import { tr, appLanguage } from "../i18n";
 import {useExplorerStore} from "./useExplorerStore";
 import { childFolderKey, expandFolderKeys, folderIncludes, folderParent, renamedFolderKey } from "../features/sessions/sessionFolders";
 import { connectionBridge } from "../ipc/connectionBridge";
@@ -51,7 +52,7 @@ interface SessionState {
 }
 
 function sortSessions(sessions: SessionRecord[]): SessionRecord[] {
-  return [...sessions].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+  return [...sessions].sort((a, b) => a.name.localeCompare(b.name, appLanguage));
 }
 
 function readSessionIds(raw: string | null): string[] {
@@ -77,7 +78,7 @@ async function readFolderKeys(): Promise<string[]> {
   const raw = await api.settingsGet(FOLDERS_KEY);
   const value: unknown = raw ? JSON.parse(raw) : [];
   if (!Array.isArray(value) || value.some(key => typeof key !== "string")) {
-    throw Error("会话文件夹设置格式无效");
+    throw Error(tr("会话文件夹设置格式无效"));
   }
   return value;
 }
@@ -149,10 +150,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   createFolder: (name, parent = null) => runFolderOperation(async () => {
     const trimmed = name.trim();
-    if (!trimmed) throw Error("请输入文件夹名称");
+    if (!trimmed) throw Error(tr("请输入文件夹名称"));
     const stored = await readFolderKeys();
     const folders = knownFolders([...stored, ...get().folders], get().sessions);
-    if (parent !== null && !folders.includes(parent)) throw Error("上级文件夹已被删除");
+    if (parent !== null && !folders.includes(parent)) throw Error(tr("上级文件夹已被删除"));
     const key = childFolderKey(parent, trimmed);
     const next = expandFolderKeys([...folders, key]);
     if (!stored.includes(key)) await api.settingsSet(FOLDERS_KEY, JSON.stringify(next));
@@ -176,12 +177,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   renameFolder: (key, name) => runFolderOperation(async () => {
     const trimmed = name.trim();
-    if (!trimmed) throw Error("请输入文件夹名称");
+    if (!trimmed) throw Error(tr("请输入文件夹名称"));
     const folders = knownFolders(get().folders, get().sessions);
-    if (!folders.includes(key)) throw Error("该文件夹已被删除");
+    if (!folders.includes(key)) throw Error(tr("该文件夹已被删除"));
     const destination = childFolderKey(folderParent(key), trimmed);
     if (destination === key) return key;
-    if (folders.includes(destination)) throw Error("同级文件夹已存在同名项");
+    if (folders.includes(destination)) throw Error(tr("同级文件夹已存在同名项"));
 
     const mapping = new Map(folders.filter(folder => folderIncludes(key, folder))
       .map(folder => [folder, renamedFolderKey(folder, key, destination)]));
@@ -196,7 +197,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   }),
 
   setSessionPinned: (id, pinned) => runFolderOperation(async () => {
-    if (!get().sessions.some(session => session.id === id)) throw Error("该会话已被删除");
+    if (!get().sessions.some(session => session.id === id)) throw Error(tr("该会话已被删除"));
     const current = get().pinnedSessionIds;
     if (current.includes(id) === pinned) return;
     const next = pinned ? [...current, id] : current.filter(value => value !== id);
@@ -206,15 +207,15 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   moveToGroup: (id, group) => runFolderOperation(async () => {
     const session = get().sessions.find(candidate => candidate.id === id);
-    if (!session) throw Error("该会话已被删除");
+    if (!session) throw Error(tr("该会话已被删除"));
     const previous = session.groupName ?? null;
     if (previous === group) return;
-    if (group && !get().folders.includes(group)) throw Error("目标文件夹已被删除");
+    if (group && !get().folders.includes(group)) throw Error(tr("目标文件夹已被删除"));
     await api.sessionSetGroup(id, group);
     set({ sessions: get().sessions.map(item => item.id === id ? { ...item, groupName: group } : item) });
-    rememberUndo("移动会话分组", () => runFolderOperation(async () => {
-      if (!get().sessions.some(item => item.id === id)) throw Error("该会话已被删除，无法恢复分组");
-      if (previous && !get().folders.includes(previous)) throw Error("原分组已被删除，请先恢复分组后重试");
+    rememberUndo(tr("移动会话分组"), () => runFolderOperation(async () => {
+      if (!get().sessions.some(item => item.id === id)) throw Error(tr("该会话已被删除，无法恢复分组"));
+      if (previous && !get().folders.includes(previous)) throw Error(tr("原分组已被删除，请先恢复分组后重试"));
       await api.sessionSetGroup(id, previous);
       set({ sessions: get().sessions.map(item => item.id === id ? { ...item, groupName: previous } : item) });
     }));
@@ -235,9 +236,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   }),
 
   updateSession: async (id, input) => {
-    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的任务结束后修改连接");
-    if(!await confirmEdits(e=>e.sessionId===id))throw new Error("已取消修改会话");
-    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的操作结束");
+    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error(tr("请等待该会话的任务结束后修改连接"));
+    if(!await confirmEdits(e=>e.sessionId===id))throw new Error(tr("已取消修改会话"));
+    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error(tr("请等待该会话的操作结束"));
     mutating.add(id);
     try {
       return await runFolderOperation(async () => {
@@ -258,7 +259,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   deleteSession: async (id) => {
-    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待该会话的任务结束后删除连接");
+    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error(tr("请等待该会话的任务结束后删除连接"));
     mutating.add(id);
     try {
       await runFolderOperation(async () => {
@@ -296,9 +297,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
   connect: (id) => {
     const pending = connecting.get(id); if (pending) return pending;
-    if (mutating.has(id)) return Promise.reject(new Error("请等待该会话的操作结束"));
+    if (mutating.has(id)) return Promise.reject(new Error(tr("请等待该会话的操作结束")));
     if (get().statuses[id]) return Promise.resolve();
-    if (busySession(id)) return Promise.reject(new Error("请等待该会话的任务结束后重新连接"));
+    if (busySession(id)) return Promise.reject(new Error(tr("请等待该会话的任务结束后重新连接")));
     const operation = Promise.resolve().then(async () => {
       try {
         const status = await api.connectSession(id);
@@ -316,7 +317,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   disconnect: async (id) => {
-    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error("请等待连接或任务结束后断开");
+    if (connecting.has(id) || mutating.has(id) || busySession(id)) throw new Error(tr("请等待连接或任务结束后断开"));
     mutating.add(id);
     try {
       await api.disconnectSession(id);

@@ -13,23 +13,23 @@ pub struct SqliteFileDraft {
 fn inspect(path: &Path) -> AppResult<SqliteFileDraft> {
     if !path.is_absolute() {
         return Err(AppError::InvalidInput(
-            "请拖入本地 SQLite 数据库文件".into(),
+            crate::i18n::tr!("请拖入本地 SQLite 数据库文件").into(),
         ));
     }
     let mut file =
-        File::open(path).map_err(|e| AppError::InvalidInput(format!("无法读取数据库文件：{e}")))?;
+        File::open(path).map_err(|e| AppError::InvalidInput(crate::i18n::fmt!("无法读取数据库文件：{e}", e = e)))?;
     if !file.metadata()?.is_file() {
-        return Err(AppError::InvalidInput("请拖入文件，不能拖入文件夹".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("请拖入文件，不能拖入文件夹").into()));
     }
     let mut header = [0u8; 100];
     if file.read_exact(&mut header).is_err() || &header[..16] != b"SQLite format 3\0" {
         return Err(AppError::InvalidInput(
-            "未识别为 SQLite 数据库；空文件、加密数据库及 WAL/SHM 辅助文件请勿拖入".into(),
+            crate::i18n::tr!("未识别为 SQLite 数据库；空文件、加密数据库及 WAL/SHM 辅助文件请勿拖入").into(),
         ));
     }
     let page_size = u16::from_be_bytes([header[16], header[17]]);
     if !(page_size == 1 || (page_size >= 512 && page_size.is_power_of_two())) {
-        return Err(AppError::InvalidInput("SQLite 文件头无效".into()));
+        return Err(AppError::InvalidInput(crate::i18n::tr!("SQLite 文件头无效").into()));
     }
     let canonical = std::fs::canonicalize(path)?;
     let path_string = canonical.to_string_lossy();

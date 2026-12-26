@@ -110,6 +110,16 @@ DBFolio $version ($Profile) - Windows x64 便携版
 保留原目录可继续访问其中自己的文件。新版的 EXE 与 web 目录须一起保留。
 可通过「帮助 → 检查更新」下载签名更新包，并在处理未保存内容和运行任务后重启更新。
 首次发布更新索引前，检查更新可能提示暂不可用。更新包签名不等于 Windows 代码签名。
+
+DBFolio $version - Windows x64 portable
+
+Extract the complete ZIP to a new folder and run DBFolio.exe. Keep web/ beside the executable.
+Microsoft Edge WebView2 Runtime is required. See web/manual/README.en.md for the English guide.
+The app follows the system language. Change it in File > Preferences > Appearance > Language and reopen DBFolio.
+When upgrading from alpha.101 or RC.1, quit the old app first. Start the new copy under the same Windows account.
+Connections, preferences, drafts and history remain under %APPDATA%\data-workbench. Credentials stay in Windows Credential Manager.
+Use Preferences > Configuration transfer to move settings to another computer. Enter passwords again there.
+Use Help > Check for updates to download signed updates. Update signatures are separate from Windows code signing.
 "@ | Set-Content -LiteralPath (Join-Path $staging '使用说明.txt') -Encoding UTF8
     $files = [ordered]@{}
     Get-ChildItem -LiteralPath $staging -File -Recurse | Sort-Object FullName | ForEach-Object {

@@ -17,24 +17,24 @@ fn always_true(expr:&Expr)->bool{
 pub fn danger_reason(engine:Engine,sql:&str)->Option<String>{
     let dialect:Box<dyn Dialect>=match engine {Engine::Mysql=>Box::new(MySqlDialect{}),Engine::Postgres=>Box::new(PostgreSqlDialect{}),_=>Box::new(SQLiteDialect{})};
     // 可执行注释中的内容不能作为普通注释忽略。
-    if engine==Engine::Mysql&&sql.contains("/*!"){return Some("高风险：SQL 包含 MySQL 可执行注释，请确认其中的实际操作".into());}
+    if engine==Engine::Mysql&&sql.contains("/*!"){return Some(crate::i18n::tr!("高风险：SQL 包含 MySQL 可执行注释，请确认其中的实际操作").into());}
     if engine==Engine::Mysql && super::database_access::is_metadata_show(sql) {return None;}
     let statements=match Parser::parse_sql(dialect.as_ref(),sql){
         Ok(items)=>items,
-        Err(_)=>return Some("需核对：无法完整解析该 SQL，不能可靠判断影响范围，请检查语句后确认执行".into()),
+        Err(_)=>return Some(crate::i18n::tr!("需核对：无法完整解析该 SQL，不能可靠判断影响范围，请检查语句后确认执行").into()),
     };
     for statement in statements {
         let (action,selection)=match &statement {
             Statement::Update{selection,..}=>("UPDATE",Some(selection)),
             Statement::Delete(delete)=>("DELETE",Some(&delete.selection)),
-            Statement::Drop{..}=>return Some("高风险：DROP 会删除数据库对象及其相关数据，请核对目标对象和备份".into()),
-            Statement::Truncate{..}=>return Some("高风险：TRUNCATE 将清空目标表的数据".into()),
+            Statement::Drop{..}=>return Some(crate::i18n::tr!("高风险：DROP 会删除数据库对象及其相关数据，请核对目标对象和备份").into()),
+            Statement::Truncate{..}=>return Some(crate::i18n::tr!("高风险：TRUNCATE 将清空目标表的数据").into()),
             _=>("",None),
         };
         if let Some(selection)=selection {
             match selection {
-                None=>return Some(format!("高风险：{action} 的外层语句没有 WHERE 条件，可能影响整张表")),
-                Some(expr) if always_true(expr)=>return Some(format!("高风险：{action} 的 WHERE 条件恒为真，可能影响整张表")),
+                None=>return Some(crate::i18n::fmt!("高风险：{action} 的外层语句没有 WHERE 条件，可能影响整张表", action = action)),
+                Some(expr) if always_true(expr)=>return Some(crate::i18n::fmt!("高风险：{action} 的 WHERE 条件恒为真，可能影响整张表", action = action)),
                 _=>{},
             }
         }
@@ -43,7 +43,7 @@ pub fn danger_reason(engine:Engine,sql:&str)->Option<String>{
             let rendered=statement.to_string();
             if let Ok((_,words))=super::explain::scan_sql(engine,&rendered){
                 if words.split_whitespace().any(|w|["UPDATE","DELETE","INSERT","MERGE"].contains(&w.to_ascii_uppercase().as_str())){
-                    return Some("需核对：查询包含嵌套写入操作，请检查 CTE 内的修改范围".into());
+                    return Some(crate::i18n::tr!("需核对：查询包含嵌套写入操作，请检查 CTE 内的修改范围").into());
                 }
             }
         }

@@ -1,0 +1,755 @@
+tests/integration/check-dameng-import-backend.cjs
+  s_f823aea5f80980::t_b00abce43f5995 107
+  s_f823aea5f80980::t_84e2c152f17b76 60-61
+tests/ui/check-grid-clipboard-ui.cjs
+  s_f823aea5f80980::t_98252243facca7 10-16,23,26-28,54-55
+src/features/query/query-menu.css
+  s_f823aea5f80980::t_197b3a2c9b76f2 3,12-24
+docs/roadmap.md
+  s_f823aea5f80980::t_8fff5a7a7703f4 5
+  s_f823aea5f80980::t_5d6cb45d2b263f 3
+  s_f823aea5f80980::t_483b439a827cd7 4,6
+website/index.html
+  s_f823aea5f80980::t_371df0d01d3511 10-14,61
+  s_f823aea5f80980::t_23114366ca8ea1 73,77-78,165,273-274,276-277,287
+src/i18n/en/features.json
+  s_f823aea5f80980::t_2c68e70844acde 390-393,544-547,634-637,766-769,903,905-908,1314-1317,1372-1375,1463-1528
+  s_f823aea5f80980::t_1696d3b3fccdaa 1-23,25-45,47,49-113,116,118-177,179-248,251,253-256,258-262,265-277,281-368,370-380,382-389,394-423,425-543,548-625,627-633,638-639,641-655,657-661,663-748,750-765,770-864,866-867,869-902,904,909-916,918-919,921-951,953-975,977,979,982-1006,1008-1055,1060-1079,1081-1105,1107-1197,1199-1242,1244-1250,1252-1309,1312-1313,1318-1330,1332-1354,1356-1367,1369-1371,1376,1378-1392,1394-1438,1440-1448,1529
+  s_f823aea5f80980::t_73c75bb5638013 24,46,48,114-115,117,178,249-250,252,257,263-264,278-280,369,381,424,626,640,656,662,749,865,868,917,920,952,976,978,980-981,1007,1056-1059,1080,1106,1198,1243,1251,1310-1311,1331,1355,1368,1377,1393,1439,1449-1462
+src-tauri/src/error.rs
+  s_f823aea5f80980::t_b00abce43f5995 25
+  s_f823aea5f80980::t_d0646129c29063 9,77
+src-tauri/Cargo.toml
+  s_f823aea5f80980::t_5d6cb45d2b263f 3
+tests/unit/check-i18n.cjs
+  s_f823aea5f80980::t_02ecf4843a0325 1-19,23-30,40-42,52-85
+  s_f823aea5f80980::t_2c68e70844acde 20-22,31-39
+  s_f823aea5f80980::t_525b685ebe26a6 43-51
+src-tauri/tauri.conf.json
+  s_f823aea5f80980::t_5d6cb45d2b263f 4
+tests/ui/check-website.cjs
+  s_f823aea5f80980::t_23114366ca8ea1 89-105,127
+  s_f823aea5f80980::t_a585b2bbddf550 61-74,77
+  s_f823aea5f80980::t_687f2f6095bfaf 53-60,75-76,78-88,106-126,128-142,147,153,155
+package.json
+  s_f823aea5f80980::t_5d6cb45d2b263f 4
+  s_f823aea5f80980::t_81c0c20f105bc6 5
+src-tauri/src/services/dictionary.rs
+  s_f823aea5f80980::t_b00abce43f5995 274
+  s_f823aea5f80980::t_746fd132e5e861 44,56,60,108,111,116-117,133,135,137,182,196,198-209,214-215,219-220,226,228,232,234,243,259,267,280,284,301,307,337-338,344-347,353,355,363,377,391,436,447,450,457,460,467,499-513
+website/en.html
+  s_f823aea5f80980::t_23114366ca8ea1 73,77-78,165,273-274,276-277,287
+  s_f823aea5f80980::t_0a743bafa5d5ec 1-72,74-76,79-101,104-108,111-115,118-122,125-129,132-136,139-143,146-164,166-246,248-251,253-256,258-272,275,278-286,288-300
+  s_f823aea5f80980::t_a585b2bbddf550 102-103,109-110,116-117,123-124,130-131,137-138,144-145,247,252,257
+src-tauri/src/adapters/message_queue/mod.rs
+  s_f823aea5f80980::t_b00abce43f5995 172,174-183,190
+  s_f823aea5f80980::t_88e8da0e4efefd 34,55,57,119,123,131,143,149,166-167,169,191,198,200,203,206,254,290,332-334
+src/i18n/en/core.json
+  s_f823aea5f80980::t_77ad90b8e87157 1-182,184-276,278-305,318-997,1002-1007,1012-1096,1101-1151,1153,1190
+  s_f823aea5f80980::t_4a9756d96a44ed 183
+  s_f823aea5f80980::t_2c68e70844acde 306-317,998-1001,1008-1011,1097-1100,1181-1189
+  s_f823aea5f80980::t_cb9fa6cf25c172 277,1152,1154-1180
+tests/ui/check-query-explanation.cjs
+  s_f823aea5f80980::t_98252243facca7 93-94
+  s_f823aea5f80980::t_f5c1cc263a87fd 9-22,25,36,38,43-56,58-59,61,63,66,81,92,98-99,102,104
+website/home.js
+  s_f823aea5f80980::t_9f082e5a96d3b1 1-30,90,124,258,261,282,285-286,294,297-298
+src/i18n/en/grids.json
+  s_f823aea5f80980::t_e4da2259a44b52 1-115,117-147,150,152-154,159-235,238-473,475-559,561-705,707-732,734-1107,1112-1125,1127-1257,1282
+  s_f823aea5f80980::t_4a9756d96a44ed 1126
+  s_f823aea5f80980::t_2c68e70844acde 116,148-149,155-158,1108-1111,1258-1271
+  s_f823aea5f80980::t_6674019c3c733d 1272-1281
+  s_f823aea5f80980::t_2350a96f2a5cda 151,236-237,474,560,706,733
+src/main.tsx
+  s_f823aea5f80980::t_77ad90b8e87157 1-2,4-15,17-23
+tests/fixtures/query-script.html
+  s_f823aea5f80980::t_197b3a2c9b76f2 1-11
+website/language.js
+  s_f823aea5f80980::t_9f082e5a96d3b1 1-22
+src/features/settings/LanguagePreference.tsx
+  s_f823aea5f80980::t_77ad90b8e87157 1-4,6-24,26-33
+  s_f823aea5f80980::t_d51120f3324257 5,25
+tests/integration/check-mysql-grid-values.cjs
+  s_f823aea5f80980::t_b00abce43f5995 28
+  s_f823aea5f80980::t_16e2a130472814 32
+src/features/mysql/MysqlToolsWorkspace.tsx
+  s_f823aea5f80980::t_2c68e70844acde 17
+  s_f823aea5f80980::t_6674019c3c733d 19
+  s_f823aea5f80980::t_799ff23bc11b58 1,14
+tests/fixtures/readonly-actions.html
+  s_f823aea5f80980::t_6674019c3c733d 1-9
+src/english.css
+  s_f823aea5f80980::t_b00abce43f5995 1-25,27-29
+  s_f823aea5f80980::t_6af7d78fc4a34f 26
+src/features/explorer/DatabaseContextMenu.tsx
+  s_f823aea5f80980::t_6674019c3c733d 51,53,57-58,60,65,70,73-75,77,80,83,89,91-92,96-97,99
+  s_f823aea5f80980::t_5c4ab01f500518 1
+website/home.css
+  s_f823aea5f80980::t_23114366ca8ea1 166
+  s_f823aea5f80980::t_9f082e5a96d3b1 57,60-64,84,175-176,224,237,259-262
+  s_f823aea5f80980::t_a585b2bbddf550 295-302
+tests/ui/check-i18n.cjs
+  s_f823aea5f80980::t_985c718763417d 9
+  s_f823aea5f80980::t_ed2e9438d9f3d3 42
+  s_f823aea5f80980::t_aede30372cfb64 49
+  s_f823aea5f80980::t_23c63716a0f371 1-8,10-41,43-48,50-83
+tests/ui/check-database-context-menu.cjs
+  s_f823aea5f80980::t_6674019c3c733d 27-28,165-173
+src/features/triggers/TriggersWorkspace.tsx
+  s_f823aea5f80980::t_2c68e70844acde 75
+  s_f823aea5f80980::t_620817f49c5721 1,45,47,49-51,55-57,61-62,68-69,71-73,76,78-81,83,85-86
+tests/integration/check-dameng-backend.cjs
+  s_f823aea5f80980::t_b00abce43f5995 13
+  s_f823aea5f80980::t_ef32b9b27420f0 7-8
+src/i18n.ts
+  s_f823aea5f80980::t_3da05395620109 1-6,10-15,17-18,22-27,31-34
+  s_f823aea5f80980::t_2c68e70844acde 7-9,20-21,28-30
+  s_f823aea5f80980::t_1615c91930e68b 16,19
+src/i18n/en.ts
+  s_f823aea5f80980::t_77ad90b8e87157 1-5
+src/features/query/AiSqlExplanation.tsx
+  s_f823aea5f80980::t_2c68e70844acde 90,92,94,99
+  s_f823aea5f80980::t_6f374588e20400 1,39,43,50,70,86,88,103,107,110,114-115,118,126,128
+src/features/settings/settings.css
+  s_f823aea5f80980::t_77ad90b8e87157 47-48
+src/features/settings/SettingsWorkspace.tsx
+  s_f823aea5f80980::t_77ad90b8e87157 1
+  s_f823aea5f80980::t_56619b046d16cc 2,148-156,158,205,213-214,236,241,243,246,257-258,263-266,271,279-280,291,299,310,316-318,320,324-325,347,357,364-366,370,382,384-385,387-388,391-392,395,404,406,411,414,423-424,433
+src/features/mysql/ObjectsPanel.tsx
+  s_f823aea5f80980::t_6674019c3c733d 30
+  s_f823aea5f80980::t_f57be2c571d69f 1,24-25,29,31-36
+README.en.md
+  s_f823aea5f80980::t_749432449dfdc2 11-12,287,291
+README.md
+  s_f823aea5f80980::t_534068341e3f6f 11-12,308,312-317,330
+docs/design.md
+  s_f823aea5f80980::t_149e07adc57b83 941-948,3496
+package-lock.json
+  s_f823aea5f80980::t_5509afa9e6cbb9 3,9
+scripts/package-app.ps1
+  s_f823aea5f80980::t_b0003b9bef0eb0 113-122
+scripts/package-macos.mjs
+  s_f823aea5f80980::t_c77f45c9c36c5e 118-124
+scripts/package-windows-cross.py
+  s_f823aea5f80980::t_29b6315e7ebc48 73-81
+src-tauri/Cargo.lock
+  s_f823aea5f80980::t_d102b8a1095f15 1326
+src-tauri/src/adapters/dameng.rs
+  s_f823aea5f80980::t_e975ce1629aaa6 29,34-35,91,107,116,130,153,195,260,283,297-298,313,369,384,389,435-438,441-442,446-457,477,519,588,609,644-645,649-650,656-657,669-670,680-681,685-686,732,734
+src-tauri/src/adapters/dameng/ddl.rs
+  s_f823aea5f80980::t_cbc1761ae67e8d 117,164,173,175,183-184,207,209,212,223,234,236
+src-tauri/src/adapters/message_queue/http.rs
+  s_f823aea5f80980::t_d356077a1bfe9a 24,45,53,55,61,63,66,72,89,130,185,188,192,205,248,255,260,269,273,278
+src-tauri/src/adapters/message_queue/kafka.rs
+  s_f823aea5f80980::t_725618d5a7ea67 23,47,52,58,73,98,111,117,127,140,144-145,155,193,202,232,234,242,264
+src-tauri/src/adapters/message_queue/model.rs
+  s_f823aea5f80980::t_e8de0937b72eaf 140,146,152-153,156
+src-tauri/src/adapters/message_queue/rabbit.rs
+  s_f823aea5f80980::t_1637970299c2ff 11,33,95,101,107,126,134,138,153,164,166,168,173,192,215,224
+src-tauri/src/adapters/message_queue/rocket.rs
+  s_f823aea5f80980::t_4ed44f343e8baa 18,55,79,91,125,139,145,147,151,166,171,176,181
+src-tauri/src/adapters/mod.rs
+  s_f823aea5f80980::t_534058cf0d4c1f 123,129,131-132,181,197,207,215,231,339,394,470,525,566
+src-tauri/src/adapters/mongodb.rs
+  s_f823aea5f80980::t_6a0c6059b1ff7e 37-47,78,82,84,86,88-89,97,110,121-125,135,141,144,146,149,171,178,188,193,202,310,433,460,511,519,541,546,552,573,577,615,620,622-623,634
+src-tauri/src/adapters/mongodb/tools.rs
+  s_f823aea5f80980::t_68a41a762f1769 19,22,24,55-56,64,92,152,179,182,194,197,202,219,223,240,258,268,281,290,294,307,311,333,335,354,356,360,362,382-383,402,404,419
+src-tauri/src/adapters/mysql.rs
+  s_f823aea5f80980::t_9c94e630639de5 260,276,282,311,383,495,557,559,580,656-664,686,688-690,693,696,699,705,719-733,739,755-757,769-770,774-775,779-780,784-785,1045,1047
+src-tauri/src/adapters/mysql_export.rs
+  s_f823aea5f80980::t_721137ed5b74c5 129,153,191,211,231,235-236,241,249,265,299,335-336,346,380-381,389,391,417,423-424,435,455
+src-tauri/src/adapters/mysql_value.rs
+  s_f823aea5f80980::t_c8d3df509a3689 37,44
+src-tauri/src/adapters/postgres.rs
+  s_f823aea5f80980::t_971a06075f8077 219,222,224,362,473-474,476,577,668,775-782,799-806,813,830-834,846-847,851-852
+src-tauri/src/adapters/postgres_export.rs
+  s_f823aea5f80980::t_2aa41d02967cd5 29,34,49,56
+src-tauri/src/adapters/postgres_vector.rs
+  s_f823aea5f80980::t_6ba0775f83886a 63,74,97,104,113,124,158,174,180,191,193-194,200,209,223
+src-tauri/src/adapters/redis.rs
+  s_f823aea5f80980::t_9e7aaf317f3d6b 85-87,131,302,334,397,461-462,520-521,642,742,778,781,791,807,823,892-907,916,937,953,974,978,982,986,990,998
+src-tauri/src/adapters/sqlite.rs
+  s_f823aea5f80980::t_1e84078b9d14d5 31,34-35,393,395,406-407,410-412,419-420,430-431,434,445-447,525-526,565
+src-tauri/src/adapters/sqlite/schema_edit.rs
+  s_f823aea5f80980::t_202a0ca7410985 24,38,40,78,87,124,173,184-185
+src-tauri/src/commands/analysis.rs
+  s_f823aea5f80980::t_22b436b1884016 41,55,78,96,100,103,107,110,115
+src-tauri/src/commands/app.rs
+  s_f823aea5f80980::t_e4a387750521a8 30,33,40,43,102-138
+src-tauri/src/commands/config_transfer.rs
+  s_f823aea5f80980::t_5c616f93b1df59 20,41,46,51,62,68,130
+src-tauri/src/commands/dictionary.rs
+  s_f823aea5f80980::t_4869ced990cdd1 41,49,58,73,79,91,109,122,158,167,173
+src-tauri/src/commands/er.rs
+  s_f823aea5f80980::t_46dbaab0d81f22 38,43,47,51,56,63
+src-tauri/src/commands/generation.rs
+  s_f823aea5f80980::t_e6ced0b442187f 54,96,110,133,141,145
+src-tauri/src/commands/image.rs
+  s_f823aea5f80980::t_0c3560b88a7b1d 7,9,19-20,22-23
+src-tauri/src/commands/message_queue.rs
+  s_f823aea5f80980::t_b67d1bc1b9d73c 18,29,81,86,112,116,124,142,162,168,175
+src-tauri/src/commands/meta.rs
+  s_f823aea5f80980::t_1e69af43ce0c4b 41
+src-tauri/src/commands/mongodb.rs
+  s_f823aea5f80980::t_446f26ef3d66be 15,19,24,34,40,116,137
+src-tauri/src/commands/pg_extensions.rs
+  s_f823aea5f80980::t_fbc5182da1df6f 92,97,142-143,185
+src-tauri/src/commands/query.rs
+  s_f823aea5f80980::t_dd8eca6cafed63 61,125
+src-tauri/src/commands/query_ai.rs
+  s_f823aea5f80980::t_75e4469a8dc243 6-11,13-26,30-33,71,74,77,82-84,90,94,108,115
+src-tauri/src/commands/redis.rs
+  s_f823aea5f80980::t_3a399469fca10a 11,43,50-52
+src-tauri/src/commands/session.rs
+  s_f823aea5f80980::t_206b05d349bb85 102
+src-tauri/src/commands/sql_file.rs
+  s_f823aea5f80980::t_589cb82a06e211 7,17,21-22,33-35,37,39
+src-tauri/src/commands/updater.rs
+  s_f823aea5f80980::t_a1035f95aa9707 97,102,114,139,148,179,188,197,242,266,272,330-331,338,368,373,379,412,423,435,439,450,454,457,462,476,498,506,509,521,526,532,547,579,606,629
+src-tauri/src/i18n.rs
+  s_f823aea5f80980::t_eb7158548d7042 1-56
+src-tauri/src/i18n/en.rs
+  s_f823aea5f80980::t_8063f6f0c6714d 1-1804
+src-tauri/src/lib.rs
+  s_f823aea5f80980::t_8056af507b363b 13,86-87,98,215
+src-tauri/src/main.rs
+  s_f823aea5f80980::t_9b1900bd8de137 43-45
+src-tauri/src/meta/data_types.rs
+  s_f823aea5f80980::t_7763b378315ab8 30-34,36,38,40-41,44-46,48,55,58,64-73
+src-tauri/src/meta/value.rs
+  s_f823aea5f80980::t_b9fdfce9c61738 218,230
+src-tauri/src/native_app_menu.rs
+  s_f823aea5f80980::t_caa878d69d72d3 2,5,30,33-39,43,45,49,51-53,57-58,60,62-64,66-69,71,74,76,78-79,83-84,86-88,90-93,97-98,105-109,145,148,156,158,161,163
+src-tauri/src/services/add_column.rs
+  s_f823aea5f80980::t_d736ac9f8dc64e 30,33,42,45,48,54,58,62,66,70,92
+src-tauri/src/services/ai.rs
+  s_f823aea5f80980::t_11913931c19b3b 75,80,85,137,142,174,182,201,203,223,236,238,246,250-254,262,287,296,298,328,374,378,382,390,463,474,495
+src-tauri/src/services/ai/config.rs
+  s_f823aea5f80980::t_e08be66d63f475 35,37,39,48,58,68,81
+src-tauri/src/services/ai/stream.rs
+  s_f823aea5f80980::t_effc8b5a609863 28,38,49,61,69,74,90,97,107,122
+src-tauri/src/services/column_edit.rs
+  s_f823aea5f80980::t_f258e6481c2946 18,22,25,34,36-37,53,55,59,102,111,119,122,127,133,139,144,148,155,162,178,181,199,250,256,262,315
+src-tauri/src/services/connection_config.rs
+  s_f823aea5f80980::t_4c2e80d010e431 42,51,55,58,61,64,68,71,74,79,84,94,102
+src-tauri/src/services/create_table.rs
+  s_f823aea5f80980::t_75f7751d65cfdd 62,69,117,123,126,146,155,172,180,196,214,218,256,259,271,281,307,315,355,359,365,379,386,396,437,442,451,463,486,493,495
+src-tauri/src/services/dameng_import.rs
+  s_f823aea5f80980::t_5fa52852a97e80 35,41,46,48,61,64,68,75,77-79,109,111,129,136,140,143,197,203,205,220,226,232,237,246,272,316,320,355,357,371
+src-tauri/src/services/dameng_schema.rs
+  s_f823aea5f80980::t_49c1f396ad365d 22,25,40
+src-tauri/src/services/dameng_script.rs
+  s_f823aea5f80980::t_92380a08fab585 146,155,170,186,193,199,207,215,227,242,253,259,330,364,382,394,399,424-425,429,438,440,464,472,500,532,534,545,561,569,598,641,662,665,676,682,701,721,726,729,731,734,742
+src-tauri/src/services/database_access.rs
+  s_f823aea5f80980::t_9b243af47f3eb2 10,19,28,40,85,91,101,113,130,159,248,253,256,261,270,280,300,306
+src-tauri/src/services/database_design.rs
+  s_f823aea5f80980::t_43d0fad1e2cec1 22-23,25-26,28-30,80,106,120,125,128,144,146,149,155,157,161,163,167,169,172,175,178,184,194,196,219,230-231,248,253,258,262,275,277,282,295,302,305,325,327,332,335,338-339,341-342,347-348,358,371,396,401,414
+src-tauri/src/services/database_design_import.rs
+  s_f823aea5f80980::t_4f51fc445739c3 62,68,78,88,106,167,172,188,195,226,229,232,249,263,279,282,286,290,299,305,327,335,339,355,371,383,414,422,431,439,442,445,449,452
+src-tauri/src/services/database_design_migration.rs
+  s_f823aea5f80980::t_0c00d0910d3f6e 100,108,121,141,223,229-230,232,239,245-246,248,251,260,275-276,285,292,301,310,316,334-335,337,341,344,346,359-360,365,375,384,441,451-453,455,458,462-463,467,477,497,501,504,507,509,523-524,529,540,556-558,567,570,572,578,584,596-602,628,631,636,640-641,651,656,662,671,678
+src-tauri/src/services/database_design_selection.rs
+  s_f823aea5f80980::t_c48474ac2f1b31 45,55,60,64,69,115,145,153,160,167,178,184,215,260,265,268,281,287,291,294,308,313,330,343
+src-tauri/src/services/ddl.rs
+  s_f823aea5f80980::t_39807508e32ac7 46,49-50,52,54,61-63,420,422,430,443,684,689,692,704,903,906,1011,1015,1029,1055,1059-1061,1065-1067,1070,1085,1088,1091,1098-1099,1107,1118-1119,1153,1155,1157,1167,1170,1175,1198,1209,1285,1301,1306,1308,1443,1461,1466,1472,1513,1515,1529,1536-1537,1541-1542,1576,1581,1600,1605,1622,1626-1627,1640,1643
+src-tauri/src/services/er_ai.rs
+  s_f823aea5f80980::t_cf7b9280fda245 62,70,82,88,98,180-182,197-198,201,206,217
+src-tauri/src/services/er_ai_model.rs
+  s_f823aea5f80980::t_fc586c49204047 155,162,165
+src-tauri/src/services/explain.rs
+  s_f823aea5f80980::t_9e8a95a2de7f76 9,23,33,47,68,75,87,94,109,125,143,151
+src-tauri/src/services/generation/adapters.rs
+  s_f823aea5f80980::t_8b6af176ac3968 68,73,77,83,105,164,168,182,187,242,244,250,262,268,276,284,314,343,359,405,415,425,428,436,451,461,466,468,473,475,481,487,493,496,507,513,522,527,545,562,578,587,598,641,673,687,696,703,707,747,751,768,779,795
+src-tauri/src/services/generation/mod.rs
+  s_f823aea5f80980::t_01b6696c06ed61 106,119,127,184,188,191,200,207,232,283,335,384,390,394,399,401,412,416,441,462,478,501,508,512,536,541,547,551,555,573,592,598,605,612,618,625,632,634,640,700,710
+src-tauri/src/services/generation/rules.rs
+  s_f823aea5f80980::t_0b2df75472cc96 8,10,12,22,28,34,37,41,56,58,63,72,77,87,92,110,112,119,125,139,173,178,182,184,256,319,339,351,367,373
+src-tauri/src/services/generation/text_template.rs
+  s_f823aea5f80980::t_27e6f5e80e69c4 24,45,54,57,59,65,79,103,141,178
+src-tauri/src/services/grid.rs
+  s_f823aea5f80980::t_ff7bc576b76f1b 28,54
+src-tauri/src/services/manual_transaction.rs
+  s_f823aea5f80980::t_4ce744b7294196 35,69,73,100,109,134,172,176,192,202,223,225,237,336,344,346,349,353
+src-tauri/src/services/mysql_dump.rs
+  s_f823aea5f80980::t_b90d9f0498b144 35,73,186,244
+src-tauri/src/services/mysql_objects.rs
+  s_f823aea5f80980::t_1f1e88360c3432 86,121,190,196,204,216,221,249,279,284,293,303,322,330,335,362,366,390,400,427,430
+src-tauri/src/services/mysql_schema.rs
+  s_f823aea5f80980::t_3d29aac9a4bd04 42,72,78
+src-tauri/src/services/mysql_script.rs
+  s_f823aea5f80980::t_036d59d042720b 61,66,76,85,93,170,176,259,273
+src-tauri/src/services/pg_vector_index.rs
+  s_f823aea5f80980::t_7a22857b35dc94 71,75,85,97,104
+src-tauri/src/services/query.rs
+  s_f823aea5f80980::t_d7205b914411ee 38-39,141,259,266,273,278,317-318,388,401
+src-tauri/src/services/query_script.rs
+  s_f823aea5f80980::t_069dd4b62d7341 89,103,110,117,124,131,140,146,155,175,186,191,204,216,284,286,295,299,326,332,374,384,393,406,408,470,475,488,491,493,501,504
+src-tauri/src/services/readonly.rs
+  s_f823aea5f80980::t_836836d7ed7709 2,5,10
+src-tauri/src/services/session.rs
+  s_f823aea5f80980::t_12db5fed5adb5b 41-46,80,213,216,226,236,238,241,298,308,311,343,379,387,389,396,402,459,467
+src-tauri/src/services/sql_export.rs
+  s_f823aea5f80980::t_2078baf5ac9ee6 50,58,63,77
+src-tauri/src/services/sql_import.rs
+  s_f823aea5f80980::t_c3502fc0eca348 79,114-115,124,128,135,145,149,169,174,192,203,208,211,243,250,252,256,267,285,340,350,356,376,378,382,404,411,423
+src-tauri/src/services/sql_risk.rs
+  s_f823aea5f80980::t_6386ec01b4b3d0 20,24,30-31,36-37,46
+src-tauri/src/services/sync.rs
+  s_f823aea5f80980::t_97fd5f3a9ed835 37,40,43,47,50,264,268,270,279,282,284-285,287,301,326,336,428,446,452-453,700,732,757,770,793,819,837,841,922,930,947,957,993,1027,1242,1257,1284,1490,1496,1519,1576,1676-1677,1682,1685,1723,1732,1734,1770-1771,1799
+src-tauri/src/services/sync_schema.rs
+  s_f823aea5f80980::t_e38c7fcb66e44d 32-33,40-41,48-49,91,98,107,114,243,254,317,400,448,465,476-477,592,688,690,697,721,728,742,750,781,806,819,837,846,851,875,883,902,973,975,981,987,996,1021,1026
+src-tauri/src/services/transfer.rs
+  s_f823aea5f80980::t_b4484dd457f59d 131,146-147,267,271,362,397,407-408,453,482,527,531,573,621,644
+src-tauri/src/services/transport.rs
+  s_f823aea5f80980::t_09afe1cad912fd 41,59-60,112-113,117,127,141,143,152,157,171,175,178,196,204,209,245,274,276,281
+src-tauri/src/services/triggers.rs
+  s_f823aea5f80980::t_09653e279cc64f 110,116,119,128,178,198,212,216,221,238,241,272,275,296,317,324,375,388,397,406,412,420,428,449,454,459,471,480,494,500,527,541,543,545-546
+src-tauri/src/services/triggers_model.rs
+  s_f823aea5f80980::t_b4f62e17307b9f 25,30,58,61,70,72,113,116,120,127,130,134,138,147,190,216,221,225,228,231,236,240,248,265,269,280,390
+src-tauri/src/sqlite_drop.rs
+  s_f823aea5f80980::t_f86af25d54910a 16,20,22,27,32
+src-tauri/src/startup_check.rs
+  s_f823aea5f80980::t_b23099889e6b7f 12,16,21
+src-tauri/src/state.rs
+  s_f823aea5f80980::t_9094916de5c4ea 57,66
+src-tauri/src/store/local.rs
+  s_f823aea5f80980::t_d60ee91a1261ab 96,249,329,349,366,379,382,432,456,459,873,879,884,894,944,971
+src-tauri/src/store/migration.rs
+  s_f823aea5f80980::t_1a2daed8b03220 16,113,122,128,135,150,153,158,163,176,179,188,194,204,209,217,221,225,246,266,273,275,280,287,293,313,327,373,420,427,440,520,526,562,572,590,599,602,608,617,624,645,649,699,715,721,778-785,788,826,833,847,854-855
+src-tauri/src/store/migration_tests.rs
+  s_f823aea5f80980::t_ce6e0884216e1e 52-55,130,142,236-239
+src-tauri/src/tasks.rs
+  s_f823aea5f80980::t_ab77e62d201ad9 21,28,38,52,61,69,78,84-85
+src-tauri/src/ui_activity.rs
+  s_f823aea5f80980::t_99689d1db5aaea 29-31
+src-tauri/src/update_package.rs
+  s_f823aea5f80980::t_3778fd041e4dbd 40,47,49,58,63,124,135,142,144,146,170,183,188,193,209,222,228,271,273,319,339,367,377,379,382,401,424,430-437,440-442,446,450,468,472,481,504,519,521,524,546,563
+src-tauri/src/update_package/macos.rs
+  s_f823aea5f80980::t_27eb3cc041d2ae 35,39,42,48,53,57,73,78,82,101,116,119,124,131,136,138,145,158,161,170,180,192,199,210,218,238,242,258,265,278,280,282
+src-tauri/src/web_assets.rs
+  s_f823aea5f80980::t_d561b6dba13c16 60,63,65-68,70,76,78
+src/App.tsx
+  s_f823aea5f80980::t_f0bfae1f988b9d 1,327,414,416-417,427,430,461,568,572,575,580,607-608,616,626-627,640,649,663,667,681,700,738,747,753-754,760
+src/app/AppMenu.tsx
+  s_f823aea5f80980::t_7e5038684fc7cd 1,108,124,148,152-153,155-157,159,162,164-166,168,171-175,177-178,180-182,185,187-188
+src/app/ConnectionNotice.tsx
+  s_f823aea5f80980::t_1a81c55019ee5e 1,12,18
+src/app/DockLayout.tsx
+  s_f823aea5f80980::t_aff515f95273f5 1,17,19-20,23-27,32,45,61,69,73-74
+src/app/ErrorBoundary.tsx
+  s_f823aea5f80980::t_a8c5db499c2537 1,20,39,55-56
+src/app/GenerationTabActivity.tsx
+  s_f823aea5f80980::t_adff67004718fa 1,11
+src/app/ProductivityHub.tsx
+  s_f823aea5f80980::t_f77e83cfd87dd2 1,61,67-76,78,83,90-94,101,105-106,109-110,113,115,119-120,122-126
+src/app/ResizeHandle.tsx
+  s_f823aea5f80980::t_71307ed2dc85bd 1,70,73
+src/app/SaveCommandBridge.tsx
+  s_f823aea5f80980::t_80bfb90be44909 1,16
+src/app/StatusBar.tsx
+  s_f823aea5f80980::t_55dd71a7aa31a4 1,29,35,46,49,51,54,56
+src/app/TaskActivity.tsx
+  s_f823aea5f80980::t_2aa04b22d37129 1,16-17,19,23
+src/app/TaskCenter.tsx
+  s_f823aea5f80980::t_850e7c58c11036 1,12,30-31,48,52-53,55-57,61-62,68,70-72,77,79-80,83,85,87,91-92
+src/app/TitleBar.tsx
+  s_f823aea5f80980::t_0135a39faf8ff8 1,99,106,113
+src/app/UnsavedChangesDialog.tsx
+  s_f823aea5f80980::t_cac74326ade851 1,21-22,24-25,27,29-31
+src/app/WorkbenchHub.tsx
+  s_f823aea5f80980::t_32d2b0185a56a3 1,26,38,63,70-71,73,76,79,81-84,87,94
+src/app/credentialStore.ts
+  s_f823aea5f80980::t_456e7dd17c8e8c 1,6-8
+src/app/releaseInfo.ts
+  s_f823aea5f80980::t_f93884de26dd81 1,8
+src/app/shortcutModel.ts
+  s_f823aea5f80980::t_1d49725633e0c9 1,5-17,43,107,113,115-116,119,130,132
+src/app/taskProgress.ts
+  s_f823aea5f80980::t_c1790615c1984a 1,5
+src/app/toast.tsx
+  s_f823aea5f80980::t_f346baef9a5dc1 1,20,29,33
+src/app/uiActivity.ts
+  s_f823aea5f80980::t_e9a70891daf3fd 1,17,36
+src/features/analysis/AnalysisChart.tsx
+  s_f823aea5f80980::t_3151c7d3f62ccc 1,30,32,38-39,54,57,59,73
+src/features/analysis/AnalysisRelations.tsx
+  s_f823aea5f80980::t_115012cb0c7806 1,20
+src/features/analysis/AnalysisSqlEditor.tsx
+  s_f823aea5f80980::t_bf8617711fab1f 1,20
+src/features/analysis/AnalysisWorkspace.tsx
+  s_f823aea5f80980::t_7bcc6ec037ebc8 1,42-44,56,58,60,63,67-68,78,86,88,90-91,98-103,105-106,109-115,117,119,128,130,132-137
+src/features/analysis/lookup.ts
+  s_f823aea5f80980::t_850e5e997bc2fc 1,8,17,20,22,27
+src/features/analysis/model.ts
+  s_f823aea5f80980::t_7d7f18d9131fd7 1,14-15,18-20,23,34,37,53,57,59,71,73,76,78,81-82
+src/features/analysis/parameters.ts
+  s_f823aea5f80980::t_3da79fa6b35bf6 1,5
+src/features/analysis/store.ts
+  s_f823aea5f80980::t_d0afe005332289 1,8,11
+src/features/compare/ResultCompare.tsx
+  s_f823aea5f80980::t_e310dbe04f7dc3 1,14,16-19,21-25,33-36,38-41
+src/features/compare/model.ts
+  s_f823aea5f80980::t_8a8546a04333d8 1,8,10,16,22-24,30,32,35,45
+src/features/databaseDesign/DatabaseDesignWorkspace.tsx
+  s_f823aea5f80980::t_28411e3585d74d 1,83-84,138-140,146,170,182,205,218,226,237,263,265,296,298,303,305,315,318,320,323,327,333,338,343,345-346,348-349,351-353,357-360,362,365-366,368,373-375,380,383-384,387,389-390,393-394,396-398,402-403,406-411,413-414,417,419,422-423,435-438,440-442,444-448,450-452,466,468-470,472
+src/features/databaseDesign/DesignImportDialog.tsx
+  s_f823aea5f80980::t_f0d1573577da16 1,52,54,60-61,65,67,71-74,78,83
+src/features/databaseDesign/DesignMigrationReview.tsx
+  s_f823aea5f80980::t_85378f36adfa54 1,40,42,46,71,73-75,77,79-80,84-85,89,94-98,101-103,105,113,115,117-118,121,123-124,131,133-134
+src/features/databaseDesign/DesignRelationDiagram.tsx
+  s_f823aea5f80980::t_8895e0bf60b8f9 1,13,26-28,31,50,56,63,65
+src/features/databaseDesign/DesignTableEditor.tsx
+  s_f823aea5f80980::t_a0c30bc0d690a2 1,43,82-83,85-88,91,94-95,97,100-104,106-107,109,111-112,117,141-142,146,148-150,152-154,157-158,161-162,164,166
+src/features/databaseDesign/model.ts
+  s_f823aea5f80980::t_ffebf3e8ea65a6 1,77,86,102,119,124,129,142,154
+src/features/dictionary/DictionaryWorkspace.tsx
+  s_f823aea5f80980::t_824c395ede336f 1,53-54,58,60,63,78,80,83-86,88-96,99-105,108,114,118,121-122,126-129
+src/features/dictionary/model.ts
+  s_f823aea5f80980::t_7d85503539399e 1,14-16,25-26
+src/features/er/ErAiPanel.tsx
+  s_f823aea5f80980::t_b38426ccc792e5 1,28,33,37-46,50-51
+src/features/er/ErCardDetail.tsx
+  s_f823aea5f80980::t_cd21af06a1dc55 1,16
+src/features/er/ErWorkspace.tsx
+  s_f823aea5f80980::t_5232cff1e8a0ea 1,27,40-41,50,66,68,79,87,89-90,101-103,105-110,112-116,118,120,122-124,132-134
+src/features/er/ai.ts
+  s_f823aea5f80980::t_cecdccdc734bf5 1,9
+src/features/er/model.ts
+  s_f823aea5f80980::t_7440601e599581 1,14,32,60-64,72-73,80
+src/features/explorer/CreateDatabaseDialog.tsx
+  s_f823aea5f80980::t_1064a1b657d5c5 1,63,76,95,100,106,128,130,133,139,143,148,176,180,185,197-198,208,213
+src/features/explorer/DatabaseOverview.tsx
+  s_f823aea5f80980::t_61d6d6f0b9f167 1,18-20
+src/features/explorer/DatabaseVisibilityButton.tsx
+  s_f823aea5f80980::t_7683dfc21846f2 1,26,41,67,82,85,92,102-103,109-110,114-115,118-119,129-130,133-134
+src/features/explorer/ExplorerPanel.tsx
+  s_f823aea5f80980::t_be1991bc490124 1,188,195,222,225,227,285,329,347,354,414,418,426,428,436,444,463,472,479,485,493,567,635,637,639,670,675-676,681-682,705,708,713,717,724,757,772,781,786,789,793-796,809,825,843,861,870,901,903,913,925,927,946
+src/features/explorer/FavoriteButton.tsx
+  s_f823aea5f80980::t_2f19955c6c6c09 1,10
+src/features/explorer/ObjectFinder.tsx
+  s_f823aea5f80980::t_40ae81c03923df 1,143,171,184,189,194-197,199-200,206-208,211-212,214,221,229
+src/features/generation/AiResponseViewer.tsx
+  s_f823aea5f80980::t_52ee3a2056f166 1,15-24
+src/features/generation/GenerationMonitor.tsx
+  s_f823aea5f80980::t_5137f5c9e8d10c 1,25,29,31-32,34-38
+src/features/generation/GenerationWorkspace.tsx
+  s_f823aea5f80980::t_0c67aceb0e43ed 1,25-26,41,44-45,52,55-57,62-75,78,80-89,95-96
+src/features/generation/TemplateEditor.tsx
+  s_f823aea5f80980::t_b4cccab5cfb191 1,18,21-22,24,27-28
+src/features/generation/model.ts
+  s_f823aea5f80980::t_a9cc315fd838ca 1,45-49,52,60,62,73-74,79-81,83
+src/features/generation/progress.ts
+  s_f823aea5f80980::t_540d07afc6f592 1,33
+src/features/generation/templateCatalog.ts
+  s_f823aea5f80980::t_2f742728ea4769 1,3-15,18-22
+src/features/generation/templates.ts
+  s_f823aea5f80980::t_009f1562bcd8b7 1,7-8
+src/features/grid/CellInspector.tsx
+  s_f823aea5f80980::t_7eea4b7beb5158 1,31,41,43-45
+src/features/grid/CopyRowsSqlDialog.tsx
+  s_f823aea5f80980::t_b155a1f7858223 1,33,41,58-61,63,65,67-68
+src/features/grid/EditableDataGrid.tsx
+  s_f823aea5f80980::t_c381dccc19741f 1,188-189,267,282,285,291,319,321,324,329,383,428,437,444,451,455,492,555,582,660,754-757,759,767,775,777-779,781-783,791,801
+src/features/grid/ExportImageButton.tsx
+  s_f823aea5f80980::t_af4e968a3d43f4 1,16-17,20
+src/features/grid/GridFind.tsx
+  s_f823aea5f80980::t_f6ba163cf8aeb5 1,75,77-83
+src/features/grid/GridWorkbench.tsx
+  s_f823aea5f80980::t_cfa061799c8f6e 1,34,85-87,90,92-94,96,127,146-150,152,156,159,165
+src/features/grid/ImageCell.tsx
+  s_f823aea5f80980::t_9d71abcaccfb9f 1,40-41
+src/features/grid/ImagePreview.tsx
+  s_f823aea5f80980::t_c202b529272d9b 1,13-14
+src/features/grid/ImageValueDialog.tsx
+  s_f823aea5f80980::t_f8d5f0282b6773 1,17-18,22-23
+src/features/grid/ResultGrid.tsx
+  s_f823aea5f80980::t_72797b1c4b2d72 1,142,144,157,204,276,281,283,291,299,301-303
+src/features/grid/ResultPagination.tsx
+  s_f823aea5f80980::t_7ce905fddba7b8 1,31-32,34,36,38,40-42,45-48,54
+src/features/grid/ValueEditor.tsx
+  s_f823aea5f80980::t_323c32bfbba369 1,20-21,35,39-42,45-46
+src/features/grid/clipboardValue.ts
+  s_f823aea5f80980::t_40fed7a00d9abb 1,9,12,19,24,29,34,40,49
+src/features/grid/detailValue.ts
+  s_f823aea5f80980::t_dd85cf25dd4f3c 1,12-14
+src/features/grid/numericValue.ts
+  s_f823aea5f80980::t_e435579121dd9c 1,9,14,16,22,25,31,35,50-51,61
+src/features/grid/register.ts
+  s_f823aea5f80980::t_95b7ad4efe0c74 1,13,16-28
+src/features/grid/rowClipboard.ts
+  s_f823aea5f80980::t_8e9b0538c37530 1,41,47,51,55,58,63,73,87,91,175,197
+src/features/grid/rowSql.ts
+  s_f823aea5f80980::t_1724f8e29c782f 1,21,24,30-31,41,45,50-51,54,59,66,69,71,75,77,84,86-87,91,94,97,103,107,110,115,117,132,136,153,168,170,178,180,183,188-190,194,197,199,204-205,212,215-218,222,225,228,237
+src/features/grid/value.ts
+  s_f823aea5f80980::t_ce7039d2907dc1 1,98
+src/features/info/InfoDialog.tsx
+  s_f823aea5f80980::t_b6bac030d82db8 1,100,121,127
+src/features/message-queue/MqActionDialog.tsx
+  s_f823aea5f80980::t_feae3cf0339d37 1,11,13,15-20
+src/features/message-queue/MqExplorer.tsx
+  s_f823aea5f80980::t_5198f16af0fcaf 1,17-21
+src/features/message-queue/MqWorkspace.tsx
+  s_f823aea5f80980::t_530fb737b40613 1,26-28,30-32,34-46
+src/features/mongo/MongoExplorer.tsx
+  s_f823aea5f80980::t_038562beba32f2 1,51,81,91,96,107,114,123-124,139-140,146,148,152,163,179,181,183
+src/features/mongo/MongoTools.tsx
+  s_f823aea5f80980::t_397254da4479fa 1,13-14,27-28,30-38,40,42-45,47-48
+src/features/mongo/MongoWorkspace.tsx
+  s_f823aea5f80980::t_491922ff3aa56a 1,20-23,43-44,56,63,68-71,74-77,79
+src/features/mongo/history.ts
+  s_f823aea5f80980::t_ab13efa3031f19 1,11
+src/features/mysql/SqlImportPanel.tsx
+  s_f823aea5f80980::t_f39aa54a18ad82 1,17,19-24,26
+src/features/mysql/model.ts
+  s_f823aea5f80980::t_99fa5539caf17e 1,5
+src/features/mysql/sqlImportCapabilities.ts
+  s_f823aea5f80980::t_ad9c349a959595 1,7
+src/features/postgres/PgExtensionsWorkspace.tsx
+  s_f823aea5f80980::t_9f9bb5e29a09b2 1,31,64,74-76,78-80,82,84,87,89,95-96,98,101-102,104
+src/features/query/AiSqlEdit.tsx
+  s_f823aea5f80980::t_24f24f19d59794 1,15,20,24,29-30,32-33
+src/features/query/ClarificationDialog.tsx
+  s_f823aea5f80980::t_fb598524c91640 1,8,12,14
+src/features/query/ExplainView.tsx
+  s_f823aea5f80980::t_1833c59c5c71ec 1,8,12
+src/features/query/HistoryCenter.tsx
+  s_f823aea5f80980::t_7cb250a0c47666 1,36,61,76,124,135,149,169,173,176,178,184,187,190,193,195-197,202-204,206-207,210-215,225,229,234,236,238-239,241,248,252-255,257,264,267,269,274,282-284,288,292,294
+src/features/query/PromptEditor.tsx
+  s_f823aea5f80980::t_f5665d7747c35c 1,26,36
+src/features/query/QueryWorkspace.tsx
+  s_f823aea5f80980::t_f1a6210091d460 1,180,185,187,190,194,197,200,206,209,213,321,328,352,362,370,390,392,395,407,418-419,424,443,452,489,498-501,503,510,512-513,519,537-541,543-544,552,556-557,571,573,578-579,604,611,613,616-617,622,627,634,661,669-670,686,688,691,694,704,735,744
+src/features/query/ResizableSqlArea.tsx
+  s_f823aea5f80980::t_05390a5aa69ca5 1,26
+src/features/query/SmartSqlPanel.tsx
+  s_f823aea5f80980::t_8281f6a263122c 1,30-32,39,41,48-49,53,62,67,72-73,76-77,80-83,85-86
+src/features/query/SqlSplit.tsx
+  s_f823aea5f80980::t_86a253f84f9b0a 1,15
+src/features/query/openSql.ts
+  s_f823aea5f80980::t_83e36d1e5f799e 1,7
+src/features/query/plan.ts
+  s_f823aea5f80980::t_0e81f78723eb55 1,18
+src/features/query/queryActions.ts
+  s_f823aea5f80980::t_4c450c58e7e857 1,18-25
+src/features/query/sqlExplanationContext.ts
+  s_f823aea5f80980::t_98305355c1a292 1,24,32,36,40,49,60,64,80,86,106,112,175,186,191,196
+src/features/query/sqlRisk.ts
+  s_f823aea5f80980::t_bc612e217ce062 1,9-10,21,25
+src/features/query/sqlText.ts
+  s_f823aea5f80980::t_9b7bc97ba26861 1,45
+src/features/query/useManualTransaction.tsx
+  s_f823aea5f80980::t_eff62fc0c53875 1,14,20,24-25,28,33-34,36,42-45,47
+src/features/redis/RedisConsole.tsx
+  s_f823aea5f80980::t_a116b5878d73b1 1,19,21,23-26
+src/features/redis/RedisKeyActionDialogs.tsx
+  s_f823aea5f80980::t_28b0b6c4120290 1,25-27,84,88,100,104,116,120,136,138,144,147,152,166,169,176,180,191,194-195,203,217-218,220-221
+src/features/redis/RedisKeyPanel.tsx
+  s_f823aea5f80980::t_da7d7f93fcd3a7 1,286,331,345,357,361,364,366,376,378,380,382,400,405,416,429,443,445,448,454,458-460,470,481,494-495,498,503-504,507,513-514,517,524-525,533-534,543-544,549-552,555,560,562-563,568-573,578,580-581,585-586,590-591,597,599-600,604,607,619,626,629,635,638,648,656,659,669,676,686,691,701,708,718,723,734,742,790,794,803,820,832
+src/features/redis/RedisKeysView.tsx
+  s_f823aea5f80980::t_a916a6cd0db6da 1,327,409,423,548,554,628-630,638,650,655,668,670-671,678,682-683,690,700,708,715,734,752,756-757,759,772,779-780,792-793,820,859,883-884,895,899,904,923,929,932,936,940,947,960-961
+src/features/redis/RedisNewKeyDialog.tsx
+  s_f823aea5f80980::t_ef7a1852d01145 1,27-32,109,134,140,155,157,160,165,182,188,194,209,211,213-214,222,231,234,239
+src/features/redis/RedisOverview.tsx
+  s_f823aea5f80980::t_a0640871714634 1,185,211-218,233,241,251,257,264,289,297
+src/features/redis/RedisWorkspace.tsx
+  s_f823aea5f80980::t_e6db6d9fc2ca05 1,49-51
+src/features/redis/format.ts
+  s_f823aea5f80980::t_5ab9aa68dad201 1,3-5,7,9,11-12,26
+src/features/redis/info-labels.ts
+  s_f823aea5f80980::t_74b2cd52bd11da 1,3-14,18,20-42,44-56,58-104,106-141,143-201,203-224,226-231,233-237,248-250,252,255
+src/features/redis/mergePreview.ts
+  s_f823aea5f80980::t_083388689a4caa 1,4
+src/features/redis/parseCommand.ts
+  s_f823aea5f80980::t_be3867857036d1 1,6,11
+src/features/redis/reloadPreview.ts
+  s_f823aea5f80980::t_3e31160cfc840b 1,13,17
+src/features/relations/RelatedRecords.tsx
+  s_f823aea5f80980::t_89d8be7e358194 1,27,37,45-48,50-53,56-57
+src/features/relations/model.ts
+  s_f823aea5f80980::t_5bf86d157de37a 1,18,21-23
+src/features/sessions/ConnectionHome.tsx
+  s_f823aea5f80980::t_fcfa60ba3d09bf 1,35-38,41,79-80,85-86,150,176-177,179-180,182,189-191,199,203-204,210-211,218-219,226-227,235-236,244,248-249,256,266,269
+src/features/sessions/ConnectionSecurity.tsx
+  s_f823aea5f80980::t_beaf6eb8f28839 1,14-17,19-22,24-33
+src/features/sessions/EngineIcon.tsx
+  s_f823aea5f80980::t_5059a998b27855 1,51
+src/features/sessions/SessionDialog.tsx
+  s_f823aea5f80980::t_d585b0a6975643 1,104-108,183,274,293-294,298,309-310,322,326,339-340,343,346,351-352,356,373,377,380,382,387,390,401,404,409,417,420,426,431,438,445,450,452,472-474,477,482,491,503,507,512,534,539,563,565,573,589,591,596
+src/features/sessions/SessionList.tsx
+  s_f823aea5f80980::t_b3b0529ac65979 1,111,439,446,456,458,475,490,506,508,528,540,559,562,575,581,596,604,615-617,619,659,663,668,707,717,734,758,768-769,773-774,803-804,819,824-825,829,831,838,840,842-843,846,857-858,860-861,896,905-906,914,924,928,936,950-951,953-954,968,971-972,977,990,996,1011,1013,1021,1029,1034
+src/features/sessions/SessionOverview.tsx
+  s_f823aea5f80980::t_daedfd8f0d11a6 1,70-71,73-77,79-82,89,104,106-107,110,112,114,116,121,123,127
+src/features/sessions/SqliteFileDrop.tsx
+  s_f823aea5f80980::t_a3bfce197ca444 1,30-32,37,40,43,46
+src/features/sessions/engine.ts
+  s_f823aea5f80980::t_5aa4e01dff569b 1,9
+src/features/sessions/sessionFolders.ts
+  s_f823aea5f80980::t_51ae799529c2a8 1,7
+src/features/sessions/sessionLabels.ts
+  s_f823aea5f80980::t_aba5119f581d3e 1,21
+src/features/settings/AboutContent.tsx
+  s_f823aea5f80980::t_1f67c8be4b8c6a 1,12,15-16,18-21,30-31
+src/features/settings/AccentPicker.tsx
+  s_f823aea5f80980::t_caa8b38d9f4052 1,29,32,34,37-39
+src/features/settings/AiSettings.tsx
+  s_f823aea5f80980::t_9504d7a08cb364 1,12,14,45,48,50,71,74-78,81,83-89,91-100,102-103
+src/features/settings/ConfigTransferSettings.tsx
+  s_f823aea5f80980::t_7d82c2d86bb913 1,30,35,130,135-137,140-141,143,145,152-153,157-160,162-163,165-166,170
+src/features/settings/LocalDataSettings.tsx
+  s_f823aea5f80980::t_dc312ff0949269 1,18,21,24,26-27,30,32-34,37-38,41-42
+src/features/settings/QueryPageSettings.tsx
+  s_f823aea5f80980::t_e7c961896cb682 1,15-16,18-19
+src/features/settings/ShortcutEditor.tsx
+  s_f823aea5f80980::t_932fae72f61298 1,40,71,85-86,90-91,94-96,103-104,107,109
+src/features/sync/SchemaPlanDialog.tsx
+  s_f823aea5f80980::t_020057581d8997 1,20,22,24-25,28,30,33-34,37-39
+src/features/sync/SourceFilters.tsx
+  s_f823aea5f80980::t_7a271794882ce8 1,14-15,17,19-25
+src/features/sync/SyncWorkspace.tsx
+  s_f823aea5f80980::t_5e5397e38ac4b1 1,174-178,229,273,292,308,311,329,332,341,355-356,358,362,379,387,396-397,401,415,417,422,426,441-442,446,460,462,467,471,486,489,496,509,511,517-518,520-521,538,545,559-560,568,574,580,582,589,596,603,610,617-620,623,630,638,640,647,655,662,668,673,679,681,687,689,694,696,698,709-716,723-725,731,738,742-748,761,772,780-783,795,798-799,809,812,824,827,831,833
+src/features/table/ColumnDialog.tsx
+  s_f823aea5f80980::t_16aab5c7ee818f 1,238,249,253,274,278,285,300,303,311,321,330,339,346,355,360,367,389,395,399,403,406
+src/features/table/ColumnTypePicker.tsx
+  s_f823aea5f80980::t_2b99cd1bed851f 1,12,18
+src/features/table/ConfirmSqlDialog.tsx
+  s_f823aea5f80980::t_0e1ec89da87ae2 1,113,130,149,154,158,170,173,177,183,186
+src/features/table/CreateTableWorkspace.tsx
+  s_f823aea5f80980::t_38825cc6a3b1da 1,42,47-48,52,60,63,67,71-72,75,77
+src/features/table/DataChangePreview.tsx
+  s_f823aea5f80980::t_5c50307c5969b8 1,31,34,37-40,44,46-47,51-53,55
+src/features/table/DraftRelations.tsx
+  s_f823aea5f80980::t_3bb7971e02404a 1,14,21-26,31,37-42
+src/features/table/FilterPanel.tsx
+  s_f823aea5f80980::t_1b55d5b57e6eac 1,93,97-109,147,153,164,172,230,232-233,235-236,239,246,251-252,254,257,263-264,279,300,304,311,336,343,358,360
+src/features/table/FilterValueInput.tsx
+  s_f823aea5f80980::t_39f796202ffffc 1,15-17,19-20
+src/features/table/ForeignKeyDialog.tsx
+  s_f823aea5f80980::t_4a11efbd8ccff7 1,170,181,185,200,204,207,211,215,226,228,230,243,246,252,267,286,298,304,308,312,315
+src/features/table/IndexDialog.tsx
+  s_f823aea5f80980::t_ca31c8e88d64fb 1,28-29,185,196,200,215,219,222,226-227,235,240,246,249,252,255,259,270,276,288,294,298,302,305
+src/features/table/InfoPanel.tsx
+  s_f823aea5f80980::t_1ba2099e746af6 1,145,158,166,191,194,205,211-212,215,223,225,229,238,240,248-252,259,262,274-277,279,281-283,295-297
+src/features/table/InlineColumnRow.tsx
+  s_f823aea5f80980::t_2e4602ee588753 1,30,32,35,40,43-44,46-47,55-67
+src/features/table/MetadataText.tsx
+  s_f823aea5f80980::t_bd2c104db0c593 1,15,17,27,31
+src/features/table/ResizableSchemaTable.tsx
+  s_f823aea5f80980::t_b0bc7060226a0e 1,13-30,32-37,40,44-46,127,141-142
+src/features/table/StructurePanel.tsx
+  s_f823aea5f80980::t_074c6a3b1dcaf6 1,195-196,212-213,217,222,242,245,253,256-257,259,279,282,284,288,290-293,297-298,302-311,318,331,348,356-357,365,370,378,383,392,394,396,399,413,415,436,446,448,463,495-496,501,503,506-510,518,523,544,553,573-575,577-578,596,602,604,620,644-646,666,669,674,676,679-684,698,710,717,731-732,736,739,762,764,780,800-801,808,813
+src/features/table/TableDataPanel.tsx
+  s_f823aea5f80980::t_9dbea6614ce39b 1,185,239,249-250,264,266,271,273,281,284-285,289,298,312,318,335,342,349,355,359,361-362,371,373,375,383,396-397,420,423,428,431,437,440,442,444,447,455,486-487
+src/features/table/TableOptionsEditor.tsx
+  s_f823aea5f80980::t_961b46a8d9f783 1,18,23-24,26-31
+src/features/table/TableViewTabs.tsx
+  s_f823aea5f80980::t_5c776b8ba3e3af 1,8-9
+src/features/table/TableWorkspace.tsx
+  s_f823aea5f80980::t_e04f36f6458e7e 1,172,196,200,209,211-215,223,229,234,321
+src/features/table/ViewColumnsPanel.tsx
+  s_f823aea5f80980::t_98252f4f795aaf 1,16,18-21,28
+src/features/table/columnTypes.ts
+  s_f823aea5f80980::t_bfb6fa21337263 1,17-18,21,25,30
+src/features/table/ddl.ts
+  s_f823aea5f80980::t_46def3eda481ea 1,10
+src/features/table/ddlContent.ts
+  s_f823aea5f80980::t_615346a6194498 1,10,16
+src/features/table/keyset.ts
+  s_f823aea5f80980::t_5d145a6e1e68fe 1,15
+src/features/transfer/ExportDialog.tsx
+  s_f823aea5f80980::t_d60ec4fcb7f4b0 1,114,116,134,139,142,148,165,168,175-176,182,187,200,207,211,217
+src/features/transfer/ImportDialog.tsx
+  s_f823aea5f80980::t_1b0ac443381e91 1,99-102,169,181-182,208,210,214,231,236-237,242,246,249,254,271,287,292,298,302,307,311,313,322,368,371,377
+src/features/transfer/SqlExportWorkspace.tsx
+  s_f823aea5f80980::t_80cfc9bdd34746 1,26,28,33,38-40,43-46,48-49,59-66,68,70-71,73,77-79,82
+src/features/transfer/TransferProfiles.tsx
+  s_f823aea5f80980::t_a76c4f6b695739 1,8,11
+src/features/updates/ReleaseNotes.tsx
+  s_f823aea5f80980::t_7bddbfdd418fec 1,17,20-21
+src/features/updates/UpdateManager.tsx
+  s_f823aea5f80980::t_0147c1b77aa65f 1,21,24,26
+src/features/updates/UpdatePanel.tsx
+  s_f823aea5f80980::t_1d810e2f6bb6d1 1,29-32,37-38,40-43,48-49,51,53,55-57,60-62,65-66,68
+src/features/updates/updateStore.ts
+  s_f823aea5f80980::t_cb49e8c63c9edf 1,25,36,43,51
+src/ipc/index.ts
+  s_f823aea5f80980::t_a00193e000b8a7 1,170-171
+src/ipc/taskInvoke.ts
+  s_f823aea5f80980::t_7459a6fa58f05f 1,7-25,33-40,50,52
+src/ipc/types.ts
+  s_f823aea5f80980::t_bd89045a853833 1,668
+src/render.tsx
+  s_f823aea5f80980::t_a6e7b3eaea2b77 1-17
+src/sqlLanguage.ts
+  s_f823aea5f80980::t_44b21272230f9f 1,39
+src/stores/useDockStore.ts
+  s_f823aea5f80980::t_81e4f8e34071f5 1,35-36
+src/stores/useExplorerVisibility.ts
+  s_f823aea5f80980::t_b13763c11aadb3 1,31,73
+src/stores/useLayoutPresets.ts
+  s_f823aea5f80980::t_1a44bb149bcb76 1,22-24,41,50,65,68-69,76-78
+src/stores/useLibrary.ts
+  s_f823aea5f80980::t_845adeef4c80fc 1,14
+src/stores/useObjectPreferences.ts
+  s_f823aea5f80980::t_fcfa47eea816bf 1,7,50
+src/stores/useRelations.ts
+  s_f823aea5f80980::t_41770e621b061b 1,12
+src/stores/useSessionStore.ts
+  s_f823aea5f80980::t_2735b6a3a91acb 1,55,81,153,156,180,182,185,200,210,213,216-218,239-241,262,300,302,320
+src/stores/useSettingsStore.ts
+  s_f823aea5f80980::t_5e1cf55bfcd05a 1,10-18,42-49,131
+src/stores/useTabStore.ts
+  s_f823aea5f80980::t_7007aeed92da8d 1,138,143,148-149,153,156,159-163,169,176-178,209
+src/stores/useWorkspace.ts
+  s_f823aea5f80980::t_e1b1d61fabd539 1,24-46,51,60-61
+src/styles.css
+  s_f823aea5f80980::t_12d97b0249d4f5 422-428
+tests/unit/check-column-types.cjs
+  s_f823aea5f80980::t_583ec07fdb71ea 1-3
+tests/unit/check-dameng-statements.cjs
+  s_f823aea5f80980::t_c63b364b8b5155 2-4
+tests/unit/check-dock-layout.cjs
+  s_f823aea5f80980::t_93e1d67b03d2bf 1-5
+tests/unit/check-er-model.cjs
+  s_f823aea5f80980::t_1d37ef71a4407e 1-3
+tests/unit/check-plan.cjs
+  s_f823aea5f80980::t_42662cb928d017 1-4
+tests/unit/check-productivity.cjs
+  s_f823aea5f80980::t_54e783025362a6 1-6
+tests/unit/check-query-menu.cjs
+  s_f823aea5f80980::t_fbd89c447865fa 1-5,7,19-35,40-47
+tests/unit/check-result-compare.cjs
+  s_f823aea5f80980::t_e832bfe04897db 1-2
+tests/unit/check-row-clipboard.cjs
+  s_f823aea5f80980::t_82f5e14bf505b7 2,15-16
+tests/unit/check-shortcut-model.cjs
+  s_f823aea5f80980::t_328fe0b6f515da 2-3
+tests/unit/check-sql-import-capabilities.cjs
+  s_f823aea5f80980::t_42a760ee465eb6 1-3
+tests/unit/check-sql-language.cjs
+  s_f823aea5f80980::t_a376296543ad0a 1-3,6-8
+tests/unit/check-sql-risk.cjs
+  s_f823aea5f80980::t_574b96f1c4f53f 1-3
+tests/unit/check-tab-order.cjs
+  s_f823aea5f80980::t_6585de8e6a5bdb 1-8
+tests/unit/check-vector-values.cjs
+  s_f823aea5f80980::t_0dd566efb3719f 1-3
+tests/unit/load-ts.cjs
+  s_f823aea5f80980::t_b31c0ca7488856 1-32
+updates/README.md
+  s_f823aea5f80980::t_0f2ab550202410 22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "53e19f90864a439291a04e82779f41debc056150",
+  "prompts": {},
+  "sessions": {
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}

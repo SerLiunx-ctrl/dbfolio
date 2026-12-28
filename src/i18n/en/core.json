@@ -1070,7 +1070,7 @@
   "完整": "Full",
   "减弱": "Reduced",
   "界面动效说明": "About motion",
-  "跟随系统的减少动态效果偏好。减弱模式仅保留短暂淡入和颜色过渡；关闭模式立即切换，运行状态仍用文字和图标表示。": "Follows the system reduced motion preference. Reduced mode keeps brief fades and color transitions. Off switches views instantly with text and icons for status.",
+  "跟随系统的减少动态效果偏好。减弱模式保留短暂淡入、颜色过渡和慢速加载圈。关闭动效时使用静态图标和文字提示。": "Follows your system motion setting. Reduced mode keeps brief fades, color transitions and slow loading spinners. Off uses static icons and text to show status.",
   "界面风格": "Interface style",
   "界面风格 · ": "Interface style · ",
   "数据工作区": "Data workspace",

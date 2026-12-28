@@ -317,7 +317,7 @@ export function SettingsWorkspace({initialCategory="appearance"}:{initialCategor
           <RadioGroup layout="horizontal" value={motionMode} onChange={(_,d)=>void setMotionMode(d.value as MotionMode).catch(e=>notify.error(e,tr("保存动效偏好失败")))}>
             <Radio value="system" label={tr("跟随系统")}/><Radio value="full" label={tr("完整")}/><Radio value="reduced" label={tr("减弱")}/><Radio value="off" label={tr("关闭动效")}/>
           </RadioGroup>
-          <InfoHint label={tr("界面动效说明")}>{tr("跟随系统的减少动态效果偏好。减弱模式仅保留短暂淡入和颜色过渡；关闭模式立即切换，运行状态仍用文字和图标表示。")}</InfoHint>
+          <InfoHint label={tr("界面动效说明")}>{tr("跟随系统的减少动态效果偏好。减弱模式保留短暂淡入、颜色过渡和慢速加载圈。关闭动效时使用静态图标和文字提示。")}</InfoHint>
         </Field>}
 
         {category === "appearance" && <>

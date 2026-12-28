@@ -40,3 +40,19 @@
 @media(prefers-reduced-motion:reduce) {
  :root:not([data-motion]) *:not([data-timer-status]), :root:not([data-motion]) *::before, :root:not([data-motion]) *::after {animation:none!important;transition:none!important}
 }
+
+/* 加载状态在减少动态效果时使用慢速、固定弧长的旋转，关闭动效时保留静态弧线。 */
+@keyframes dw-status-spin {
+ to {transform:rotate(360deg)}
+}
+:root[data-motion="reduced"] .fui-Spinner__spinner {
+ animation:dw-status-spin 2.8s linear infinite!important;
+}
+:root:is([data-motion="reduced"],[data-motion="off"]) .fui-Spinner__spinnerTail {
+ mask-image:none;
+ background-image:conic-gradient(transparent 270deg,currentColor 270deg);
+}
+:root:is([data-motion="reduced"],[data-motion="off"]) .fui-Spinner__spinnerTail::before,
+:root:is([data-motion="reduced"],[data-motion="off"]) .fui-Spinner__spinnerTail::after {
+ content:none;
+}

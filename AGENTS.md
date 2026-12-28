@@ -45,7 +45,9 @@
 - 每次代码有改动，完成验证后必须执行 `npm run app:build`，同时交付 NSIS 安装包与完整目录式 portable（目录和 ZIP）；不能只提供测试便携包。纯文档修改无需重打包。
 - `portable-fast` 仅用于开发验证，不能替代本次代码变更的正式安装包与便携版交付。
 - 所有产物统一放在 `release/<版本号>/`：安装包、完整 portable 目录、portable ZIP，以及各自独立的 `setup_SHA256SUMS.txt` 和 `portable_SHA256SUMS.txt`（文件名带产品/版本/平台前缀）。测试包同样进入对应版本目录，使用 `portable-fast` 后缀及独立校验清单。
-- 对外版本从 `1.0.0-alpha` 起算；后续预发布按 `1.0.0-alpha.1`、`1.0.0-alpha.2` 递增，进入 beta/正式阶段再显式调整。package.json、package-lock.json、Cargo.toml、Cargo.lock、tauri.conf.json 和界面显示版本必须保持一致；历史版本记录保留。
+- 正式版发布后的日常本地打包使用下一目标版本的预发布号，例如 `1.0.1-pre-1`、`1.0.1-pre-2`。同一个目标版本每次交付新测试包时递增 `pre-N`，对应包放在各自版本目录。
+- 用户明确要求发布正式版时，切换到目标正式版本（例如 `1.0.1`），从正式版本源码重新构建并验收发布包。日常本地打包完成后，产物和本地更新索引保存在 `release/<版本号>/`。
+- `package.json`、`package-lock.json`、`Cargo.toml`、`Cargo.lock`、`tauri.conf.json` 和界面显示版本保持一致。保留历史版本记录。
 
 ## 开发命令
 
